@@ -10,15 +10,17 @@ interface IconLoadingProps {
 	className?: string;
 	duration?: number;
 	spread?: number;
+	/** Optional label before animated dots. Omit for ellipsis-only (e.g. after "Transferring"). */
+	label?: string;
 }
 
 export const IconLoading = ({
 	className = '',
 	duration = 2.5,
-	spread = 2
+	spread = 2,
+	label,
 }: IconLoadingProps) => {
 	const [dotCount, setDotCount] = useState(1);
-	const text = 'Working';
 
 	useEffect(() => {
 		const intervalId = setInterval(() => {
@@ -27,23 +29,15 @@ export const IconLoading = ({
 		return () => clearInterval(intervalId);
 	}, []);
 
-	// Styles for the container to preserve original look and ensure visibility
-	const containerStyle: React.CSSProperties = {
-		display: 'inline-flex',
-		alignItems: 'center',
-		justifyContent: 'center',
-		fontWeight: 500,
-		fontSize: '0.675rem',
-		letterSpacing: '0.05em',
-		color: 'var(--vscode-descriptionForeground)', // MATCHING toolTitles.tsx DESIGN
-	};
+	const text = label ? `${label}${'.'.repeat(dotCount)}` : '.'.repeat(dotCount);
 
 	return (
-		<span className={className} style={containerStyle}>
-			<TextShimmer
-				duration={duration}
-			>
-				{`${text}${'.'.repeat(dotCount)}`}
+		<span
+			className={`inline-flex items-center justify-center font-medium text-[0.675rem] tracking-wide ${className}`}
+			style={{ color: 'var(--vscode-descriptionForeground)' }}
+		>
+			<TextShimmer duration={duration} spread={spread}>
+				{text}
 			</TextShimmer>
 		</span>
 	);
