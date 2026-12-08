@@ -411,6 +411,184 @@ const rawToolCallObjOfAnthropicParams = (toolBlock: Anthropic.Messages.ToolUseBl
 }
 
 
+// ------------ OPENAI-COMPATIBLE (RESPONSES API) ------------
+
+/**
+ * OpenAI-compatible providers via the Responses API (`POST {endpoint}/responses`).
+ *
+ * Same wire protocol the official OpenAI client and Codex use, so it reuses the
+ * Codex input/tool builders and the idempotent `openAIResponsesStream` assembler.
+ * Unlike the Codex path there is no OAuth: auth is the user's API key against the
+ * endpoint they configured, and no Codex-private fields (`include`) are sent,
+ * since generic gateways reject unknown parameters.
+ */
+const sendOpenAICompatibleResponses = async ({ messages, onText, onFinalMessage, onError, settingsOfProvider, modelSelectionOptions, modelName: modelName_, _setAborter, providerName, chatMode, separateSystemMessage, overridesOfModel, mcpTools, toolPolicy }: SendChatParams_Internal) => {
+	const mcpToolNames = mcpTools?.map(t => t.name)
+	const {
+		modelName,
+		specialToolFormat,
+	} = getModelCapabilities(providerName, modelName_, overridesOfModel)
+
+	const reasoningInfo = getSendableReasoningInfo('Chat', providerName, modelName_, modelSelectionOptions, overridesOfModel)
+	const tools = openAiCodexTools(chatMode, mcpTools, toolPolicy)
+	const toolPayload = tools && specialToolFormat === 'openai-style'
+		? { tools, tool_choice: 'auto', parallel_tool_calls: false }
+		: {}
+	const toolNameSet = new Set<string>(tools?.map(tool => tool.name) ?? [])
+
+	const { input, instructions } = buildOpenAiCodexInput(messages, separateSystemMessage, true)
+
+	const thisConfig = settingsOfProvider[providerName]
+	if (!thisConfig.endpoint) {
+		onError({ message: `${displayInfoOfProviderName(providerName).title}: set a base URL (e.g. https://your-gateway/v1) in Settings first.`, fullError: null })
+		return
+	}
+	const endpoint = assertProviderEndpoint(thisConfig.endpoint, providerName).replace(/\/+$/, '')
+	const customHeaders = parseHeadersJSON(thisConfig.headersJSON) ?? {}
+
+	const payload: Record<string, unknown> = {
+		model: modelName,
+		input,
+		stream: true,
+		...toolPayload,
+	}
+	if (instructions) payload.instructions = instructions
+
+	if (reasoningInfo?.isReasoningEnabled) {
+		if (reasoningInfo.type === 'effort_slider_value') {
+			payload.reasoning = { effort: reasoningInfo.reasoningEffort, summary: 'auto' }
+		}
+		if (reasoningInfo.type === 'budget_slider_value') {
+			payload.reasoning = { max_tokens: reasoningInfo.reasoningBudget, summary: 'auto' }
+		}
+	}
+
+	const controller = new AbortController()
+	_setAborter(() => controller.abort())
+
+	const providerTitle = displayInfoOfProviderName(providerName).title
+	let response: Response
+	try {
+		response = await fetchWithEndpointPolicy(`${endpoint}/responses`, {
+			method: 'POST',
+			headers: {
+				...Object.fromEntries(Object.entries(customHeaders).filter((e): e is [string, string] => typeof e[1] === 'string')),
+				Authorization: `Bearer ${thisConfig.apiKey}`,
+				'Content-Type': 'application/json',
+				Accept: 'text/event-stream',
+			},
+			body: JSON.stringify(payload),
+			signal: controller.signal,
+		}, `${providerTitle} endpoint`)
+	} catch (fetchError) {
+		if (fetchError instanceof Error && fetchError.name === 'AbortError') return
+		onError({ message: `Network error: unable to reach ${endpoint}. ${fetchError instanceof Error ? fetchError.message : String(fetchError)}`, fullError: fetchError instanceof Error ? fetchError : null })
+		return
+	}
+
+	if (response.status === 401) {
+		onError({ message: invalidApiKeyMessage(providerName), fullError: null })
+		return
+	}
+	if (!response.ok) {
+		const errorText = await response.text().catch(() => '')
+		onError({ message: `${providerTitle} request failed (${response.status}). ${errorText}`.trim(), fullError: null })
+		return
+	}
+
+	const reader = response.body?.getReader()
+	if (!reader) {
+		onError({ message: `${providerTitle} response stream unavailable.`, fullError: null })
+		return
+	}
+
+	const decoder = new TextDecoder()
+	let buffer = ''
+	// Same idempotent assembler as the Codex path: per-item blocks, delta-only text,
+	// done/completed backfill only for items that never streamed, terminal finish.
+	const responsesState = createOpenAIResponsesStreamState()
+
+	const normalizeToolName = (name?: string) => {
+		if (!name) return undefined
+		const trimmed = name.trim()
+		if (!trimmed) return undefined
+		if (toolNameSet.has(trimmed)) return trimmed
+		const normalized = trimmed.replace(/\s+/g, '_').replace(/-+/g, '_')
+		if (toolNameSet.has(normalized)) return normalized
+		return trimmed
+	}
+
+	const toolCallsOfResponse = () => responsesState.toolCalls
+		.map(tool => rawToolCallObjOfParamsStr(normalizeToolName(tool.name) ?? '', tool.args, tool.id, mcpToolNames))
+		.filter((toolCall): toolCall is RawToolCallObj => toolCall !== null)
+
+	const emitUpdate = () => {
+		const toolCalls = toolCallsOfResponse()
+		onText({
+			fullText: responsesState.text,
+			fullReasoning: responsesState.reasoning,
+			toolCall: toolCalls[0],
+			toolCalls: toolCalls.length ? toolCalls : undefined,
+		})
+	}
+
+	const handleEvent = (event: any) => {
+		const update = applyOpenAIResponsesEvent(responsesState, event)
+		if (update.textChanged || update.reasoningChanged || update.toolCallsChanged) {
+			emitUpdate()
+		}
+	}
+
+	try {
+		while (true) {
+			const { done, value } = await reader.read()
+			if (done) break
+			buffer += decoder.decode(value, { stream: true })
+			const lines = buffer.split(/\r?\n/)
+			buffer = lines.pop() ?? ''
+			for (const line of lines) {
+				const trimmed = line.trim()
+				if (!trimmed.startsWith('data:')) continue
+				const data = trimmed.slice(5).trim()
+				if (!data || data === '[DONE]') continue
+				let event: any
+				try { event = JSON.parse(data) } catch { continue }
+				handleEvent(event)
+			}
+		}
+	} catch (error) {
+		if (error instanceof Error && error.name === 'AbortError') return
+		onError({ message: error instanceof Error ? error.message : String(error), fullError: error instanceof Error ? error : null })
+		return
+	}
+
+	const toolCalls = toolCallsOfResponse()
+	const streamError = responsesState.errorMessage
+	const hasPartialResponse = !!responsesState.text || !!responsesState.reasoning || toolCalls.length > 0
+	if (streamError && !hasPartialResponse) {
+		onError({ message: streamError, fullError: null })
+		return
+	}
+	if (!hasPartialResponse) {
+		onError({ message: 'Orbit: Response from model was empty.', fullError: null })
+		return
+	}
+
+	// One final message per response; a truncated stream gets a notice appended to the
+	// assembled text (never to the streamed frames).
+	const finalText = streamError
+		? `${responsesState.text}\n\n> **Partial response:** ${streamError}`
+		: responsesState.text
+	onFinalMessage({
+		fullText: finalText,
+		fullReasoning: responsesState.reasoning,
+		anthropicReasoning: null,
+		usage: responsesState.usage,
+		toolCall: toolCalls[0],
+		toolCalls: toolCalls.length ? toolCalls : undefined,
+	})
+}
+
 // ------------ OPENAI-COMPATIBLE ------------
 
 
@@ -1737,7 +1915,7 @@ export const sendLLMMessageToProviderImplementation = {
 		list: ollamaList,
 	},
 	openAICompatible: {
-		sendChat: (params) => _sendOpenAICompatibleChat(params), // using openai's SDK is not ideal (your implementation might not do tools, reasoning, FIM etc correctly), talk to us for a custom integration
+		sendChat: (params) => sendOpenAICompatibleResponses(params), // Responses API (POST {endpoint}/responses), same protocol as the official OpenAI client
 		sendFIM: (params) => _sendOpenAICompatibleFIM(params),
 		list: null,
 	},

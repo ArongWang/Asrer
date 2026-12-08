@@ -834,6 +834,18 @@ const openAIModelOptions = { // https://platform.openai.com/docs/pricing
 		supportsSystemMessage: 'developer-role',
 		reasoningCapabilities: { supportsReasoning: true, canTurnOffReasoning: false, canIOReasoning: false, reasoningSlider: { type: 'effort_slider', values: ['low', 'medium', 'high'], default: 'medium' } },
 	},
+	// GPT-6 family (Sol/Astra/Terra/Luna). Official: 1,050,000-token context window, 128K max output,
+	// reasoning.effort supports low/medium/high/xhigh/max. https://developers.openai.com/api/docs/models/gpt-6-sol
+	'gpt-6': {
+		contextWindow: 1_050_000,
+		reservedOutputTokenSpace: 128_000,
+		cost: { input: 0, output: 0 },
+		downloadable: false,
+		supportsFIM: false,
+		specialToolFormat: 'openai-style',
+		supportsSystemMessage: 'developer-role',
+		reasoningCapabilities: { supportsReasoning: true, canTurnOffReasoning: false, canIOReasoning: false, reasoningSlider: { type: 'effort_slider', values: ['low', 'medium', 'high', 'xhigh', 'max'], default: 'medium' } },
+	},
 	'gpt-5.5': { // https://developers.openai.com/api/docs/pricing
 		contextWindow: 1_047_576,
 		reservedOutputTokenSpace: 128_000,
@@ -959,7 +971,8 @@ const openAISettings: VoidStaticProviderInfo = {
 	modelOptionsFallback: (modelName) => {
 		const lower = modelName.toLowerCase()
 		let fallbackName: keyof typeof openAIModelOptions | null = null
-		if (lower.includes('gpt-5.5')) fallbackName = 'gpt-5.5'
+		if (lower.includes('gpt-6')) fallbackName = 'gpt-6'
+		else if (lower.includes('gpt-5.5')) fallbackName = 'gpt-5.5'
 		else if (lower.includes('gpt-5.4')) {
 			if (lower.includes('nano')) fallbackName = 'gpt-5.4-nano'
 			else if (lower.includes('mini')) fallbackName = 'gpt-5.4-mini'
@@ -1770,7 +1783,19 @@ const ollamaSettings: VoidStaticProviderInfo = {
 }
 
 const openaiCompatible: VoidStaticProviderInfo = {
-	modelOptionsFallback: (modelName) => extensiveModelOptionsFallback(modelName),
+	// OpenAI-compatible gateways routinely serve OpenAI model names (gpt-5.x, gpt-6.x…).
+	// Reuse the OpenAI capability table so these get the real context window and the
+	// reasoning-effort slider instead of the 4K / no-reasoning default.
+	modelOptionsFallback: (modelName) => {
+		if (modelName.toLowerCase().includes('gpt-')) {
+			const fallback = openAISettings.modelOptionsFallback(modelName)
+			if (fallback) return fallback
+			// Unrecognized GPT generation: use the current GPT-6 template (1M context + effort
+			// slider) rather than the 4K / no-reasoning default.
+			return { modelName, recognizedModelName: 'gpt-6', ...openAIModelOptions['gpt-6'] }
+		}
+		return extensiveModelOptionsFallback(modelName)
+	},
 	modelOptions: {},
 	providerReasoningIOSettings: {
 		// reasoning: we have no idea what endpoint they used, so we can't consistently parse out reasoning
@@ -2174,7 +2199,9 @@ export const getModelCapabilities = (
 
 	const result = modelOptionsFallback(modelName)
 	if (result) {
-		return { ...result, ...overrides, modelName: result.modelName, isUnrecognizedModel: false };
+		// Keep the name the user selected: it is what goes on the wire. The fallback's
+		// modelName is only a template label (e.g. 'gpt-5'), so it belongs in recognizedModelName.
+		return { ...result, ...overrides, modelName, recognizedModelName: result.recognizedModelName ?? result.modelName, isUnrecognizedModel: false };
 	}
 
 	return { modelName, ...defaultModelOptions, ...overrides, isUnrecognizedModel: true };

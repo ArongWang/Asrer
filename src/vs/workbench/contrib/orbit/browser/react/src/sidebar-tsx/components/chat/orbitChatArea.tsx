@@ -11,6 +11,7 @@ import { IconX } from '../icons/IconX.js';
 import { ButtonStop } from '../buttons/ButtonStop.js';
 import { ButtonSubmit } from '../buttons/ButtonSubmit.js';
 import { ChatModeDropdown } from './ChatModeDropdown.js';
+import { ReasoningEffortDropdown } from './ReasoningEffortDropdown.js';
 import { SelectedFiles } from '../files/SelectedFiles.js';
 
 interface VoidChatAreaProps {
@@ -132,7 +133,7 @@ export const VoidChatArea: React.FC<VoidChatAreaProps> = ({
 			{/* Bottom row - stays fixed while content scrolls */}
 			<div className='flex flex-row justify-between items-end gap-2 shrink-0 pt-2 flex-nowrap'>
 				{showModelDropdown && (
-					<div className="flex items-center gap-x-2 gap-y-1 text-nowrap min-w-0 overflow-hidden">
+					<div className="flex items-center gap-x-1 gap-y-1 text-nowrap min-w-0 overflow-hidden">
 						{featureName === 'Chat' && (
 					<ChatModeDropdown
 						className="
@@ -151,9 +152,14 @@ export const VoidChatArea: React.FC<VoidChatAreaProps> = ({
 						"
 					/>
 						)}
+					{/* Reasoning effort sits immediately before the model name; hidden when unsupported */}
+					<ReasoningEffortDropdown
+						featureName={featureName}
+						className="text-xs leading-5 px-2 shrink-0 whitespace-nowrap"
+					/>
 					<ModelDropdown
 						featureName={featureName}
-						className="w-[140px] sm:w-[180px] min-w-[100px] text-xs leading-5 px-2 shrink grow"
+						className="min-w-0 max-w-[180px] text-xs leading-5 px-2 shrink"
 					/>
 					</div>
 				)}
