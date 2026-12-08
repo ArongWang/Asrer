@@ -31,6 +31,8 @@ import { clinePassProviderList } from './clinePassProviderList.js';
 import { schemaOfToolInfo } from './toolSchema.js';
 import { buildOpenAiCodexRequestHeaders } from './openAiCodexRequestHeaders.js';
 import { fetchWithEndpointPolicy, remoteHttpEndpointPolicyError } from '../../common/networkSecurity.js';
+import { applyOpenAICompatibleChatChunk, createOpenAICompatibleChatStreamState, OpenAICompatibleChatChunk } from '../../common/openAICompatibleStream.js';
+import { applyOpenAIResponsesEvent, createOpenAIResponsesStreamState } from '../../common/openAIResponsesStream.js';
 
 const getGoogleApiKey = async () => {
 	// module‑level singleton
@@ -41,15 +43,6 @@ const getGoogleApiKey = async () => {
 }
 
 // --- token-usage normalization (per-provider shapes -> LLMUsage) ---
-const openAIUsageToLLMUsage = (u: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } } | null | undefined): LLMUsage | undefined => {
-	if (!u) return undefined
-	return {
-		promptTokens: u.prompt_tokens,
-		completionTokens: u.completion_tokens,
-		totalTokens: u.total_tokens,
-		cacheReadTokens: u.prompt_tokens_details?.cached_tokens,
-	}
-}
 const anthropicUsageToLLMUsage = (u: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null } | null | undefined): LLMUsage | undefined => {
 	if (!u) return undefined
 	const promptTokens = u.input_tokens
@@ -516,13 +509,14 @@ const _sendOpenAICompatibleChat = async ({ messages, onText, onFinalMessage, onE
 		onError = guards.onError
 	}
 
-	let fullReasoningSoFar = ''
-	let fullTextSoFar = ''
-
-	// 🚀 FIX: Track multiple tools by index for parallel tool calling support
-	const toolsByIndex = new Map<number, { name: string; id: string; paramsStr: string }>()
-	const allTools: { name: string; id: string; paramsStr: string }[] = []
-	let usageSoFar: LLMUsage | undefined
+	// Standard OpenAI-compatible stream accumulator. Only `choices[0].delta` is
+	// consumed: `delta.content` is the increment, `finish_reason` ends the
+	// response, and a trailing full `choices[0].message.content` is never
+	// appended (that double-counted the body for gateways that also emit a final
+	// message frame). Cumulative-byte gateways are flattened inside the
+	// accumulator instead of being "fixed" with post-hoc string trimming.
+	const streamState = createOpenAICompatibleChatStreamState()
+	const reasoningFieldNames = nameOfReasoningFieldInDelta ? [nameOfReasoningFieldInDelta] : []
 
 	openai.chat.completions
 		.create(options)
@@ -539,95 +533,31 @@ const _sendOpenAICompatibleChat = async ({ messages, onText, onFinalMessage, onE
 			// when receive text
 			for await (const chunk of response) {
 				idle.reset()
-				// token usage (present on the final chunk when stream_options.include_usage is set)
-				if (chunk.usage) usageSoFar = openAIUsageToLLMUsage(chunk.usage)
-				// message
-				const newText = chunk.choices[0]?.delta?.content ?? ''
-				fullTextSoFar += newText
-
-				// tool call - handle ALL tool indices for parallel execution
-				for (const tool of chunk.choices[0]?.delta?.tool_calls ?? []) {
-					const index = tool.index ?? 0
-
-					let toolData = toolsByIndex.get(index)
-
-				// Detect NEW tool on same index (sequential tool calling or collision).
-				// The OpenAI streaming spec sends tool calls as incremental deltas keyed by
-				// `index`; the `type` field is NOT a reliable "new tool" signal because many
-				// OpenAI-compatible providers (GLM/zhipu, and others) include `type: 'function'`
-				// on EVERY delta chunk, not just the first one. Treating that as a split would
-				// fragment a single tool call into many entries (one per chunk), losing the
-				// arguments and producing "path was null" / "unexpected argument" errors.
-				//
-				// A tool call is only treated as NEW when:
-				// 1. There is no existing tool at this index, OR
-				// 2. The id explicitly mismatches the accumulated id (strongest signal), OR
-				// 3. A non-empty name update arrives that differs from the accumulated name AND
-				//    we already have arguments for the current tool (genuine sequential call).
-				const hasArgs = toolData && toolData.paramsStr.length > 0
-
-				// OpenAI streams each tool call's id whole in its first delta (ids are never
-				// fragmented across chunks — only `arguments` are), and toolData.id is set exactly
-				// once, so compare for exact equality. A prefix check false-matched a genuine new
-				// tool at the same index (e.g. "call_1" vs "call_12") and merged two sequential
-				// tool calls into one.
-				const isIdMismatch = toolData && tool.id && toolData.id && toolData.id !== tool.id
-
-				const incomingName = tool.function?.name ?? ''
-				const isNameUpdate = !!incomingName
-				// A name update indicates a NEW tool only if it differs from what we already
-				// accumulated. This lets "Rea" + "d" (name split across chunks) accumulate
-				// correctly while "Read" + "Read" (a second tool call) splits.
-				const isConflictingName = isNameUpdate && !!toolData?.name && !toolData.name.startsWith(incomingName) && !incomingName.startsWith(toolData.name)
-
-				const shouldSplit = !toolData
-					|| isIdMismatch
-					|| (hasArgs && isNameUpdate && isConflictingName)
-
-					if (shouldSplit) {
-						toolData = { name: '', id: '', paramsStr: '' }
-						toolsByIndex.set(index, toolData)
-						allTools.push(toolData)
-					}
-
-					if (!toolData) {
-						// Should not happen as we set it above, but for TS checks
-						toolData = { name: '', id: '', paramsStr: '' }
-						toolsByIndex.set(index, toolData)
-						allTools.push(toolData)
-					}
-
-				toolData.name += tool.function?.name ?? ''
-				toolData.paramsStr += tool.function?.arguments ?? ''
-				// Only set the id once. Many OpenAI-compatible providers (GLM/zhipu, etc.)
-				// repeat the same id on every delta chunk; concatenating would produce
-				// "call_1call_1call_1..." and break tool_call_id matching on replay.
-				if (!toolData.id && tool.id) {
-					toolData.id = tool.id
-				}
-			}
-
-				// reasoning
-				let newReasoning = ''
-				if (nameOfReasoningFieldInDelta) {
-					// @ts-ignore
-					newReasoning = (chunk.choices[0]?.delta?.[nameOfReasoningFieldInDelta] || '') + ''
-					fullReasoningSoFar += newReasoning
+				// One standard chunk: delta-only content, per-index tool_calls, a
+				// separate reasoning channel, usage, and finish_reason.
+				const update = applyOpenAICompatibleChatChunk(
+					streamState,
+					chunk as OpenAICompatibleChatChunk,
+					{ reasoningFieldNames },
+				)
+				if (!update.textChanged && !update.reasoningChanged && !update.toolCallsChanged) {
+					// usage-only / heartbeat / finish frame — nothing to render
+					continue
 				}
 
 				// For streaming, show first tool (if any) for backward compatibility
-				const firstTool = allTools[0]
+				const firstTool = streamState.toolCalls[0]
 				const streamingToolCall = firstTool && firstTool.name ?
-					(rawToolCallObjOfParamsStr(firstTool.name, firstTool.paramsStr, firstTool.id, mcpToolNames) ?? { name: firstTool.name, rawParams: {}, isDone: false, doneParams: [], id: firstTool.id }) : undefined
+					(rawToolCallObjOfParamsStr(firstTool.name, firstTool.arguments, firstTool.id, mcpToolNames) ?? { name: firstTool.name, rawParams: {}, isDone: false, doneParams: [], id: firstTool.id }) : undefined
 
-				// 🚀 FIX: Pass ALL streaming tools (using allTools to preserve order and history)
-				const streamingToolCalls = allTools
-					.map(t => rawToolCallObjOfParamsStr(t.name, t.paramsStr, t.id, mcpToolNames) ?? { name: t.name, rawParams: {}, isDone: false, doneParams: [], id: t.id })
+				// Pass ALL streaming tools (preserving order and history)
+				const streamingToolCalls = streamState.toolCalls
+					.map(t => rawToolCallObjOfParamsStr(t.name, t.arguments, t.id, mcpToolNames) ?? { name: t.name, rawParams: {}, isDone: false, doneParams: [], id: t.id })
 
 				// call onText
 				onText({
-					fullText: fullTextSoFar,
-					fullReasoning: fullReasoningSoFar,
+					fullText: streamState.text,
+					fullReasoning: streamState.reasoning,
 					toolCall: streamingToolCall,
 					toolCalls: streamingToolCalls.length > 0 ? streamingToolCalls : undefined,
 				})
@@ -636,9 +566,9 @@ const _sendOpenAICompatibleChat = async ({ messages, onText, onFinalMessage, onE
 			} finally {
 				idle.stop()
 			}
-			// on final - extract ALL completed tools
-			const allToolCalls = allTools
-				.map(toolData => rawToolCallObjOfParamsStr(toolData.name, toolData.paramsStr, toolData.id, mcpToolNames))
+			// on final - extract ALL completed tools from the same accumulator
+			const allToolCalls = streamState.toolCalls
+				.map(toolData => rawToolCallObjOfParamsStr(toolData.name, toolData.arguments, toolData.id, mcpToolNames))
 				.filter((tc): tc is RawToolCallObj => tc !== null)
 
 			const toolCall = allToolCalls[0] // First tool for backward compatibility
@@ -648,11 +578,11 @@ const _sendOpenAICompatibleChat = async ({ messages, onText, onFinalMessage, onE
 			if (toolCall) toolCallObj.toolCall = toolCall
 			if (toolCalls) toolCallObj.toolCalls = toolCalls
 
-			if (!fullTextSoFar && !fullReasoningSoFar && allToolCalls.length === 0) {
+			if (!streamState.text && !streamState.reasoning && allToolCalls.length === 0) {
 				onError({ message: 'Orbit: Response from model was empty.', fullError: null })
 			}
 			else {
-				onFinalMessage({ fullText: fullTextSoFar, fullReasoning: fullReasoningSoFar, anthropicReasoning: null, usage: usageSoFar, ...toolCallObj });
+				onFinalMessage({ fullText: streamState.text, fullReasoning: streamState.reasoning, anthropicReasoning: null, usage: streamState.usage, ...toolCallObj });
 			}
 		})
 		// when error/fail - this catches errors of both .create() and .then(for await)
@@ -1020,59 +950,11 @@ const sendOpenAICodexChat = async ({ messages, onText, onFinalMessage, onError, 
 
 		const decoder = new TextDecoder()
 		let buffer = ''
-		let fullTextSoFar = ''
-		let fullReasoningSoFar = ''
-		let usageSoFar: LLMUsage | undefined
-		let streamError: string | undefined
-		const toolCallsById = new Map<string, { id: string; name: string; args: string }>()
-		const toolCallOrder: string[] = []
-		let lastToolCallId: string | null = null
-
-		const ensureToolCall = (id: string, name?: string) => {
-			if (!toolCallsById.has(id)) {
-				toolCallsById.set(id, { id, name: name ?? '', args: '' })
-				toolCallOrder.push(id)
-			} else if (name) {
-				const existing = toolCallsById.get(id)
-				if (existing) existing.name = name
-			}
-			lastToolCallId = id
-		}
-
-		const appendToolArgs = (id: string, delta: string) => {
-			if (!delta) return
-			ensureToolCall(id)
-			const existing = toolCallsById.get(id)
-			if (existing) existing.args += delta
-		}
-
-		const setToolArgs = (id: string, value: string) => {
-			ensureToolCall(id)
-			const existing = toolCallsById.get(id)
-			if (existing) existing.args = value
-		}
-
-		const emitUpdate = () => {
-			const toolCalls = toolCallOrder
-				.map(id => toolCallsById.get(id))
-				.filter((tool): tool is { id: string; name: string; args: string } => !!tool)
-				.map(tool => rawToolCallObjOfParamsStr(tool.name, tool.args, tool.id, mcpToolNames))
-				.filter((toolCall): toolCall is RawToolCallObj => toolCall !== null)
-
-			onText({
-				fullText: fullTextSoFar,
-				fullReasoning: fullReasoningSoFar,
-				toolCall: toolCalls[0],
-				toolCalls: toolCalls.length ? toolCalls : undefined,
-			})
-		}
-
-		const resolveToolCallId = (event: any) => {
-			const id = event.call_id ?? event.tool_call_id ?? event.item_id ?? event.id ?? event.item?.id ?? event.item?.call_id
-			if (id) return String(id)
-			if (lastToolCallId) return lastToolCallId
-			return `call_${generateUuid()}`
-		}
+		// Idempotent assembler (dsh-style): per-item partial blocks with `closed` flags,
+		// per-item "did this item stream a delta" markers for full-text backfill, and a
+		// terminal finish state. Overlapping items, post-finish full text and duplicated
+		// replays can therefore never produce "我是 Codex…我是 Codex…" whole-sentence repeats.
+		const responsesState = createOpenAIResponsesStreamState()
 
 		const normalizeToolName = (name?: string) => {
 			if (!name) return undefined
@@ -1084,114 +966,26 @@ const sendOpenAICodexChat = async ({ messages, onText, onFinalMessage, onError, 
 			return trimmed
 		}
 
-		const resolveToolName = (event: any) => {
-			const name = event.name ?? event.item?.name ?? event.item?.function?.name ?? event.item?.tool?.name
-			return typeof name === 'string' ? normalizeToolName(name) : undefined
-		}
+		const toolCallsOfResponse = () => responsesState.toolCalls
+			.map(tool => rawToolCallObjOfParamsStr(normalizeToolName(tool.name) ?? '', tool.args, tool.id, mcpToolNames))
+			.filter((toolCall): toolCall is RawToolCallObj => toolCall !== null)
 
-		const appendOutputFromResponse = (responsePayload: any) => {
-			const outputItems = responsePayload?.output
-			if (!Array.isArray(outputItems)) return
-			for (const item of outputItems) {
-				if (item?.type === 'message' && Array.isArray(item.content)) {
-					for (const content of item.content) {
-						if (content?.type === 'output_text' || content?.type === 'text') {
-							if (typeof content.text === 'string') {
-								fullTextSoFar += content.text
-							}
-						}
-					}
-				}
-				if (item?.type === 'text' && typeof item.text === 'string') {
-					fullTextSoFar += item.text
-				}
-			}
+		const emitUpdate = () => {
+			const toolCalls = toolCallsOfResponse()
+			onText({
+				fullText: responsesState.text,
+				fullReasoning: responsesState.reasoning,
+				toolCall: toolCalls[0],
+				toolCalls: toolCalls.length ? toolCalls : undefined,
+			})
 		}
 
 		const handleEvent = (event: any) => {
-			if (!event || typeof event !== 'object') return
-			switch (event.type) {
-				case 'response.text.delta':
-				case 'response.output_text.delta':
-					if (typeof event.delta === 'string') {
-						fullTextSoFar += event.delta
-						emitUpdate()
-					}
-					break
-				case 'response.refusal.delta':
-					if (typeof event.delta === 'string') {
-						fullTextSoFar += event.delta
-						emitUpdate()
-					}
-					break
-				case 'response.reasoning.delta':
-				case 'response.reasoning_text.delta':
-				case 'response.reasoning_summary.delta':
-				case 'response.reasoning_summary_text.delta':
-					if (typeof event.delta === 'string') {
-						fullReasoningSoFar += event.delta
-						emitUpdate()
-					}
-					break
-				case 'response.output_item.added':
-				case 'response.output_item.done': {
-					const item = event.item
-					if (item?.type === 'function_call' || item?.type === 'tool_call') {
-						const callId = String(item.call_id ?? item.id ?? resolveToolCallId(event))
-						ensureToolCall(callId, item.name)
-						if (typeof item.arguments === 'string') {
-							setToolArgs(callId, item.arguments)
-							emitUpdate()
-						}
-					}
-					break
-				}
-				case 'response.function_call_arguments.delta':
-				case 'response.tool_call_arguments.delta': {
-					const callId = resolveToolCallId(event)
-					const name = resolveToolName(event)
-					ensureToolCall(callId, name)
-					if (typeof event.delta === 'string') {
-						appendToolArgs(callId, event.delta)
-						emitUpdate()
-					}
-					break
-				}
-				case 'response.function_call_arguments.done':
-				case 'response.tool_call_arguments.done': {
-					const callId = resolveToolCallId(event)
-					const name = resolveToolName(event)
-					ensureToolCall(callId, name)
-					if (typeof event.arguments === 'string') {
-						// done provides the full arguments; replace to avoid duplicating delta content
-						setToolArgs(callId, event.arguments)
-						emitUpdate()
-					}
-					break
-				}
-				case 'response.done':
-				case 'response.completed':
-					if (event.response?.usage) {
-						usageSoFar = {
-							promptTokens: event.response.usage.input_tokens,
-							completionTokens: event.response.usage.output_tokens,
-							totalTokens: event.response.usage.total_tokens,
-							cacheReadTokens: event.response.usage.input_tokens_details?.cached_tokens,
-						}
-					}
-					if (!fullTextSoFar && event.response) {
-						appendOutputFromResponse(event.response)
-					}
-					break
-				case 'error':
-				case 'response.failed':
-					streamError = event.response?.error?.message ?? event.error?.message ?? event.message ?? `${providerLabel} response failed.`
-					break
-				case 'response.incomplete':
-					streamError = event.response?.incomplete_details?.reason
-						? `${providerLabel} response was incomplete: ${event.response.incomplete_details.reason}`
-						: `${providerLabel} response was incomplete.`
-					break
+			const update = applyOpenAIResponsesEvent(responsesState, event)
+			// Nothing is rendered for completion/finish frames: the final message is
+			// emitted once, after the stream ends.
+			if (update.textChanged || update.reasoningChanged || update.toolCallsChanged) {
+				emitUpdate()
 			}
 		}
 
@@ -1216,34 +1010,34 @@ const sendOpenAICodexChat = async ({ messages, onText, onFinalMessage, onError, 
 			}
 		}
 
-		const toolCalls = toolCallOrder
-			.map(id => toolCallsById.get(id))
-			.filter((tool): tool is { id: string; name: string; args: string } => !!tool)
-			.map(tool => rawToolCallObjOfParamsStr(tool.name, tool.args, tool.id, mcpToolNames))
-			.filter((toolCall): toolCall is RawToolCallObj => toolCall !== null)
-
-		const hasPartialResponse = !!fullTextSoFar || !!fullReasoningSoFar || toolCalls.length > 0
+		const toolCalls = toolCallsOfResponse()
+		const streamError = responsesState.errorMessage
+		const hasPartialResponse = !!responsesState.text || !!responsesState.reasoning || toolCalls.length > 0
 		if (streamError && !hasPartialResponse) throw new Error(streamError)
 		if (!hasPartialResponse) {
 			onError({ message: 'Orbit: Response from model was empty.', fullError: null })
 			return
 		}
+
+		// Exactly one final message per response: the notice for a truncated stream is
+		// appended to the assembled text, never to the streamed frames.
+		const finalText = streamError
+			? `${responsesState.text}\n\n> **Partial response:** ${streamError}`
+			: responsesState.text
 		if (streamError) {
-			const partialResponseNotice = `\n\n> **Partial response:** ${streamError}`
-			fullTextSoFar += partialResponseNotice
 			onText({
-				fullText: fullTextSoFar,
-				fullReasoning: fullReasoningSoFar,
+				fullText: finalText,
+				fullReasoning: responsesState.reasoning,
 				toolCall: toolCalls[0],
 				toolCalls: toolCalls.length ? toolCalls : undefined,
 			})
 		}
 
 		onFinalMessage({
-			fullText: fullTextSoFar,
-			fullReasoning: fullReasoningSoFar,
+			fullText: finalText,
+			fullReasoning: responsesState.reasoning,
 			anthropicReasoning: null,
-			usage: usageSoFar,
+			usage: responsesState.usage,
 			toolCall: toolCalls[0],
 			toolCalls: toolCalls.length ? toolCalls : undefined,
 		})

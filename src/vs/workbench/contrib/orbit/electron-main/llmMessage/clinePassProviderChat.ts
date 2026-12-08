@@ -13,7 +13,8 @@ import { mapClinePassHttpError } from '../cline-pass/tokenManager.js'
 import { generateUuid } from '../../../../../base/common/uuid.js'
 import { availableTools, InternalToolInfo } from '../../common/prompt/prompts.js'
 import type { ChatMode } from '../../common/orbitSettingsTypes.js'
-import type { LLMUsage, OnError, OnFinalMessage, RawToolCallObj, ToolPolicy } from '../../common/sendLLMMessageTypes.js'
+import type { OnError, OnFinalMessage, RawToolCallObj, ToolPolicy } from '../../common/sendLLMMessageTypes.js'
+import { applyOpenAICompatibleChatChunk, createOpenAICompatibleChatStreamState, OpenAICompatibleChatChunk } from '../../common/openAICompatibleStream.js'
 import { parsePartialToolParams } from './parsePartialToolParams.js'
 import { schemaOfToolInfo } from './toolSchema.js'
 
@@ -192,39 +193,22 @@ export const sendClinePassProviderChat = async (params: SendChatParams_Internal)
 
 	const decoder = new TextDecoder()
 	let buffer = ''
-	let fullTextSoFar = ''
-	let fullReasoningSoFar = ''
-	let usageSoFar: LLMUsage | undefined
-	const toolsByIndex = new Map<number, { name: string; id: string; paramsStr: string }>()
-	const allTools: { name: string; id: string; paramsStr: string }[] = []
+	// Same standard accumulator as the OpenAI-compatible provider path: only
+	// `choices[0].delta` is consumed, cumulative frames are flattened, reasoning
+	// stays out of the body text, and `finish_reason` ends the response.
+	const streamState = createOpenAICompatibleChatStreamState()
+	const reasoningFieldNames = nameOfReasoningFieldInDelta ? [nameOfReasoningFieldInDelta] : []
 
 	const emitUpdate = () => {
-		const toolCalls = allTools
-			.map((tool) => rawToolCallObjOfParamsStr(tool.name, tool.paramsStr, tool.id, mcpToolNames))
+		const toolCalls = streamState.toolCalls
+			.map((tool) => rawToolCallObjOfParamsStr(tool.name, tool.arguments, tool.id, mcpToolNames))
 			.filter((tc): tc is RawToolCallObj => tc !== null)
 		onText_({
-			fullText: fullTextSoFar,
-			fullReasoning: fullReasoningSoFar,
+			fullText: streamState.text,
+			fullReasoning: streamState.reasoning,
 			toolCall: toolCalls[0],
 			toolCalls: toolCalls.length ? toolCalls : undefined,
 		})
-	}
-
-	const appendReasoningFromDelta = (delta: OpenAI.Chat.Completions.ChatCompletionChunk.Choice.Delta) => {
-		const reasoningFieldNames = new Set<string>()
-		if (nameOfReasoningFieldInDelta) {
-			reasoningFieldNames.add(nameOfReasoningFieldInDelta)
-		}
-		reasoningFieldNames.add('reasoning')
-		reasoningFieldNames.add('reasoning_content')
-
-		for (const fieldName of reasoningFieldNames) {
-			const value = (delta as Record<string, unknown>)[fieldName]
-			if (typeof value === 'string' && value) {
-				fullReasoningSoFar += value
-				return
-			}
-		}
 	}
 
 	let idleTimer: ReturnType<typeof setTimeout> | undefined
@@ -274,57 +258,30 @@ export const sendClinePassProviderChat = async (params: SendChatParams_Internal)
 					throw new Error(parsed.error.message ?? 'ClinePass stream failed.')
 				}
 				const chunk = parsed as OpenAI.Chat.Completions.ChatCompletionChunk
-				if (chunk.usage) {
-					usageSoFar = {
-						promptTokens: chunk.usage.prompt_tokens,
-						completionTokens: chunk.usage.completion_tokens,
-						totalTokens: chunk.usage.total_tokens,
-						cacheReadTokens: chunk.usage.prompt_tokens_details?.cached_tokens,
-					}
+				const update = applyOpenAICompatibleChatChunk(
+					streamState,
+					chunk as OpenAICompatibleChatChunk,
+					{ reasoningFieldNames, toolCallIdFactory: () => `call_${generateUuid()}` },
+				)
+				if (update.textChanged || update.reasoningChanged || update.toolCallsChanged) {
+					emitUpdate()
 				}
-				const delta = chunk.choices?.[0]?.delta
-				if (!delta) {
-					continue
-				}
-				if (delta.content) {
-					fullTextSoFar += delta.content
-				}
-				appendReasoningFromDelta(delta)
-				for (const tool of delta.tool_calls ?? []) {
-					const index = tool.index ?? 0
-					let toolData = toolsByIndex.get(index)
-					if (!toolData) {
-						toolData = { name: tool.function?.name ?? '', id: tool.id ?? `call_${generateUuid()}`, paramsStr: '' }
-						toolsByIndex.set(index, toolData)
-						allTools.push(toolData)
-					}
-					if (tool.function?.name) {
-						toolData.name = tool.function.name
-					}
-					if (tool.id) {
-						toolData.id = tool.id
-					}
-					if (tool.function?.arguments) {
-						toolData.paramsStr += tool.function.arguments
-					}
-				}
-				emitUpdate()
 			}
 		}
 
-		const allToolCalls = allTools
-			.map((tool) => rawToolCallObjOfParamsStr(tool.name, tool.paramsStr, tool.id, mcpToolNames))
+		const allToolCalls = streamState.toolCalls
+			.map((tool) => rawToolCallObjOfParamsStr(tool.name, tool.arguments, tool.id, mcpToolNames))
 			.filter((tc): tc is RawToolCallObj => tc !== null)
 
-		if (!fullTextSoFar && !fullReasoningSoFar && allToolCalls.length === 0) {
+		if (!streamState.text && !streamState.reasoning && allToolCalls.length === 0) {
 			onError({ message: 'ClinePass: Response from model was empty.', fullError: null })
 			return
 		}
 		onFinalMessage_({
-			fullText: fullTextSoFar,
-			fullReasoning: fullReasoningSoFar,
+			fullText: streamState.text,
+			fullReasoning: streamState.reasoning,
 			anthropicReasoning: null,
-			usage: usageSoFar,
+			usage: streamState.usage,
 			toolCall: allToolCalls[0],
 			toolCalls: allToolCalls.length ? allToolCalls : undefined,
 		})
