@@ -1,7 +1,7 @@
 ---
 name: Issue
 about: Report a bug or request a feature
-title: "[Bug] " 
+title: "[Bug] "
 labels: ''
 ---
 
