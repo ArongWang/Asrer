@@ -27,7 +27,11 @@ concurrency:
 
 jobs:
   build:
-    runs-on: windows-latest
+    # windows-latest now resolves to windows-2025, where the node-gyp bundled with
+    # npm 10 cannot detect Visual Studio ("Could not find any Visual Studio
+    # installation to use"), so the native modules in this repo fail to build.
+    # windows-2022 ships the VS 2022 layout node-gyp expects.
+    runs-on: windows-2022
     defaults:
       run:
         shell: bash

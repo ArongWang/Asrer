@@ -31,7 +31,11 @@ jobs:
     # annotation: "configuration is not supported"), so the arm64 bundle is
     # cross-built on an Intel runner: the darwin build only downloads the arm64
     # Electron payload and repacks it, which works fine from x86_64.
-    runs-on: macos-13
+    # macOS 13 Intel runners are retired and macOS 14/15 provide arm64 runners
+    # ("macos-14-arm64-us-default is not supported" for this account), so arm64 is
+    # cross-built on the x64 image: the darwin build only downloads the arm64
+    # Electron payload and repacks it, which works fine from x86_64.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
