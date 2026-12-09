@@ -45,7 +45,21 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - run: npm ci
+      - name: Enable git long paths
+        run: git config --global core.longpaths true
+
+      # Public repos cannot download step logs, so npm failures are re-emitted as
+      # check-run annotations that the API can read.
+      - name: Install dependencies
+        run: |
+          set -o pipefail
+          if npm ci 2>&1 | tee npm-ci.log; then
+            exit 0
+          fi
+          tail -n 15 npm-ci.log | while IFS= read -r line; do
+            echo "::error title=npm ci failed::${line}"
+          done
+          exit 1
 
       - name: Resolve version
         id: version
