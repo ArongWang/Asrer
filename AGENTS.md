@@ -106,3 +106,8 @@ Most Aster-specific code lives in `src/vs/workbench/contrib/orbit/`. See [ASTER_
 - Watch daemon: `deemon npm run watch` / `deemon --kill npm run watch`
 - Data folder: `.aster-editor` (VS Code heritage); user config uses `~/.aster/` for skills/agents
 - Windows builds need VS 2022 build tools (see HOW_TO_CONTRIBUTE.md)
+- Never commit API keys or tokens. Read them from VS Code settings or the environment,
+  and run `npm run check-secrets` before pushing: `scripts/check-secrets.mjs` scans the
+  working tree, the staged index (`--staged`, used by the hook) and all of `--all-history`.
+- `git config core.hooksPath .githooks` enables the pre-commit secret guard in this clone.
+  Deleting a committed secret is not enough — revoke it first, then rewrite history.

@@ -65,3 +65,10 @@ debug.log
 # Aster auto-update signing private key — NEVER commit
 orbit-update-private.pem
 .orbit-update-public.b64
+
+# Credentials — never commit API keys, tokens or signing keys (see AGENTS.md)
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
