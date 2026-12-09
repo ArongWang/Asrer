@@ -8,7 +8,7 @@ import '../styles.css';
 import { ProviderName, providerNames, VoidStatefulModelInfo, RefreshableProviderName, refreshableProviderNames, displayInfoOfProviderName, GlobalSettingName, displayInfoOfFeatureName } from '../../../../common/orbitSettingsTypes.js'
 import ErrorBoundary from '../sidebar-tsx/ErrorBoundary.js'
 import { VoidButtonBgDarken, VoidCustomDropdownBox, VoidInputBox2, VoidSimpleInputBox, VoidSwitch } from '../util/inputs.js'
-import { useAccessor, useIsDark, useIsOptedOut, useRefreshModelListener, useRefreshModelState, useSettingsState, useOpenAiCodexAuthState, useXAiGrokAuthState } from '../util/services.js'
+import { useAccessor, useIsDark, useRefreshModelListener, useRefreshModelState, useSettingsState, useOpenAiCodexAuthState, useXAiGrokAuthState } from '../util/services.js'
 import { X, RefreshCw, Loader2, Check, Asterisk, Plus, Boxes, Cloud, Sparkles, Settings2, Puzzle, LayoutList, BookOpen, Bot, Trash2, Download, Search, Pause, Play, AlertTriangle, Database, Server, type LucideIcon } from 'lucide-react'
 import { listSkills, onSkillsChanged, type SkillDefinition } from '../../../../common/skillRegistry.js'
 import { listSubAgents, type ResolvedSubAgentDefinition } from '../../../../common/subAgentRegistry.js'
@@ -24,8 +24,6 @@ import { getModelCapabilities, modelOverrideKeys, ModelOverrides } from '../../.
 import { TransferEditorType, TransferFilesInfo } from '../../../extensionTransferTypes.js';
 import { MCPServer } from '../../../../common/mcpServiceTypes.js';
 import { useMCPServiceState } from '../util/services.js';
-import { OPT_OUT_KEY } from '../../../../common/storageKeys.js';
-import { StorageScope, StorageTarget } from '../../../../../../../platform/storage/common/storage.js';
 import { consumePendingAsterSettingsTab } from '../../../orbitSettingsNavigation.js';
 import { ProvidersSection } from './ProvidersSection.js';
 import { RunnersSection } from './RunnersSection.js';
@@ -1314,9 +1312,6 @@ export const Settings = () => {
 	const chatThreadsService = accessor.get('IChatThreadService')
 	const notificationService = accessor.get('INotificationService')
 	const mcpService = accessor.get('IMCPService')
-	const storageService = accessor.get('IStorageService')
-	const metricsService = accessor.get('IMetricsService')
-	const isOptedOut = useIsOptedOut()
 	const settingsPageLocale = toUiLocale(settingsState.globalSettings.settingsLanguage)
 	// Push the persisted choice into the i18n module so every `t()` call site — including
 	// helpers that are not components — renders with the same language in this pass.
@@ -1827,32 +1822,6 @@ export const Settings = () => {
 											</VoidButtonBgDarken>
 										</div>
 									</ErrorBoundary>
-								</div>
-
-
-							{/* Metrics section */}
-							<div className='max-w-[600px]'>
-								<SettingsPageHeader
-									title={t('settings.general.metrics.title')}
-									description={t('settings.general.metrics.description')}
-								/>
-
-									<div className='my-2'>
-										{/* Disable All Metrics Switch */}
-										<ErrorBoundary>
-											<div className='flex items-center gap-x-2 my-2'>
-												<VoidSwitch
-													size='xs'
-													value={isOptedOut}
-													onChange={(newVal) => {
-														storageService.store(OPT_OUT_KEY, newVal, StorageScope.APPLICATION, StorageTarget.MACHINE)
-														metricsService.capture(`Set metrics opt-out to ${newVal}`, {}) // this only fires if it's enabled, so it's fine to have here
-													}}
-												/>
-										<span className='text-void-fg-3 text-xs pointer-events-none'>{t('settings.general.metrics.optOut')}</span>
-											</div>
-										</ErrorBoundary>
-									</div>
 								</div>
 
 							{/* AI Instructions section */}

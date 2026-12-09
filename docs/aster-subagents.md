@@ -208,7 +208,7 @@ if (session.agent.name === 'my-agent') {
 **In code:**
 - `SubAgentTaskStoreService.state` holds all task records and session snapshots.
 - Each task has a `latestStage` with the full `SubAgentStageViewModel`.
-- Metrics are captured via `IMetricsService` for each lifecycle event.
+- Lifecycle events still call `IMetricsService.capture`, which is now a local no-op: Aster ships no analytics and sends nothing.
 
 **Common issues:**
 - `400 Error from provider (DeepSeek): Messages with role 'tool' must be a response to a preceding message with 'tool_calls'` — fixed by `_trimSessionHistory` stripping all leading non-user messages after slicing.

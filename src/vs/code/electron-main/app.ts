@@ -130,12 +130,11 @@ import ErrorTelemetry from '../../platform/telemetry/electron-main/errorTelemetr
 
 // in theory this is not allowed
 // ignore the eslint errors below
-import { IMetricsService } from '../../workbench/contrib/orbit/common/metricsService.js';
+import { IMetricsService, MetricsService } from '../../workbench/contrib/orbit/common/metricsService.js';
 import { IVoidUpdateService } from '../../workbench/contrib/orbit/common/orbitUpdateService.js';
 import { IOpenAiCodexAuthService } from '../../workbench/contrib/orbit/common/openAiCodexAuthService.js';
 import { IClinePassAuthService } from '../../workbench/contrib/orbit/common/clinePassAuthService.js';
 import { IXAiGrokAuthService } from '../../workbench/contrib/orbit/common/xAiGrokAuthService.js';
-import { MetricsMainService } from '../../workbench/contrib/orbit/electron-main/metricsMainService.js';
 import { VoidMainUpdateService } from '../../workbench/contrib/orbit/electron-main/orbitUpdateMainService.js';
 import { OpenAiCodexAuthMainService } from '../../workbench/contrib/orbit/electron-main/openai-codex/openAiCodexAuthMainService.js';
 import { ClinePassAuthMainService } from '../../workbench/contrib/orbit/electron-main/cline-pass/clinePassAuthMainService.js';
@@ -1186,7 +1185,7 @@ export class CodeApplication extends Disposable {
 		}
 
 		// Void main process services (required for services with a channel for comm between browser and electron-main (node))
-		services.set(IMetricsService, new SyncDescriptor(MetricsMainService, undefined, false));
+		services.set(IMetricsService, new SyncDescriptor(MetricsService, undefined, false));
 		services.set(IVoidUpdateService, new SyncDescriptor(VoidMainUpdateService, undefined, false));
 		services.set(IOpenAiCodexAuthService, new SyncDescriptor(OpenAiCodexAuthMainService, undefined, false));
 		services.set(IClinePassAuthService, new SyncDescriptor(ClinePassAuthMainService, undefined, false));
@@ -1333,10 +1332,6 @@ export class CodeApplication extends Disposable {
 		const loggerChannel = new LoggerChannel(accessor.get(ILoggerMainService),);
 		mainProcessElectronServer.registerChannel('logger', loggerChannel);
 		sharedProcessClient.then(client => client.registerChannel('logger', loggerChannel));
-
-		// Void - use loggerChannel as reference
-		const metricsChannel = ProxyChannel.fromService(accessor.get(IMetricsService), disposables);
-		mainProcessElectronServer.registerChannel('void-channel-metrics', metricsChannel);
 
 		const voidUpdatesChannel = ProxyChannel.fromService(accessor.get(IVoidUpdateService), disposables);
 		mainProcessElectronServer.registerChannel('void-channel-update', voidUpdatesChannel);

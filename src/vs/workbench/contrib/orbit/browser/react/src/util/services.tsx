@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { MCPUserState, RefreshableProviderName, SettingsOfProvider } from '../../../../common/orbitSettingsTypes.js'
-import { DisposableStore, IDisposable } from '../../../../../../../base/common/lifecycle.js'
+import { IDisposable } from '../../../../../../../base/common/lifecycle.js'
 import { VoidSettingsState } from '../../../../common/orbitSettingsService.js'
 import { ColorScheme } from '../../../../../../../platform/theme/common/theme.js'
 import { RefreshModelStateOfProvider } from '../../../../common/refreshModelService.js'
@@ -71,10 +71,9 @@ import { ISearchService } from '../../../../../../services/search/common/search.
 import { IExtensionManagementService } from '../../../../../../../platform/extensionManagement/common/extensionManagement.js'
 import { IMCPService } from '../../../../common/mcpService.js';
 import { IMarketplaceCatalogService } from '../../../../common/marketplaceCatalogTypes.js';
-import { IStorageService, StorageScope } from '../../../../../../../platform/storage/common/storage.js'
+import { IStorageService } from '../../../../../../../platform/storage/common/storage.js'
 import { ITextFileService } from '../../../../../../services/textfile/common/textfiles.js'
 import { ITextModelService } from '../../../../../../../editor/common/services/resolverService.js'
-import { OPT_OUT_KEY } from '../../../../common/storageKeys.js'
 import { IRunnerService } from '../../../runnerService.js'
 import { IRemoteTaskService } from '../../../remoteTaskService.js'
 import type { RunnerInfo } from '../../../../common/runner/runnerTypes.js'
@@ -840,28 +839,4 @@ export const useRemoteTasks = (): RemoteTaskSummary[] => {
 		return () => d.dispose()
 	}, [remoteTaskService])
 	return tasks
-}
-
-
-
-export const useIsOptedOut = () => {
-	const accessor = useAccessor()
-	const storageService = accessor.get('IStorageService')
-
-	const getVal = useCallback(() => {
-		return storageService.getBoolean(OPT_OUT_KEY, StorageScope.APPLICATION, false)
-	}, [storageService])
-
-	const [s, ss] = useState(getVal())
-
-	useEffect(() => {
-		const disposables = new DisposableStore();
-		const d = storageService.onDidChangeValue(StorageScope.APPLICATION, OPT_OUT_KEY, disposables)(e => {
-			ss(getVal())
-		})
-		disposables.add(d)
-		return () => disposables.clear()
-	}, [storageService, getVal])
-
-	return s
 }

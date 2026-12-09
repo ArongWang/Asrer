@@ -67,9 +67,6 @@ import './chatThreadService.js'
 import './runnerService.js'
 import './remoteTaskService.js'
 
-// ping
-import './metricsPollService.js'
-
 // helper services
 import './helperServices/consistentItemService.js'
 

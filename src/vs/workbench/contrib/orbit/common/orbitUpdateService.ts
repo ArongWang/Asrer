@@ -30,7 +30,7 @@ export class VoidUpdateService implements IVoidUpdateService {
 	constructor(
 		@IMainProcessService mainProcessService: IMainProcessService, // (only usable on client side)
 	) {
-		// creates an IPC proxy to use metricsMainService.ts
+		// creates an IPC proxy to use orbitUpdateMainService.ts
 		this.voidUpdateService = ProxyChannel.toService<IVoidUpdateService>(mainProcessService.getChannel('void-channel-update'));
 	}
 

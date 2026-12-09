@@ -149,6 +149,7 @@ Generated output in `out/` and `.build/` is never edited by hand.
 
 ## Privacy
 
+- **No analytics, ever.** Aster ships no usage tracking or telemetry: the third-party analytics client, its machine identifiers, and its background heartbeat are removed. Nothing about how you use the editor leaves your machine.
 - **No Aster account or backend.** Sign-in, usage pages, and the hosted provider are gone as of 0.5.4; leftover credentials are removed on startup.
 - **Keys and history are local.** Provider keys live in Aster's settings, and chats are stored in Aster's workspace storage, not in your repository.
 - **Direct transport.** Messages go from the editor to the provider endpoint you configured. Tools are limited to the workspace, with path, symlink, URI-scheme, and SSRF guards.
