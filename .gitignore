@@ -51,6 +51,11 @@ debug.log
 /Orbit-*.deb
 /Orbit-*.rpm
 /Orbit-*-setup.exe
+/Aster-*.dmg
+/Aster-*.AppImage
+/Aster-*.deb
+/Aster-*.rpm
+/Aster-*-setup.exe
 # Read-write DMG mountpoint artifacts (rw.<id>.Orbit-*.dmg)
 /rw.*.Orbit-*.dmg
 
