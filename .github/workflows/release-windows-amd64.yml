@@ -1,0 +1,100 @@
+name: Release Windows amd64
+
+# Packages Aster for Windows x64 (win32-x64) as an Inno Setup installer and, on
+# tag pushes, attaches Aster-<version>-win32-x64-setup.exe to the GitHub release.
+#
+# Runs the same packaging entry point used locally
+# (scripts/release-local.sh <version> win32-x64) so CI and local builds produce
+# identical artifacts.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Aster version without a leading v
+        required: true
+        type: string
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aster-windows-amd64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assert x64 runner
+        run: |
+          arch="$(uname -m)"
+          echo "runner arch: $arch"
+          test "$arch" = "x86_64"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "${INPUT_VERSION}" ]; then
+            VERSION="${INPUT_VERSION#v}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build Windows installer
+        env:
+          SKIP_GH_RELEASE: '1'
+          SKIP_MANIFEST: '1'
+        run: bash scripts/release-local.sh "${{ steps.version.outputs.value }}" win32-x64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aster-windows-amd64
+          if-no-files-found: error
+          path: Aster-${{ steps.version.outputs.value }}-win32-x64-setup.exe
+          retention-days: 14
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aster-windows-amd64
+
+      - name: Resolve version
+        id: version
+        run: echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.version.outputs.value }}"
+          TAG="v$VERSION"
+          ASSET="Aster-$VERSION-win32-x64-setup.exe"
+          test -f "$ASSET"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --clobber
+          else
+            gh release create "$TAG" "$ASSET" --title "Aster $VERSION" --notes "Aster $VERSION"
+          fi

@@ -1,0 +1,101 @@
+name: Release macOS arm64
+
+# Packages Aster for Apple Silicon macOS (darwin-arm64) and, on tag pushes,
+# attaches Aster-<version>-darwin-arm64.dmg to the GitHub release.
+#
+# Signing: scripts/codesign-macos.sh ad-hoc signs the bundle when
+# MACOS_CODESIGN_IDENTITY is not configured, so this runs without an Apple
+# Developer ID. Set the secret and re-run for a notarizable build.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Aster version without a leading v
+        required: true
+        type: string
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aster-macos-arm64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assert Apple Silicon runner
+        run: |
+          arch="$(uname -m)"
+          echo "runner arch: $arch"
+          test "$arch" = "arm64"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "${INPUT_VERSION}" ]; then
+            VERSION="${INPUT_VERSION#v}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # release-local.sh refuses single-architecture macOS builds unless
+      # ALLOW_LEGACY_SINGLE_ARCH_RELEASE=1 (arm64 only is intentional here).
+      - name: Build macOS arm64 DMG
+        env:
+          ALLOW_LEGACY_SINGLE_ARCH_RELEASE: '1'
+          SKIP_GH_RELEASE: '1'
+          SKIP_MANIFEST: '1'
+          MACOS_CODESIGN_IDENTITY: ${{ secrets.MACOS_CODESIGN_IDENTITY }}
+        run: ./scripts/release-local.sh "${{ steps.version.outputs.value }}" darwin-arm64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aster-macos-arm64
+          if-no-files-found: error
+          path: Aster-${{ steps.version.outputs.value }}-darwin-arm64.dmg
+          retention-days: 14
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aster-macos-arm64
+
+      - name: Resolve version
+        id: version
+        run: echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.version.outputs.value }}"
+          TAG="v$VERSION"
+          ASSET="Aster-$VERSION-darwin-arm64.dmg"
+          test -f "$ASSET"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --clobber
+          else
+            gh release create "$TAG" "$ASSET" --title "Aster $VERSION" --notes "Aster $VERSION"
+          fi
