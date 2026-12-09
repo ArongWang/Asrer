@@ -81,7 +81,15 @@ jobs:
         env:
           SKIP_GH_RELEASE: '1'
           SKIP_MANIFEST: '1'
-        run: bash scripts/release-local.sh "${{ steps.version.outputs.value }}" win32-x64
+        run: |
+          set -o pipefail
+          if bash scripts/release-local.sh "${{ steps.version.outputs.value }}" win32-x64 2>&1 | tee build.log; then
+            exit 0
+          fi
+          tail -n 20 build.log | while IFS= read -r line; do
+            echo "::error title=packager failed::${line}"
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
