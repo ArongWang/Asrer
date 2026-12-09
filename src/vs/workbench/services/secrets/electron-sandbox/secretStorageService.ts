@@ -72,7 +72,7 @@ export class NativeSecretStorageService extends BaseSecretStorageService {
 		if (provider === KnownStorageProvider.basicText) {
 			const detail = localize(
 				'orbitRequiresKeyring',
-				"Orbit requires an OS keyring and will not store secrets using weaker plaintext encryption. Open the troubleshooting guide to configure a supported keyring."
+				"Aster requires an OS keyring and will not store secrets using weaker plaintext encryption. Open the troubleshooting guide to configure a supported keyring."
 			);
 			await this._dialogService.prompt({
 				type: 'error',

@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -16,47 +16,47 @@ import { detectLinuxPackageType, getElevatedLinuxInstallCommand, getLinuxUpdateP
 	test('selects package type from explicit packaging environment', () => {
 		assert.strictEqual(detectLinuxPackageType({ ORBIT_LINUX_PACKAGE_TYPE: 'deb' }), 'deb');
 		assert.strictEqual(detectLinuxPackageType({ ORBIT_LINUX_PACKAGE_TYPE: 'rpm' }), 'rpm');
-		assert.strictEqual(detectLinuxPackageType({ APPIMAGE: '/opt/Orbit.AppImage' }), 'appimage');
+		assert.strictEqual(detectLinuxPackageType({ APPIMAGE: '/opt/Aster.AppImage' }), 'appimage');
 	});
 
 	test('classifies signed Linux release package names', () => {
-		assert.strictEqual(getLinuxUpdatePackageType('/tmp/Orbit-1.0.0-linux-x64.deb'), 'deb');
-		assert.strictEqual(getLinuxUpdatePackageType('/tmp/Orbit-1.0.0-linux-x64.rpm'), 'rpm');
-		assert.strictEqual(getLinuxUpdatePackageType('/tmp/Orbit-1.0.0-linux-x64.AppImage'), 'appimage');
+		assert.strictEqual(getLinuxUpdatePackageType('/tmp/Aster-1.0.0-linux-x64.deb'), 'deb');
+		assert.strictEqual(getLinuxUpdatePackageType('/tmp/Aster-1.0.0-linux-x64.rpm'), 'rpm');
+		assert.strictEqual(getLinuxUpdatePackageType('/tmp/Aster-1.0.0-linux-x64.AppImage'), 'appimage');
 		assert.throws(() => getLinuxUpdatePackageType('/tmp/orbit.tar.gz'), /Unsupported Linux update package/);
 	});
 
 	test('builds dependency-resolving native package-manager commands', () => {
 		const only = (...availableCommands: string[]) => (commandPath: string) => availableCommands.includes(commandPath);
 		assert.strictEqual(
-			getElevatedLinuxInstallCommand("/tmp/Orbit user's.deb", only('/usr/bin/apt-get')),
-			"/usr/bin/apt-get install -y -- '/tmp/Orbit user'\"'\"'s.deb'",
+			getElevatedLinuxInstallCommand("/tmp/Aster user's.deb", only('/usr/bin/apt-get')),
+			"/usr/bin/apt-get install -y -- '/tmp/Aster user'\"'\"'s.deb'",
 		);
 		assert.strictEqual(
-			getElevatedLinuxInstallCommand('/tmp/Orbit.rpm', only('/usr/bin/dnf')),
-			"/usr/bin/dnf install -y -- '/tmp/Orbit.rpm'",
+			getElevatedLinuxInstallCommand('/tmp/Aster.rpm', only('/usr/bin/dnf')),
+			"/usr/bin/dnf install -y -- '/tmp/Aster.rpm'",
 		);
 		assert.strictEqual(
-			getElevatedLinuxInstallCommand('/tmp/Orbit.rpm', only('/usr/bin/zypper')),
-			"/usr/bin/zypper --non-interactive install -- '/tmp/Orbit.rpm'",
+			getElevatedLinuxInstallCommand('/tmp/Aster.rpm', only('/usr/bin/zypper')),
+			"/usr/bin/zypper --non-interactive install -- '/tmp/Aster.rpm'",
 		);
 		assert.strictEqual(
-			getElevatedLinuxInstallCommand('/tmp/Orbit.rpm', only('/usr/bin/yum')),
-			"/usr/bin/yum install -y -- '/tmp/Orbit.rpm'",
+			getElevatedLinuxInstallCommand('/tmp/Aster.rpm', only('/usr/bin/yum')),
+			"/usr/bin/yum install -y -- '/tmp/Aster.rpm'",
 		);
 		assert.throws(
-			() => getElevatedLinuxInstallCommand('/tmp/Orbit.deb', only()),
+			() => getElevatedLinuxInstallCommand('/tmp/Aster.deb', only()),
 			/requires apt-get/,
 		);
 		assert.throws(
-			() => getElevatedLinuxInstallCommand('/tmp/Orbit.rpm', only()),
+			() => getElevatedLinuxInstallCommand('/tmp/Aster.rpm', only()),
 			/requires dnf, zypper, or yum/,
 		);
 	});
 
 	test('atomically replaces and restarts an AppImage after the current process exits', async () => {
 		const directory = await fs.promises.mkdtemp(path.join(tmpdir(), 'orbit-appimage-update-'));
-		const target = path.join(directory, 'Orbit.AppImage');
+		const target = path.join(directory, 'Aster.AppImage');
 		const update = path.join(directory, 'download.AppImage');
 		const marker = path.join(directory, 'restarted');
 		const markerCreated = promiseWithResolvers<void>();
@@ -70,7 +70,7 @@ import { detectLinuxPackageType, getElevatedLinuxInstallCommand, getLinuxUpdateP
 			await fs.promises.writeFile(update, `#!/bin/sh\nprintf restarted > "${marker}"\n`, { mode: 0o755 });
 			const runningProcess = spawn('/bin/sh', ['-c', 'read _'], { stdio: ['pipe', 'ignore', 'ignore'] });
 			assert.ok(runningProcess.pid);
-			await prepareLinuxUpdateInstall(update, 'Orbit', runningProcess.pid, { APPIMAGE: target });
+			await prepareLinuxUpdateInstall(update, 'Aster', runningProcess.pid, { APPIMAGE: target });
 			assert.strictEqual(await fs.promises.readFile(target, 'utf8'), '#!/bin/sh\nexit 0\n');
 			runningProcess.stdin.end('exit\n');
 			await once(runningProcess, 'exit');

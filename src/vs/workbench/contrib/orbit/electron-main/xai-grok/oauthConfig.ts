@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -17,7 +17,7 @@
 //   2. Windows Defender Firewall blocks the first inbound loopback connection
 //      from the browser, causing the 5-minute `authTimeoutMs` to expire.
 //
-// When loopback bind fails, Orbit routes Windows users to the device-code flow,
+// When loopback bind fails, Aster routes Windows users to the device-code flow,
 // which needs no local server at all. Do not add fallback hosts or ports here
 // unless xAI has explicitly allowlisted the matching redirect URI for client
 // `b1a00492-073a-47ea-816f-4c329264a828`.

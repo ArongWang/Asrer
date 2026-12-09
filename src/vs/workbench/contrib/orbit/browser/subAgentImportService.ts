@@ -1,12 +1,12 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
 /**
  * Service for managing custom sub-agent definitions stored as `.md` files under
  * ~/.orbit/agents (user) and <workspace>/.orbit/agents (project). Mirrors
- * skillImportService: scaffold a new agent, delete an Orbit-owned agent, and force
+ * skillImportService: scaffold a new agent, delete an Aster-owned agent, and force
  * a registry reload so the Customize UI reflects changes without a restart.
  */
 
@@ -22,7 +22,7 @@ import { ILogService } from '../../../../platform/log/common/log.js';
 import { URI } from '../../../../base/common/uri.js';
 import { basename, dirname } from '../../../../base/common/resources.js';
 import { VSBuffer } from '../../../../base/common/buffer.js';
-import { reloadOrbitAgents } from './projectAgentLoader.js';
+import { reloadAsterAgents } from './projectAgentLoader.js';
 
 export type SubAgentScope = 'user' | 'project';
 
@@ -30,7 +30,7 @@ export interface ISubAgentImportService {
 	readonly _serviceBrand: undefined;
 	/** Scaffold a new agent `.md` in the given scope and open it. Returns its agentType. */
 	createNewAgent(scope?: SubAgentScope): Promise<string | null>;
-	/** Delete an Orbit-owned agent `.md`, identified by absolute path. Returns true if removed. */
+	/** Delete an Aster-owned agent `.md`, identified by absolute path. Returns true if removed. */
 	deleteAgent(agentFilePath: string): Promise<boolean>;
 }
 
@@ -44,7 +44,7 @@ whenToUse: Describe when the main agent should delegate to this sub-agent.
 permissionMode: read_only
 maxTurns: 30
 ---
-You are the %NAME% sub-agent for Orbit Editor.
+You are the %NAME% sub-agent for Aster Editor.
 
 Describe the agent's role, process, and output format here.
 `;
@@ -66,13 +66,13 @@ class SubAgentImportService implements ISubAgentImportService {
 		if (scope === 'project') {
 			const folders = this._workspaceContextService.getWorkspace().folders;
 			if (folders.length === 0) return null;
-			return URI.joinPath(folders[0].uri, '.orbit', 'agents');
+			return URI.joinPath(folders[0].uri, '.aster', 'agents');
 		}
-		return URI.joinPath(this._environmentService.userHome, '.orbit', 'agents');
+		return URI.joinPath(this._environmentService.userHome, '.aster', 'agents');
 	}
 
 	private async _reload(): Promise<void> {
-		await reloadOrbitAgents(this._fileService, this._environmentService, this._workspaceContextService, this._workspaceTrust.isWorkspaceTrusted());
+		await reloadAsterAgents(this._fileService, this._environmentService, this._workspaceContextService, this._workspaceTrust.isWorkspaceTrusted());
 	}
 
 	async createNewAgent(scope: SubAgentScope = 'user'): Promise<string | null> {
@@ -111,7 +111,7 @@ class SubAgentImportService implements ISubAgentImportService {
 		const agentFile = URI.joinPath(root, `${trimmed}.md`);
 		try {
 			const body = NEW_AGENT_TEMPLATE.replace(/%NAME%/g, trimmed);
-			await this._fileService.writeFile(agentFile, VSBuffer.fromString(body), { atomic: { postfix: '.orbittmp' } });
+			await this._fileService.writeFile(agentFile, VSBuffer.fromString(body), { atomic: { postfix: '.astertmp' } });
 			await this._reload();
 			try { await this._commandService.executeCommand('vscode.open', agentFile); } catch { /* non-fatal */ }
 			return trimmed;
@@ -128,7 +128,7 @@ class SubAgentImportService implements ISubAgentImportService {
 		const orbitDir = dirname(agentsDir);    // <root>/.orbit
 
 		// Safety guard: only ever delete a `.md` directly inside a `.orbit/agents` directory.
-		if (basename(agentsDir) !== 'agents' || basename(orbitDir) !== '.orbit' || !agentFilePath.endsWith('.md')) {
+		if (basename(agentsDir) !== 'agents' || basename(orbitDir) !== '.aster' || !agentFilePath.endsWith('.md')) {
 			this._logService.error(`[SubAgentImportService] Refusing to delete unexpected path: ${agentFilePath}`);
 			return false;
 		}

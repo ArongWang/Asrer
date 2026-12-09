@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -1325,7 +1325,7 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 			// rather than summarizing — surface it once (per thread) so the loss isn't silent.
 			if (!this._compactionFallbackNotified.has(threadId)) {
 				this._compactionFallbackNotified.add(threadId)
-				this._notificationService.info('Orbit couldn\'t summarize earlier messages to fit the context window (model error). Falling back to trimming older detail — some context may be lost.')
+				this._notificationService.info('Aster couldn\'t summarize earlier messages to fit the context window (model error). Falling back to trimming older detail — some context may be lost.')
 			}
 			return
 		}
@@ -1349,13 +1349,13 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 		})
 	}
 
-	/** Remove the plaintext repository transcript created by older Orbit builds. */
+	/** Remove the plaintext repository transcript created by older Aster builds. */
 	private async _removeLegacyCompactionHistory(threadId: string): Promise<void> {
 		try {
 			if (!isUUID(threadId)) return
 			const folder = this._getFolderUrisForThread(threadId)[0]
 			if (!folder) return
-			const fileUri = URI.joinPath(folder, '.orbit', 'history', `thread-${threadId}.md`)
+			const fileUri = URI.joinPath(folder, '.aster', 'history', `thread-${threadId}.md`)
 			await assertNoWorkspaceSymlinkTraversal(fileUri, [folder], uri => this._fileService.stat(uri))
 			await this._fileService.del(fileUri).catch(() => { /* absent is fine */ })
 		} catch { /* best-effort legacy cleanup */ }
@@ -1377,7 +1377,7 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 			}
 		}
 		await Promise.all([...folders.values()].map(async folder => {
-			const historyDir = URI.joinPath(folder, '.orbit', 'history')
+			const historyDir = URI.joinPath(folder, '.aster', 'history')
 			try {
 				await assertNoWorkspaceSymlinkTraversal(historyDir, [folder], uri => this._fileService.stat(uri))
 				const stat = await this._fileService.resolve(historyDir)
@@ -2145,17 +2145,17 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 			// Dedicated browser interactions are gated by the Browser Automation switch.
 			// Raw CDP remains an MCP operation that requires explicit per-call approval,
 			// even when MCP auto-approval is enabled.
-			const isOrbitBrowserCdp = !builtinToolName
+			const isAsterBrowserCdp = !builtinToolName
 				&& effectiveMcpServerName === 'orbit-ide-browser'
 				&& effectiveToolName === 'browser_cdp'
-			const isApprovalExemptOrbitBrowserTool = !builtinToolName
+			const isApprovalExemptAsterBrowserTool = !builtinToolName
 				&& effectiveMcpServerName === 'orbit-ide-browser'
-				&& !isOrbitBrowserCdp
-			if (approvalType && !isApprovalExemptOrbitBrowserTool) {
+				&& !isAsterBrowserCdp
+			if (approvalType && !isApprovalExemptAsterBrowserTool) {
 				const autoApprove = this._settingsService.state.globalSettings.autoApprove[approvalType]
 				const forceApproval = ((builtinToolName === 'Shell'
 					&& (toolParams as BuiltinToolCallParams['Shell']).requestSmartModeApproval === true)
-					|| isOrbitBrowserCdp)
+					|| isAsterBrowserCdp)
 				// Use _updateLatestTool (not _addMessageToThread) so that any existing
 				// `running_now` placeholder for this tool id (added by the parallel
 				// execution batch) is swapped in-place instead of duplicated. Two tool

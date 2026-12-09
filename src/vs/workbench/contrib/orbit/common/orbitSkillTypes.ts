@@ -1,10 +1,10 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
 /**
- * Type definitions for the Orbit Skills system.
+ * Type definitions for the Aster Skills system.
  *
  * A "skill" is a reusable bundle of domain knowledge / instructions packaged as a
  * `SKILL.md` file with YAML-style frontmatter. The agent lazily loads a skill's body
@@ -44,7 +44,7 @@ export type SkillDefinition = SkillFrontmatter & {
 	enabled: boolean
 	/**
 	 * True when the skill lives in an external/shared registry (e.g. ~/.agents/skills) that
-	 * Orbit does not own. External skills can be loaded and toggled, but Orbit will not
+	 * Aster does not own. External skills can be loaded and toggled, but Aster will not
 	 * delete or rewrite them — other tools share that directory.
 	 */
 	external?: boolean

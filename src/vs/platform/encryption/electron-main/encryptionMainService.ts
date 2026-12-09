@@ -46,7 +46,7 @@ export class EncryptionMainService implements IEncryptionMainService {
 
 	private assertSecureStorageBackend(): void {
 		if (this.isUsingPlainTextStorage()) {
-			throw new Error('Orbit requires a Linux keyring; refusing to store secrets with Electron basic_text encryption.');
+			throw new Error('Aster requires a Linux keyring; refusing to store secrets with Electron basic_text encryption.');
 		}
 	}
 

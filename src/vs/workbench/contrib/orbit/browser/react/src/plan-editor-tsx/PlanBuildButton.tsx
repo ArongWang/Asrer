@@ -1,12 +1,12 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
 import React from 'react';
 import { Check } from 'lucide-react';
 import { usePlanBuildButtonPhase } from '../util/planBuildButtonState.js';
-import { OrbitProgressIndicator } from '../util/OrbitProgressIndicator.js';
+import { AsterProgressIndicator } from '../util/AsterProgressIndicator.js';
 import '../styles.css';
 
 /**
@@ -87,7 +87,7 @@ export const PlanBuildButton: React.FC<PlanBuildButtonProps> = ({
 		>
 			{isBuilding ? (
 				<>
-					<OrbitProgressIndicator size="xs" variant="foreground" label="Building" />
+					<AsterProgressIndicator size="xs" variant="foreground" label="Building" />
 					<span className="@@plan-editor-build-label">Building…</span>
 				</>
 			) : isBuilt ? (

@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -77,7 +77,7 @@ suite('BuiltinCommands', () => {
 		assert.ok(design!.template.includes('focus-visible'));
 		assert.ok(design!.template.includes('prefers-reduced-motion'));
 		assert.ok(design!.template.includes("project's existing design system"));
-		assert.ok(!design!.template.includes('--void-*'), 'should be project-agnostic, not Orbit-specific');
+		assert.ok(!design!.template.includes('--void-*'), 'should be project-agnostic, not Aster-specific');
 		assert.ok(design!.template.includes('4.5:1'));
 		assert.ok(design!.template.includes('Do NOT ship'));
 		assert.ok(design!.template.includes('Smallest correct diff'));

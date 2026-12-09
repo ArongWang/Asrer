@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  Copyright (c) Orbit Editor. All rights reserved.
+ *  Copyright (c) Aster Editor. All rights reserved.
  *  Licensed under the Apache License. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -1742,7 +1742,7 @@ export class BrowserAutomationMainService extends Disposable implements IBrowser
 		// while the agent holds the lock. CDP Input.* still works because it
 		// bypasses the DOM hit-test path. Keyboard is intentionally left open
 		// so agent type/fill (which synthesizes key events) keeps working; the
-		// toolbar "Take Control" button remains clickable in the Orbit chrome.
+		// toolbar "Take Control" button remains clickable in the Aster chrome.
 		try {
 			await this.setPointerLockOverlay(id, locked);
 		} catch (e) {

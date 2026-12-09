@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -20,7 +20,7 @@ import { CallToolResult, CallToolResultSchema } from '@modelcontextprotocol/sdk/
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import { z } from 'zod';
 import { MCPUserStateOfName } from '../common/orbitSettingsTypes.js';
-import { OrbitBuiltinMcpRegistry } from './builtinMcp/orbitBuiltinMcpRegistry.js';
+import { AsterBuiltinMcpRegistry } from './builtinMcp/orbitBuiltinMcpRegistry.js';
 import { makeOAuthProvider, runMcpOAuthFlow, clearStoredMcpTokens } from './mcpOAuth.js';
 import { fetchWithEndpointPolicy, remoteHttpEndpointPolicyError } from '../common/networkSecurity.js';
 
@@ -127,7 +127,7 @@ export class MCPChannel implements IServerChannel {
 	}
 
 	constructor(
-		private readonly builtinRegistry?: OrbitBuiltinMcpRegistry,
+		private readonly builtinRegistry?: AsterBuiltinMcpRegistry,
 	) {
 		// Re-emit built-in server events through the same emitters external
 		// servers use, so the renderer IMCPService sees one unified event stream
@@ -235,7 +235,7 @@ export class MCPChannel implements IServerChannel {
 			return server?.getInstructions() ?? ''
 		}
 		else {
-			throw new Error(`Orbit sendLLM: command "${command}" not recognized.`)
+			throw new Error(`Aster sendLLM: command "${command}" not recognized.`)
 		}
 		}
 		catch (e) {

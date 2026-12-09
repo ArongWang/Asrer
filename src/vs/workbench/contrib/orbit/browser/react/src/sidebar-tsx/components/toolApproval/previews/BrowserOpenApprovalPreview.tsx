@@ -46,7 +46,7 @@ export const BrowserOpenApprovalPreview = ({
 		? 'Open browser to continue'
 		: isNewTab
 			? 'Open a new browser tab'
-			: 'Open the Orbit browser';
+			: 'Open the Aster browser';
 
 	// For non-navigate auto-open: describe that the browser will open first,
 	// then the tool will run. Friendly tool names map to readable descriptions.
@@ -74,7 +74,7 @@ export const BrowserOpenApprovalPreview = ({
 	}, [toolName]);
 
 	const subline = toolDesc
-		? `Open the Orbit browser, then ${toolDesc}.`
+		? `Open the Aster browser, then ${toolDesc}.`
 		: <>
 			Navigate to{' '}
 			<span

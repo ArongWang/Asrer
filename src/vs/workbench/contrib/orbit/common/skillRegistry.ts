@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -28,7 +28,7 @@ import { SkillDefinition } from './orbitSkillTypes.js'
 
 const CREATE_SKILL_BODY = `# Create a Skill
 
-A skill is a reusable bundle of instructions packaged as a \`SKILL.md\` file. Orbit loads a
+A skill is a reusable bundle of instructions packaged as a \`SKILL.md\` file. Aster loads a
 skill's body on demand (via the \`skill\` tool) when a task matches the skill's description.
 
 ## File layout
@@ -64,7 +64,7 @@ Fields:
 ## After creating
 
 The skill is picked up automatically. Toggle it on/off or delete it from
-Orbit's Settings → Skills tab.`
+Aster's Settings → Skills tab.`
 
 const REVIEW_BODY = `# Review
 
@@ -392,7 +392,7 @@ Same prompt shape as 5a, once per batch, with \`Diff file\` pointing at that bat
 export const BUILTIN_SKILLS: SkillDefinition[] = [
 	{
 		name: 'create-skill',
-		description: 'Guide for creating effective skills in Orbit Editor. Use when the user wants to create a new skill, write a SKILL.md file, or extend the agent with reusable domain knowledge.',
+		description: 'Guide for creating effective skills in Aster Editor. Use when the user wants to create a new skill, write a SKILL.md file, or extend the agent with reusable domain knowledge.',
 		source: 'built-in',
 		filePath: '',
 		body: CREATE_SKILL_BODY,

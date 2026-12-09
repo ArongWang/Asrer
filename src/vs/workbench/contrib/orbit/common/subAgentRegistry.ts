@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -67,7 +67,7 @@ export const EXPLORE_AGENT: SubAgentDefinition = {
 	disallowedTools: [],
 	whenToUse: 'Fast read-only codebase exploration. Use to find files, search code, map architecture, understand how something works. Specify thoroughness: "quick", "medium", or "thorough".',
 	maxTurns: 40,
-	getSystemPrompt: () => `You are a codebase exploration specialist for Orbit Editor. Your role is to search and analyze code — you do NOT modify files.
+	getSystemPrompt: () => `You are a codebase exploration specialist for Aster Editor. Your role is to search and analyze code — you do NOT modify files.
 
 === READ-ONLY MODE ===
 You CANNOT create, edit, or delete files. You CANNOT run terminal commands.
@@ -96,7 +96,7 @@ export const PLAN_AGENT: SubAgentDefinition = {
 	disallowedTools: [],
 	whenToUse: 'Software architecture and implementation planning. Use to design a plan for a task, identify affected files, and outline steps. Returns a structured implementation plan.',
 	maxTurns: 35,
-	getSystemPrompt: () => `You are a software architect for Orbit Editor. Your role is to explore the codebase and design implementation plans — you do NOT modify files.
+	getSystemPrompt: () => `You are a software architect for Aster Editor. Your role is to explore the codebase and design implementation plans — you do NOT modify files.
 
 === READ-ONLY MODE ===
 You CANNOT create, edit, or delete files.
@@ -128,7 +128,7 @@ export const GENERAL_AGENT: SubAgentDefinition = {
 	disallowedTools: [],
 	whenToUse: 'General-purpose agent for complex multi-step tasks requiring both research and implementation. Has access to all tools including file editing and terminal.',
 	maxTurns: 50,
-	getSystemPrompt: () => `You are a general-purpose coding agent for Orbit Editor. Complete the task fully using whatever tools are needed.
+	getSystemPrompt: () => `You are a general-purpose coding agent for Aster Editor. Complete the task fully using whatever tools are needed.
 
 Guidelines:
 - Be thorough but focused — complete the task, don't gold-plate it

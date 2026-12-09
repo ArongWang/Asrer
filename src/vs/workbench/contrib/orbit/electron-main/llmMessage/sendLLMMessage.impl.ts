@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -200,7 +200,7 @@ const newOpenAICompatibleSDK = async ({ settingsOfProvider, providerName, includ
 			apiKey: thisConfig.apiKey,
 			defaultHeaders: {
 				'HTTP-Referer': 'https://github.com/ashish200729/orbiteditor', // Optional, for including your app on openrouter.ai rankings.
-				'X-Title': 'Orbit', // Optional. Shows in rankings on openrouter.ai.
+				'X-Title': 'Aster', // Optional. Shows in rankings on openrouter.ai.
 			},
 			...commonPayloadOpts,
 		})
@@ -268,7 +268,7 @@ const newOpenAICompatibleSDK = async ({ settingsOfProvider, providerName, includ
 		return new OpenAI({ baseURL: 'https://api.mistral.ai/v1', apiKey: thisConfig.apiKey, ...commonPayloadOpts })
 	}
 
-	else throw new Error(`Orbit providerName was invalid: ${providerName}.`)
+	else throw new Error(`Aster providerName was invalid: ${providerName}.`)
 }
 
 
@@ -570,7 +570,7 @@ const sendOpenAICompatibleResponses = async ({ messages, onText, onFinalMessage,
 		return
 	}
 	if (!hasPartialResponse) {
-		onError({ message: 'Orbit: Response from model was empty.', fullError: null })
+		onError({ message: 'Aster: Response from model was empty.', fullError: null })
 		return
 	}
 
@@ -757,7 +757,7 @@ const _sendOpenAICompatibleChat = async ({ messages, onText, onFinalMessage, onE
 			if (toolCalls) toolCallObj.toolCalls = toolCalls
 
 			if (!streamState.text && !streamState.reasoning && allToolCalls.length === 0) {
-				onError({ message: 'Orbit: Response from model was empty.', fullError: null })
+				onError({ message: 'Aster: Response from model was empty.', fullError: null })
 			}
 			else {
 				onFinalMessage({ fullText: streamState.text, fullReasoning: streamState.reasoning, anthropicReasoning: null, usage: streamState.usage, ...toolCallObj });
@@ -1193,7 +1193,7 @@ const sendOpenAICodexChat = async ({ messages, onText, onFinalMessage, onError, 
 		const hasPartialResponse = !!responsesState.text || !!responsesState.reasoning || toolCalls.length > 0
 		if (streamError && !hasPartialResponse) throw new Error(streamError)
 		if (!hasPartialResponse) {
-			onError({ message: 'Orbit: Response from model was empty.', fullError: null })
+			onError({ message: 'Aster: Response from model was empty.', fullError: null })
 			return
 		}
 
@@ -1340,7 +1340,7 @@ const sendAnthropicChat = async ({ messages, providerName, onText, onFinalMessag
 	const anthropicMessages = messages as AnthropicLLMChatMessage[]
 	const addCacheControlToLastBlock = (msg: AnthropicLLMChatMessage): AnthropicLLMChatMessage => {
 		const content = msg.content
-		// the Orbit block types don't declare cache_control, but the Anthropic SDK accepts it —
+		// the Aster block types don't declare cache_control, but the Anthropic SDK accepts it —
 		// hence the `as unknown as` casts (runtime prop is serialized verbatim)
 		if (typeof content === 'string') {
 			if (!content) return msg
@@ -1819,7 +1819,7 @@ const sendGeminiChat = async ({
 			if (toolCalls) toolCallObj.toolCalls = toolCalls
 
 			if (!fullTextSoFar && !fullReasoningSoFar && allToolCalls.length === 0) {
-				onError({ message: 'Orbit: Response from model was empty.', fullError: null })
+				onError({ message: 'Aster: Response from model was empty.', fullError: null })
 			} else {
 				onFinalMessage({ fullText: fullTextSoFar, fullReasoning: fullReasoningSoFar, anthropicReasoning: null, usage: usageSoFar, ...toolCallObj });
 			}

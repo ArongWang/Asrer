@@ -75,7 +75,7 @@ export const PendingToolRequest = ({ toolMessage, threadId }: { toolMessage: Too
 						toolId={toolMessage.id}
 						threadId={threadId}
 						approveLabelOverride={isBrowserOpen ? 'Open browser' : undefined}
-						approveAriaOverride={isBrowserOpen ? 'Open the Orbit browser and continue' : undefined}
+						approveAriaOverride={isBrowserOpen ? 'Open the Aster browser and continue' : undefined}
 					/>
 				}
 			>

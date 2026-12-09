@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -75,7 +75,7 @@ const SHOW_OPTIONS: { id: AgentHistoryFilterMode; label: string; hint: string; i
 /**
  * Anchored, portaled organize menu for the Agents-window chat history list.
  * Mirrors a Cursor-style Grouping / Ordering / Show layout, limited to
- * Orbit-backed options (no Status / PR / Environment / Archived).
+ * Aster-backed options (no Status / PR / Environment / Archived).
  */
 export const AgentChatHistoryFilterMenu = ({
 	open,

@@ -1,6 +1,6 @@
 {
 	"$schema": "vscode://schemas/color-theme",
-	"name": "Orbit Light",
+	"name": "Aster Light",
 	"type": "light",
 	"colors": {
 		"foreground": "#1A1A1A",

@@ -1,17 +1,17 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
-export type OrbitSettingsTab = 'models' | 'localProviders' | 'providers' | 'featureOptions' | 'mcp' | 'general' | 'skills' | 'agents' | 'all'
+export type AsterSettingsTab = 'models' | 'localProviders' | 'providers' | 'featureOptions' | 'mcp' | 'general' | 'skills' | 'agents' | 'all'
 
-let pendingSettingsTab: OrbitSettingsTab | null = null
+let pendingSettingsTab: AsterSettingsTab | null = null
 
-export const setPendingOrbitSettingsTab = (tab: OrbitSettingsTab) => {
+export const setPendingAsterSettingsTab = (tab: AsterSettingsTab) => {
 	pendingSettingsTab = tab
 }
 
-export const consumePendingOrbitSettingsTab = (): OrbitSettingsTab | null => {
+export const consumePendingAsterSettingsTab = (): AsterSettingsTab | null => {
 	const tab = pendingSettingsTab
 	pendingSettingsTab = null
 	if (tab === 'localProviders') {

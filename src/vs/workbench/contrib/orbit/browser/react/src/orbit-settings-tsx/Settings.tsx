@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -26,7 +26,7 @@ import { MCPServer } from '../../../../common/mcpServiceTypes.js';
 import { useMCPServiceState } from '../util/services.js';
 import { OPT_OUT_KEY } from '../../../../common/storageKeys.js';
 import { StorageScope, StorageTarget } from '../../../../../../../platform/storage/common/storage.js';
-import { consumePendingOrbitSettingsTab } from '../../../orbitSettingsNavigation.js';
+import { consumePendingAsterSettingsTab } from '../../../orbitSettingsNavigation.js';
 import { ProvidersSection } from './ProvidersSection.js';
 import { RunnersSection } from './RunnersSection.js';
 
@@ -302,10 +302,10 @@ const SimpleModelSettingsDialog = ({
 
 				{/* Display model recognition status */}
 				<div className="text-sm text-void-fg-3 mb-4">
-					{type === 'default' ? `${modelName} comes packaged with Orbit, so you shouldn't need to change these settings.`
+					{type === 'default' ? `${modelName} comes packaged with Aster, so you shouldn't need to change these settings.`
 						: isUnrecognizedModel
-							? `Model not recognized by Orbit.`
-							: `Orbit recognizes ${modelName} ("${recognizedModelName}").`}
+							? `Model not recognized by Aster.`
+							: `Aster recognizes ${modelName} ("${recognizedModelName}").`}
 				</div>
 
 
@@ -753,7 +753,7 @@ const SemanticSearchSettings = () => {
 						: isIndexing ? phaseLabel : 'Semantic search disabled'
 	const errorGuidance = status.error
 		? /context length|context window|too many tokens|input length/i.test(status.error)
-			? 'Orbit automatically retries oversized chunks. If this remains, choose an embedding model with a larger context window.'
+			? 'Aster automatically retries oversized chunks. If this remains, choose an embedding model with a larger context window.'
 			: /401|403|authentication|API key|permission/i.test(status.error)
 				? 'Check the API key and confirm that it can use the configured embedding model.'
 				: /404|not found/i.test(status.error)
@@ -879,7 +879,7 @@ export const OllamaSetupInstructions = ({ sayWeAutoDetect }: { sayWeAutoDetect?:
 		>
 			<ChatMarkdownRender string={`3. Run \`ollama pull your_model\` to install a model.`} chatMessageLocation={undefined} />
 		</div>
-		{sayWeAutoDetect && <div className=' pl-6'><ChatMarkdownRender string={`Orbit automatically detects locally running models and enables them.`} chatMessageLocation={undefined} /></div>}
+		{sayWeAutoDetect && <div className=' pl-6'><ChatMarkdownRender string={`Aster automatically detects locally running models and enables them.`} chatMessageLocation={undefined} /></div>}
 	</div>
 }
 
@@ -1273,7 +1273,7 @@ export const Settings = () => {
 	const isDark = useIsDark()
 	// ─── sidebar nav ──────────────────────────
 	const [selectedSection, setSelectedSection] =
-		useState<Tab>(() => consumePendingOrbitSettingsTab() ?? 'models');
+		useState<Tab>(() => consumePendingAsterSettingsTab() ?? 'models');
 
 	const navItems: { tab: Tab; label: string; icon: React.ReactNode; category?: string }[] = [
 		{ tab: 'models', label: 'Models', icon: <SettingsNavIcon icon={Boxes} /> },
@@ -1644,7 +1644,7 @@ export const Settings = () => {
 											<SettingsSection title="Editor">
 												<SettingsCell
 													label="Show Inline Suggestions"
-													description="Display Orbit suggestions in the code editor when text is selected"
+													description="Display Aster suggestions in the code editor when text is selected"
 												>
 													<VoidSwitch
 														size='xs'
@@ -1724,7 +1724,7 @@ export const Settings = () => {
 								<ErrorBoundary>
 									<SettingsPageHeader
 										title='One-Click Switch'
-										description='Transfer your editor settings into Orbit.'
+										description='Transfer your editor settings into Aster.'
 									/>
 
 									<div className='flex flex-col gap-2'>
@@ -1739,7 +1739,7 @@ export const Settings = () => {
 							<div>
 								<SettingsPageHeader
 									title='Import/Export'
-									description="Transfer Orbit's settings and chats in and out of Orbit."
+									description="Transfer Aster's settings and chats in and out of Aster."
 								/>
 									<div className='flex flex-col gap-8'>
 										{/* Settings Subcategory */}
@@ -1804,7 +1804,7 @@ export const Settings = () => {
 							<div className='max-w-[600px]'>
 								<SettingsPageHeader
 									title='Metrics'
-									description='Very basic anonymous usage tracking helps us keep Orbit running smoothly. You may opt out below. Regardless of this setting, Orbit never sees your code, messages, or API keys.'
+									description='Very basic anonymous usage tracking helps us keep Aster running smoothly. You may opt out below. Regardless of this setting, Aster never sees your code, messages, or API keys.'
 								/>
 
 									<div className='my-2'>
@@ -1832,7 +1832,7 @@ export const Settings = () => {
 									description={
 										<ChatMarkdownRender inPTag={true} string={`
 System instructions to include with all AI requests.
-Alternatively, place a \`.orbitrules\` file in the root of your workspace.
+Alternatively, place a \`.asterrules\` file in the root of your workspace.
 					`} chatMessageLocation={undefined} />
 									}
 								/>
@@ -1856,7 +1856,7 @@ Alternatively, place a \`.orbitrules\` file in the root of your workspace.
 											</div>
 										</ErrorBoundary>
 										<div className='text-void-fg-3 text-xs mt-1'>
-											{`When disabled, Orbit will not include anything in the system message except for content you specified above.`}
+											{`When disabled, Aster will not include anything in the system message except for content you specified above.`}
 										</div>
 									</div>
 								</div>

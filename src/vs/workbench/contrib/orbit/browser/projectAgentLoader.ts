@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -214,9 +214,9 @@ class ProjectAgentLoader extends Disposable {
 
 	private _refreshWatchers(): void {
 		this._watcherStore.clear();
-		const dirs: URI[] = [URI.joinPath(this._environmentService.userHome, '.orbit', 'agents')];
+		const dirs: URI[] = [URI.joinPath(this._environmentService.userHome, '.aster', 'agents')];
 		for (const folder of this._workspaceContextService.getWorkspace().folders) {
-			dirs.push(URI.joinPath(folder.uri, '.orbit', 'agents'));
+			dirs.push(URI.joinPath(folder.uri, '.aster', 'agents'));
 		}
 		this._watchedDirs = dirs;
 		for (const dir of dirs) {
@@ -228,7 +228,7 @@ class ProjectAgentLoader extends Disposable {
 	}
 
 	private async _scanAgents(): Promise<void> {
-		await reloadOrbitAgents(this._fileService, this._environmentService, this._workspaceContextService, this._workspaceTrust.isWorkspaceTrusted());
+		await reloadAsterAgents(this._fileService, this._environmentService, this._workspaceContextService, this._workspaceTrust.isWorkspaceTrusted());
 	}
 }
 
@@ -236,14 +236,14 @@ class ProjectAgentLoader extends Disposable {
  * Scan user + (trusted) project agent dirs and update the sub-agent registry.
  * Exported so the Customize manage service can force a reload after create/delete.
  */
-export async function reloadOrbitAgents(
+export async function reloadAsterAgents(
 	fileService: IFileService,
 	environmentService: INativeEnvironmentService,
 	workspaceContextService: IWorkspaceContextService,
 	isWorkspaceTrusted: boolean,
 ): Promise<void> {
 	// Load user-level agents from ~/.orbit/agents/
-	const userAgentsDir = URI.joinPath(environmentService.userHome, '.orbit', 'agents');
+	const userAgentsDir = URI.joinPath(environmentService.userHome, '.aster', 'agents');
 	const userAgents = await loadAgentsFromDir(userAgentsDir, 'user', fileService);
 	setUserAgents(userAgents); // unconditional so removing all user agents clears stale entries
 
@@ -252,7 +252,7 @@ export async function reloadOrbitAgents(
 	const projectAgents: SubAgentDefinition[] = [];
 	if (isWorkspaceTrusted) {
 		for (const folder of workspaceContextService.getWorkspace().folders) {
-			const projectAgentsDir = URI.joinPath(folder.uri, '.orbit', 'agents');
+			const projectAgentsDir = URI.joinPath(folder.uri, '.aster', 'agents');
 			projectAgents.push(...await loadAgentsFromDir(projectAgentsDir, 'project', fileService));
 		}
 	}

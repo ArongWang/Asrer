@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -8,7 +8,7 @@ import { Check, ChevronRight } from 'lucide-react';
 import { ToolMessage } from '../../../../../../common/chatThreadServiceTypes.js';
 import { CollapsibleSection } from '../wrappers/CollapsibleSection.js';
 import { TextShimmer } from '../../../util/TextShimmer.js';
-import { OrbitProgressIndicator } from '../../../util/OrbitProgressIndicator.js';
+import { AsterProgressIndicator } from '../../../util/AsterProgressIndicator.js';
 
 export type RemoteSetupStep = {
 	id: string;
@@ -112,7 +112,7 @@ export const RemoteSetupCard = ({
 				</IconSlot>
 				{isRunning ? (
 					<span className="font-medium min-w-0 truncate" style={{ color: 'var(--vscode-descriptionForeground)' }}>
-						{/* Shimmer alone while collapsed — expanded steps show OrbitProgressIndicator. */}
+						{/* Shimmer alone while collapsed — expanded steps show AsterProgressIndicator. */}
 						<TextShimmer duration={1.5} spread={2}>{headerLabel}</TextShimmer>
 					</span>
 				) : (
@@ -142,7 +142,7 @@ export const RemoteSetupCard = ({
 								<span className="mt-0.5 flex-shrink-0">
 									<IconSlot>
 										{showSpinner ? (
-											<OrbitProgressIndicator size="xs" variant="muted" label={step.label} />
+											<AsterProgressIndicator size="xs" variant="muted" label={step.label} />
 										) : (
 											<Check size={12} className="text-void-fg-3" strokeWidth={2.5} />
 										)}

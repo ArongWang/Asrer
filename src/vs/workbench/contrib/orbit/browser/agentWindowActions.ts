@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -28,7 +28,7 @@ registerAction2(class extends Action2 {
 			id: OPEN_AGENTS_WINDOW_ACTION_ID,
 			title: { value: 'Open Agents Window', original: 'Open Agents Window' },
 			f1: true,
-			category: { value: 'Orbit', original: 'Orbit' },
+			category: { value: 'Aster', original: 'Aster' },
 		});
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
@@ -42,7 +42,7 @@ registerAction2(class extends Action2 {
 			id: SELECT_AGENT_WORKSPACE_ACTION_ID,
 			title: { value: 'Select Agent Workspace', original: 'Select Agent Workspace' },
 			f1: true,
-			category: { value: 'Orbit', original: 'Orbit' },
+			category: { value: 'Aster', original: 'Aster' },
 			keybinding: {
 				primary: KeyMod.CtrlCmd | KeyCode.Period,
 				// Must be scoped to the Agents (auxiliary) window: unscoped, this

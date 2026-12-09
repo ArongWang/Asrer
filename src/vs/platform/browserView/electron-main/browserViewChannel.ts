@@ -1,6 +1,6 @@
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Copyright (c) Orbit Editor. All rights reserved.
+ *  Copyright (c) Aster Editor. All rights reserved.
  *  Licensed under the Apache License. See LICENSE.txt in the project root for license information.
  *--------------------------------------------------------------------------------------*/
 

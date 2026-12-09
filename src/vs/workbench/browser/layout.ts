@@ -190,7 +190,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	 * tracked from `hostService.onDidChangeActiveWindow`. This is the authoritative
 	 * signal for "which window is active" — unlike the DOM `hasFocus()` scan used by
 	 * `getActiveDocument()`, it is correct for auxiliary windows whose focusable
-	 * content is realm-bound to another window's document (e.g. Orbit's Agents
+	 * content is realm-bound to another window's document (e.g. Aster's Agents
 	 * window, which mounts React through delegated node factories). Relying on
 	 * `hasFocus()` there resolves the active container to the MAIN window, so quick
 	 * input / dialogs / context menus / notifications opened from the Agents window
@@ -2540,7 +2540,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				result.splice(0, 0, nodes.sideBar);
 			result.splice(0, 0, nodes.activityBar);
 		} else {
-			// Agent mode: ChatHistory → AuxiliaryBar (Orbit Chat) → Editor → Sidebar → ActivityBar
+			// Agent mode: ChatHistory → AuxiliaryBar (Aster Chat) → Editor → Sidebar → ActivityBar
 				result.length = 0; // Clear result (which currently has editor)
 				result.push(nodes.chatHistory, nodes.auxiliaryBar, nodes.editor, nodes.sideBar, nodes.activityBar);
 			}
@@ -2740,7 +2740,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			comment: 'Information about the layout of the workbench during statup';
 		activityBarVisible: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'Whether or the not the activity bar is visible' };
 		sideBarVisible: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'Whether or the not the primary side bar is visible' };
-		auxiliaryBarVisible: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'Whether or the not the Orbit side bar is visible' };
+		auxiliaryBarVisible: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'Whether or the not the Aster side bar is visible' };
 			panelVisible: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'Whether or the not the panel is visible' };
 			statusbarVisible: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'Whether or the not the status bar is visible' };
 			sideBarPosition: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'Whether the primary side bar is on the left or right' };

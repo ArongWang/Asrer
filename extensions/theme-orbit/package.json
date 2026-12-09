@@ -12,13 +12,13 @@
   "contributes": {
     "themes": [
       {
-        "id": "Orbit Dark",
+        "id": "Aster Dark",
         "label": "%themeDarkLabel%",
         "uiTheme": "vs-dark",
         "path": "./themes/orbit-dark-color-theme.json"
       },
       {
-        "id": "Orbit Light",
+        "id": "Aster Light",
         "label": "%themeLightLabel%",
         "uiTheme": "vs",
         "path": "./themes/orbit-light-color-theme.json"

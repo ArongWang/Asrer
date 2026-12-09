@@ -56,11 +56,11 @@ verify_dmg() {
 		rmdir "$mount_point"
 		exit 1
 	fi
-	mounted_app="$mount_point/Orbit.app"
+	mounted_app="$mount_point/Aster.app"
 	if [[ ! -d "$mounted_app" || -L "$mounted_app" ]]; then
 		hdiutil detach "$mount_point" -quiet || true
 		rmdir "$mount_point" || true
-		echo "DMG does not contain a top-level Orbit.app" >&2
+		echo "DMG does not contain a top-level Aster.app" >&2
 		exit 1
 	fi
 	verify_app "$mounted_app" "$expected_arch"
@@ -69,8 +69,8 @@ verify_dmg() {
 }
 
 build_arch() {
-	local arch="$1" file_arch="$2" app_dir="../Orbit-darwin-$1" app dmg
-	echo "Building Orbit $VERSION for macOS $arch"
+	local arch="$1" file_arch="$2" app_dir="../Aster-darwin-$1" app dmg
+	echo "Building Aster $VERSION for macOS $arch"
 	./scripts/build-macos-lowmem.sh "$arch"
 	app="$(find "$app_dir" -maxdepth 1 -type d -name '*.app' -print -quit)"
 	if [[ -z "$app" ]]; then
@@ -78,7 +78,7 @@ build_arch() {
 		exit 1
 	fi
 	verify_app "$app" "$file_arch"
-	dmg="Orbit-$VERSION-darwin-$arch.dmg"
+	dmg="Aster-$VERSION-darwin-$arch.dmg"
 	./scripts/make-dmg.sh "$app" "$dmg"
 	verify_dmg "$dmg" "$file_arch"
 	shasum -a 256 "$dmg"
@@ -108,7 +108,7 @@ if [[ "${CREATE_DRAFT_RELEASE:-0}" == 1 ]]; then
 	if gh release view "$TAG" >/dev/null 2>&1; then
 		gh release upload "$TAG" "${ARTIFACTS[@]}" --clobber
 	else
-		gh release create "$TAG" "${ARTIFACTS[@]}" --draft --title "Orbit $VERSION" --notes "Orbit $VERSION macOS release candidate"
+		gh release create "$TAG" "${ARTIFACTS[@]}" --draft --title "Aster $VERSION" --notes "Aster $VERSION macOS release candidate"
 	fi
 fi
 

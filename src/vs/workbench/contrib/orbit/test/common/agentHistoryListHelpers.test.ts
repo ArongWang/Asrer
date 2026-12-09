@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -64,11 +64,11 @@ suite('agentHistoryListHelpers', () => {
 	test('workspace group labels and key order', () => {
 		assert.strictEqual(getWorkspaceGroupLabel(undefined, {}), WORKSPACE_BUCKET_UNASSIGNED);
 		assert.strictEqual(getWorkspaceGroupLabel(null, {}), WORKSPACE_BUCKET_NO_REPO);
-		assert.strictEqual(getWorkspaceGroupLabel('ws-1', { 'ws-1': { name: 'Orbit' } }), 'Orbit');
+		assert.strictEqual(getWorkspaceGroupLabel('ws-1', { 'ws-1': { name: 'Aster' } }), 'Aster');
 
 		assert.deepStrictEqual(
-			orderGroupKeys(['Unassigned', 'Orbit', 'No Repo', 'Alpha'], 'workspace'),
-			['Alpha', 'Orbit', 'No Repo', 'Unassigned'],
+			orderGroupKeys(['Unassigned', 'Aster', 'No Repo', 'Alpha'], 'workspace'),
+			['Alpha', 'Aster', 'No Repo', 'Unassigned'],
 		);
 	});
 

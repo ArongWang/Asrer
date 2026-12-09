@@ -102,7 +102,7 @@ export class ChatHistoryPart extends Part implements IChatHistoryService {
 			container.style.backgroundColor = this.getColor(SIDE_BAR_BACKGROUND) || '';
 			container.style.color = this.getColor(SIDE_BAR_FOREGROUND) || '';
 
-			// Use the same divider fallback chain as Orbit so both edges stay visually consistent across themes.
+			// Use the same divider fallback chain as Aster so both edges stay visually consistent across themes.
 			const borderColor = this.getDividerColor();
 
 			const isPositionLeft = this.layoutService.getSideBarPosition() === Position.RIGHT;

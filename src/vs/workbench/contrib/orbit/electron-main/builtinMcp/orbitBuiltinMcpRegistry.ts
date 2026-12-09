@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  Copyright (c) Orbit Editor. All rights reserved.
+ *  Copyright (c) Aster Editor. All rights reserved.
  *  Licensed under the Apache License. See LICENSE.txt in the project root for license information.
  *--------------------------------------------------------------------------------------*/
 
@@ -17,7 +17,7 @@ import { MCPServer, MCPServerEventResponse, MCPTool, RawMCPToolCall } from '../.
  * (e.g. Browser Automation). This avoids Cursor's `cursor-ide-browser` confusion
  * where users added a conflicting `@anthropic/mcp-server-puppeteer` entry.
  */
-export interface IOrbitBuiltinMcpServer {
+export interface IAsterBuiltinMcpServer {
 	/** Stable server name (e.g. `orbit-ide-browser`). */
 	readonly name: string;
 	/** Whether the server is currently enabled (controls tool visibility). */
@@ -26,7 +26,7 @@ export interface IOrbitBuiltinMcpServer {
 	listTools(): MCPTool[];
 	/** Returns MCP instructions text shipped to the model alongside the tools. */
 	getInstructions(): string;
-	/** Executes a tool call. Returns a `RawMCPToolCall` in the Orbit MCP result shape. */
+	/** Executes a tool call. Returns a `RawMCPToolCall` in the Aster MCP result shape. */
 	callTool(toolName: string, params: Record<string, unknown>): Promise<RawMCPToolCall>;
 }
 
@@ -36,13 +36,13 @@ export interface IOrbitBuiltinMcpServer {
  * external servers share one routing table (avoiding Cursor's dual-registry
  * "No server found" bug).
  */
-export class OrbitBuiltinMcpRegistry extends Disposable {
-	private readonly servers = new Map<string, IOrbitBuiltinMcpServer>();
+export class AsterBuiltinMcpRegistry extends Disposable {
+	private readonly servers = new Map<string, IAsterBuiltinMcpServer>();
 
 	private readonly _onDidChangeServer = this._register(new Emitter<MCPServerEventResponse>());
 	readonly onDidChangeServer = this._onDidChangeServer.event;
 
-	register(server: IOrbitBuiltinMcpServer): void {
+	register(server: IAsterBuiltinMcpServer): void {
 		this.servers.set(server.name, server);
 		this._onDidChangeServer.fire({
 			response: {
@@ -68,7 +68,7 @@ export class OrbitBuiltinMcpRegistry extends Disposable {
 		return this.servers.has(name);
 	}
 
-	get(name: string): IOrbitBuiltinMcpServer | undefined {
+	get(name: string): IAsterBuiltinMcpServer | undefined {
 		return this.servers.get(name);
 	}
 
@@ -101,7 +101,7 @@ export class OrbitBuiltinMcpRegistry extends Disposable {
 		}
 	}
 
-	private toMCPServer(server: IOrbitBuiltinMcpServer): MCPServer {
+	private toMCPServer(server: IAsterBuiltinMcpServer): MCPServer {
 		if (!server.isEnabled()) {
 			return { status: 'offline', tools: [] };
 		}

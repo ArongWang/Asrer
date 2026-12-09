@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -131,7 +131,7 @@ export function clearStoredMcpTokens(serverName: string, resourceUrl: URL): void
 	} catch { /* ignore */ }
 }
 
-class OrbitMcpOAuthProvider implements OAuthClientProvider {
+class AsterMcpOAuthProvider implements OAuthClientProvider {
 	private _codeVerifier: string | undefined;
 	private _persisted: PersistedOAuth;
 	private readonly _state = crypto.randomBytes(32).toString('base64url');
@@ -152,7 +152,7 @@ class OrbitMcpOAuthProvider implements OAuthClientProvider {
 
 	get clientMetadata(): OAuthClientMetadata {
 		return {
-			client_name: 'Orbit Editor',
+			client_name: 'Aster Editor',
 			redirect_uris: [this._redirectUrl],
 			grant_types: ['authorization_code', 'refresh_token'],
 			response_types: ['code'],
@@ -196,7 +196,7 @@ class OrbitMcpOAuthProvider implements OAuthClientProvider {
 
 /** Result of attempting a connection that may require OAuth. */
 export type OAuthProbeResult =
-	| { kind: 'ok'; provider: OrbitMcpOAuthProvider }
+	| { kind: 'ok'; provider: AsterMcpOAuthProvider }
 	| { kind: 'needs-auth' }
 	| { kind: 'no-auth' }; // server didn't require auth
 
@@ -204,10 +204,10 @@ export type OAuthProbeResult =
  * Build an OAuthClientProvider for a server. Attaches to HTTP/SSE transports so
  * the SDK auto-refreshes and (in interactive flows) drives the login.
  */
-export function makeOAuthProvider(serverName: string, resourceUrl: URL, interactive: boolean): OrbitMcpOAuthProvider {
+export function makeOAuthProvider(serverName: string, resourceUrl: URL, interactive: boolean): AsterMcpOAuthProvider {
 	// redirectUrl is finalized once the loopback server binds; use a placeholder
 	// for the passive (non-interactive) provider where no redirect happens.
-	return new OrbitMcpOAuthProvider(serverName, resourceUrl, 'http://127.0.0.1:0/callback', interactive);
+	return new AsterMcpOAuthProvider(serverName, resourceUrl, 'http://127.0.0.1:0/callback', interactive);
 }
 
 const SUCCESS_HTML = (title: string, message: string) => {
@@ -216,7 +216,7 @@ const SUCCESS_HTML = (title: string, message: string) => {
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:-apple-system,Segoe UI,sans-serif;background:#0b0d12;color:#e6e8ee}
 .card{max-width:440px;padding:32px 36px;border-radius:16px;background:#151922;border:1px solid #262b36;text-align:center}
 h1{font-size:20px;margin:0 0 8px}p{color:#9aa2b1;font-size:14px;margin:0}</style></head>
-<body><div class="card"><h1>${esc(title)}</h1><p>${esc(message)}</p><p style="margin-top:12px">You can return to Orbit and close this tab.</p></div>
+<body><div class="card"><h1>${esc(title)}</h1><p>${esc(message)}</p><p style="margin-top:12px">You can return to Aster and close this tab.</p></div>
 <script>setTimeout(()=>window.close(),1500)</script></body></html>`;
 };
 
@@ -228,7 +228,7 @@ h1{font-size:20px;margin:0 0 8px}p{color:#9aa2b1;font-size:14px;margin:0}</style
 export async function runMcpOAuthFlow(serverName: string, serverUrl: URL, isSSE: boolean): Promise<void> {
 	// Fresh registration/tokens each explicit login attempt keeps the flow robust
 	// against a stale/rejected dynamic client registration.
-	const provider = new OrbitMcpOAuthProvider(serverName, serverUrl, 'http://127.0.0.1:0/callback', true);
+	const provider = new AsterMcpOAuthProvider(serverName, serverUrl, 'http://127.0.0.1:0/callback', true);
 
 	let resolveCode!: (code: string) => void;
 	let rejectCode!: (err: Error) => void;
@@ -266,7 +266,7 @@ export async function runMcpOAuthFlow(serverName: string, serverUrl: URL, isSSE:
 			rejectCode(new Error('Authorization code missing'));
 			return;
 		}
-		respond('Connected', `Orbit is now connected to ${serverName}.`);
+		respond('Connected', `Aster is now connected to ${serverName}.`);
 		resolveCode(code);
 	});
 

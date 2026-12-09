@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -25,7 +25,7 @@ export const OPT_OUT_KEY = 'void.app.optOutAll'
 // rehydrated as PAUSED so a cold thread never auto-fires. Stored as { [threadId]: QueuedUserMessage[] }.
 export const QUEUED_MESSAGES_STORAGE_KEY = 'orbit.chatQueuedMessagesI'
 
-// Legacy: encrypted GitHub credentials of the removed hosted Orbit Provider. Only used to delete them on startup.
+// Legacy: encrypted GitHub credentials of the removed hosted Aster Provider. Only used to delete them on startup.
 export const GITHUB_AUTH_STORAGE_KEY = 'orbit.githubAuth.credentials'
 
 /**

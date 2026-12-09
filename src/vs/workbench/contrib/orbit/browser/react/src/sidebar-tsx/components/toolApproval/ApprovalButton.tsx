@@ -8,7 +8,7 @@ import { CornerDownLeft } from 'lucide-react';
 import { toolApprovalTheme } from './toolApprovalTheme.js';
 
 /**
- * Shared button primitives for every approval/consent surface in Orbit.
+ * Shared button primitives for every approval/consent surface in Aster.
  *
  * Three variants, one compact premium visual language:
  *  - `ApprovalGhostButton`   — borderless text button (Skip / Back). Quiet

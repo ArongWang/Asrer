@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -165,7 +165,7 @@ registerAction2(class OpenPlanDraftAction extends Action2 {
 	constructor() {
 		super({
 			id: ORBIT_PLAN_OPEN_DRAFT_COMMAND_ID,
-			title: localize2('orbitPlanOpenDraft', 'Orbit: Open Plan Draft'),
+			title: localize2('orbitPlanOpenDraft', 'Aster: Open Plan Draft'),
 			f1: false,
 		});
 	}
@@ -199,7 +199,7 @@ registerAction2(class SavePlanDraftAction extends Action2 {
 	constructor() {
 		super({
 			id: ORBIT_PLAN_SAVE_TO_WORKSPACE_COMMAND_ID,
-			title: localize2('orbitPlanSaveToWorkspace', 'Orbit: Save Plan to Workspace'),
+			title: localize2('orbitPlanSaveToWorkspace', 'Aster: Save Plan to Workspace'),
 			f1: false,
 		});
 	}
@@ -219,7 +219,7 @@ registerAction2(class BuildPlanDraftAction extends Action2 {
 	constructor() {
 		super({
 			id: ORBIT_PLAN_BUILD_FROM_DRAFT_COMMAND_ID,
-			title: localize2('orbitPlanBuildFromDraft', 'Orbit: Build Plan'),
+			title: localize2('orbitPlanBuildFromDraft', 'Aster: Build Plan'),
 			f1: false,
 		});
 	}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Code-sign a built Orbit.app bundle.
+# Code-sign a built Aster.app bundle.
 #
 # Without MACOS_CODESIGN_IDENTITY set: ad-hoc signs the bundle (free, no Apple
 # Developer account needed). This is enough to stop macOS Gatekeeper's fatal
@@ -12,11 +12,11 @@
 # string from `security find-identity -v -p codesigning`): signs with hardened
 # runtime + timestamp + entitlements, ready for notarization.
 #
-# Usage: ./scripts/codesign-macos.sh /path/to/Orbit.app
+# Usage: ./scripts/codesign-macos.sh /path/to/Aster.app
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="${1:?Usage: codesign-macos.sh /path/to/Orbit.app}"
+APP="${1:?Usage: codesign-macos.sh /path/to/Aster.app}"
 APP_ENTITLEMENTS="${ROOT}/build/azure-pipelines/darwin/app-entitlements.plist"
 GPU_ENTITLEMENTS="${ROOT}/build/azure-pipelines/darwin/helper-gpu-entitlements.plist"
 RENDERER_ENTITLEMENTS="${ROOT}/build/azure-pipelines/darwin/helper-renderer-entitlements.plist"
@@ -58,7 +58,7 @@ while IFS= read -r -d '' f; do
 	sign_item "$f"
 done < <(find "$APP/Contents" -type f \( -name '*.dylib' -o -name '*.node' \) -print0)
 
-	# 2. Nested helper .app bundles (Orbit Helper (GPU/Renderer/Plugin), crashpad, etc.):
+	# 2. Nested helper .app bundles (Aster Helper (GPU/Renderer/Plugin), crashpad, etc.):
 	#    sign their inner executable(s) first, then the helper bundle itself.
 while IFS= read -r -d '' helper; do
 	if [[ -d "$helper/Contents/MacOS" ]]; then

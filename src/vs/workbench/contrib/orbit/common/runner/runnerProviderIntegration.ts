@@ -1,10 +1,10 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
 /**
- * Helpers for mapping Orbit Editor providers/models onto a self-hosted runner.
+ * Helpers for mapping Aster Editor providers/models onto a self-hosted runner.
  * No orbit-backend involvement — BYOK copy + runner catalog only.
  */
 
@@ -172,7 +172,7 @@ export function resolveRunnerProvisionFields(
 	if (providerId === 'microsoftAzure') {
 		const project = readSetting(settings, providerId, 'project');
 		if (!apiKey || !project) {
-			return { ok: false, error: 'Azure requires API key and resource name in Orbit Settings.', code: 'credential_missing' };
+			return { ok: false, error: 'Azure requires API key and resource name in Aster Settings.', code: 'credential_missing' };
 		}
 		const azureApiVersion = readSetting(settings, providerId, 'azureApiVersion') ?? '2024-05-01-preview';
 		return {
@@ -185,7 +185,7 @@ export function resolveRunnerProvisionFields(
 
 	if (providerId === 'awsBedrock') {
 		if (!apiKey) {
-			return { ok: false, error: 'AWS Bedrock proxy requires an API key in Orbit Settings.', code: 'credential_missing' };
+			return { ok: false, error: 'AWS Bedrock proxy requires an API key in Aster Settings.', code: 'credential_missing' };
 		}
 		let baseUrl = endpoint || 'http://127.0.0.1:4000/v1';
 		if (!baseUrl.endsWith('/v1')) {
@@ -195,7 +195,7 @@ export function resolveRunnerProvisionFields(
 	}
 
 	if (!apiKey && !isLocal) {
-		return { ok: false, error: 'Provider has no API key configured in Orbit Settings.', code: 'credential_missing' };
+		return { ok: false, error: 'Provider has no API key configured in Aster Settings.', code: 'credential_missing' };
 	}
 	if (isLocal && !endpoint && !apiKey) {
 		return { ok: false, error: 'Local provider has no endpoint configured.', code: 'endpoint_missing' };
@@ -268,7 +268,7 @@ export function listCopyableProviders(settings: SettingsOfProvider): CopyablePro
 				displayName: info.title,
 				summary: providerId === 'googleVertex'
 					? 'Uses Google Application Default Credentials on this machine — not copyable to a runner'
-					: 'Requires Orbit login / OAuth — not available for self-hosted runner v1',
+					: 'Requires Aster login / OAuth — not available for self-hosted runner v1',
 				modelCount: settings[providerId].models.filter(m => !m.isHidden).length,
 				hasApiKey: false,
 				reasonUnavailable: 'orbit_provider_remote_unavailable',
@@ -687,7 +687,7 @@ export function explainModelAvailability(
 		return {
 			ok: false,
 			code: 'model_unsupported',
-			message: `Model “${modelId}” is not in the runner catalog for “${providerId}”. Sync providers again after enabling the model in Orbit Settings.`,
+			message: `Model “${modelId}” is not in the runner catalog for “${providerId}”. Sync providers again after enabling the model in Aster Settings.`,
 		};
 	}
 	return { ok: true };

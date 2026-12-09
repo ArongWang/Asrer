@@ -114,7 +114,7 @@ export class EditorGroupWatermark extends Disposable {
 		const watermarkContainer = container.querySelector('.editor-group-watermark');
 		if (watermarkContainer) {
 			const brandingText = append(watermarkContainer as HTMLElement, $('div.void-welcome-brand'));
-			brandingText.textContent = 'Orbit Editor';
+			brandingText.textContent = 'Aster Editor';
 		}
 
 		this.registerListeners();

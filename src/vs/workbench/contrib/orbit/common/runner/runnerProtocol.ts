@@ -1,10 +1,10 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
 /**
- * Orbit Runner protocol v1 — editor-side mirror of `orbit-runner/src/protocol`.
+ * Aster Runner protocol v1 — editor-side mirror of `orbit-runner/src/protocol`.
  * Wire version: `orbit-runner-protocol/1`
  */
 

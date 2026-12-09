@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -37,12 +37,12 @@ export const IDirectoryStrService = createDecorator<IDirectoryStrService>('voidD
 
 
 // Check if it's a known filtered type like .git
-const shouldExcludeDirectory = (name: string, opts?: { allowOrbitConfig?: boolean }) => {
-	// `.orbit` holds Orbit's own config (skills, agents). Keep it visible in the directory
+const shouldExcludeDirectory = (name: string, opts?: { allowAsterConfig?: boolean }) => {
+	// `.orbit` holds Aster's own config (skills, agents). Keep it visible in the directory
 	// OVERVIEW so the agent can find and edit those files. It is NOT un-hidden for bulk file
 	// enumeration (getAllUrisInDirectory), where it would compete with real source files in
 	// the result budget.
-	if (name === '.orbit') return !opts?.allowOrbitConfig;
+	if (name === '.aster') return !opts?.allowAsterConfig;
 
 	if (name === '.git' ||
 		name === 'node_modules' ||
@@ -127,7 +127,7 @@ const computeAndStringifyDirectoryTree = async (
 	let remainingChars = MAX_CHARS - nodeLine.length;
 
 	// Check if it's a directory we should skip
-	const isGitIgnoredDirectory = eItem.isDirectory && shouldExcludeDirectory(eItem.name, { allowOrbitConfig: true });
+	const isGitIgnoredDirectory = eItem.isDirectory && shouldExcludeDirectory(eItem.name, { allowAsterConfig: true });
 
 
 	// Fetch and process children if not a filtered directory
@@ -210,7 +210,7 @@ const renderChildrenCombined = async (
 		const nextLevelPrefix = parentPrefix + (isLast ? '    ' : '│   ');
 
 		// Skip processing children for git ignored directories
-		const isGitIgnoredDirectory = child.isDirectory && shouldExcludeDirectory(child.name, { allowOrbitConfig: true });
+		const isGitIgnoredDirectory = child.isDirectory && shouldExcludeDirectory(child.name, { allowAsterConfig: true });
 
 		// Create the prefix for the next level (continuation line or space)
 		if (child.isDirectory && !isGitIgnoredDirectory) {

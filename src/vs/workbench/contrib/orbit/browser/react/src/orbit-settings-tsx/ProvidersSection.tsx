@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -521,7 +521,7 @@ const LocalSetupCollapsible = () => {
 						<div className='pl-6'><ChatMarkdownRender string={`1. Download [Ollama](https://ollama.com/download).`} chatMessageLocation={undefined} /></div>
 						<div className='pl-6'><ChatMarkdownRender string={`2. Open your terminal.`} chatMessageLocation={undefined} /></div>
 						<div className='pl-6'><ChatMarkdownRender string={`3. Run \`ollama pull your_model\` to install a model.`} chatMessageLocation={undefined} /></div>
-						<div className='pl-6'><ChatMarkdownRender string={`Orbit automatically detects locally running models and enables them.`} chatMessageLocation={undefined} /></div>
+						<div className='pl-6'><ChatMarkdownRender string={`Aster automatically detects locally running models and enables them.`} chatMessageLocation={undefined} /></div>
 					</div>
 				</div>
 			)}
@@ -561,7 +561,7 @@ export const ProvidersSection = () => {
 		{
 			id: 'local',
 			title: 'Local',
-			description: 'Host models on your machine. Orbit auto-detects Ollama, vLLM, and LM Studio when running.',
+			description: 'Host models on your machine. Aster auto-detects Ollama, vLLM, and LM Studio when running.',
 			providerNames: localProviderNames,
 			footer: <LocalSetupCollapsible />,
 		},

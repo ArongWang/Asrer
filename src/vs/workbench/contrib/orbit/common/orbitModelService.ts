@@ -59,7 +59,7 @@ class VoidModelService extends Disposable implements IVoidModelService {
 			// Legacy alias so getModelFromFsPath still works.
 			this._modelRefOfURI[fsKey] = editorModelRef;
 		} catch (e) {
-			// Optional workspace files (e.g. `.orbitrules`) are often absent — treat as a
+			// Optional workspace files (e.g. `.asterrules`) are often absent — treat as a
 			// no-op so startup contributions don't throw unhandled rejections.
 			if (e instanceof FileOperationError && e.fileOperationResult === FileOperationResult.FILE_NOT_FOUND) {
 				return;

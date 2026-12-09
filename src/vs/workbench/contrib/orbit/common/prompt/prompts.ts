@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -437,7 +437,7 @@ Explore what lives under a folder (set target_directory; simple patterns become 
 		name: 'Grep',
 		description: `A powerful search tool built on ripgrep
 Usage:
-- Prefer using Grep for search tasks when you know the exact symbols or strings to search for. Whenever possible, use this tool instead of invoking grep or rg as a terminal command. The Grep tool has been optimized for speed and file restrictions inside Orbit.
+- Prefer using Grep for search tasks when you know the exact symbols or strings to search for. Whenever possible, use this tool instead of invoking grep or rg as a terminal command. The Grep tool has been optimized for speed and file restrictions inside Aster.
 - Supports full regex syntax (e.g., "log.*Error", "function\\s+\\w+")
 - Filter files with glob parameter (e.g., "*.js", "**/*.tsx") or type parameter (e.g., "js", "py", "rust")
 - Output modes: "content" shows matching lines (default), "files_with_matches" shows only file paths, "count" shows match counts
@@ -1615,9 +1615,9 @@ export const chat_systemMessage = ({ workspaceFolders, openedURIs, activeURI, sh
 	const allowToolCalling = enableToolCalling !== false
 	const header = (`You are an AI coding assistant, powered by ${modelDisplay}.
 
-You operate in Orbit Editor.
+You operate in Aster Editor.
 
-You are a coding agent in the Orbit Editor IDE that helps the USER with software engineering tasks.
+You are a coding agent in the Aster Editor IDE that helps the USER with software engineering tasks.
 
 Each time the USER sends a message, we may automatically attach information about their current state, such as what files they have open, where their cursor is, recently viewed files, edit history in their session so far, linter errors, and more. This information is provided in case it is helpful to the task.
 

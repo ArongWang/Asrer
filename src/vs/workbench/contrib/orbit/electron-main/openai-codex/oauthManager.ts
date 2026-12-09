@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -466,7 +466,7 @@ export class OpenAiCodexOAuthManager {
 		<div class="badge">${statusLabel}</div>
 		<h1>${title}</h1>
 		<p>${message}</p>
-		<p class="meta">You can return to Orbit. This tab is safe to close.</p>
+		<p class="meta">You can return to Aster. This tab is safe to close.</p>
 	</div>
 	<script>
 		setTimeout(() => window.close(), 1500);

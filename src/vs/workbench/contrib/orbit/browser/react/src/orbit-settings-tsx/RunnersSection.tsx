@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -401,7 +401,7 @@ export const RunnersSection = () => {
 	return (
 		<div className='flex flex-col gap-4'>
 			<p className='text-void-fg-3 text-sm leading-relaxed'>
-				Pair a self-hosted Orbit Runner. All configured BYOK providers
+				Pair a self-hosted Aster Runner. All configured BYOK providers
 				sync automatically when the runner connects — you do not need the form below for normal use.
 				Remote tasks send only providerId + modelId (never API keys).
 				OAuth / native Anthropic / Google Vertex models cannot run on the runner — switch Chat to a BYOK or OpenAI-Compatible model.
@@ -444,7 +444,7 @@ export const RunnersSection = () => {
 					Providers on this runner
 				</div>
 				<p className='text-xs text-void-fg-3 leading-relaxed'>
-					Providers sync automatically on pair / connect and when you change API keys or models in Orbit Settings.
+					Providers sync automatically on pair / connect and when you change API keys or models in Aster Settings.
 				</p>
 				{runners.length > 0 && (
 					<select
@@ -508,7 +508,7 @@ export const RunnersSection = () => {
 						<p className='text-xs text-void-fg-3 leading-relaxed'>
 							Only needed for a second provider or a forced re-copy. Local endpoints (Ollama / LM Studio) mean the <em>runner</em> machine’s localhost.
 						</p>
-						<label className='text-xs text-void-fg-3'>Provider from Orbit Settings</label>
+						<label className='text-xs text-void-fg-3'>Provider from Aster Settings</label>
 						<select
 							className='bg-void-bg-1 border border-void-border-2 rounded px-2 py-1.5 text-sm text-void-fg-1'
 							value={copyProviderId}
@@ -569,7 +569,7 @@ export const RunnersSection = () => {
 
 			{runners.length === 0 ? (
 				<div className='text-sm text-void-fg-3 rounded-lg border border-dashed border-void-border-3 px-3 py-4'>
-					No runners paired yet. Start the Orbit Runner, open its dashboard, generate a pairing code, then pair above.
+					No runners paired yet. Start the Aster Runner, open its dashboard, generate a pairing code, then pair above.
 				</div>
 			) : (
 				<div className='rounded-lg border border-void-border-3 bg-void-bg-2 overflow-hidden'>

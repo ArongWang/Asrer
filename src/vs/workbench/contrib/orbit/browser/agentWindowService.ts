@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -104,7 +104,7 @@ const AGENT_WINDOW_BLOCKED_COMMAND_IDS: ReadonlySet<string> = new Set<string>([
 	'workbench.action.navigateForward',
 	'workbench.action.navigateBackInEditLocations',
 	'workbench.action.navigateForwardInEditLocations',
-	// --- Orbit chat surfaces that live in the main IDE window ---
+	// --- Aster chat surfaces that live in the main IDE window ---
 	'workbench.action.toggleChatHistory',
 	'workbench.action.focusChatHistory',
 	'workbench.action.closeChatHistory',
@@ -835,7 +835,7 @@ export class AgentWindowService extends Disposable implements IAgentWindowServic
 	/**
 	 * The shared workbench keybinding listener is attached to every VS Code
 	 * auxiliary window, so a shortcut pressed in the Agents window is dispatched
-	 * against the main IDE's singletons. Most Orbit commands are safe (they act on
+	 * against the main IDE's singletons. Most Aster commands are safe (they act on
 	 * shared chat state), but workbench layout/navigation commands — Toggle Panel,
 	 * Focus Side Bar, Open Terminal, editor-group focus, etc. — only know about the
 	 * main window's parts and pull the user back into the IDE.

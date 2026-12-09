@@ -176,7 +176,7 @@ export class AuxiliaryBarPart extends AbstractPaneCompositePart {
 		// The void chat sidebar (React component) already manages its own background via --void-bg-3
 		container.style.backgroundColor = '';
 
-		// Use a stable workbench divider fallback chain so Orbit stays consistent across themes.
+		// Use a stable workbench divider fallback chain so Aster stays consistent across themes.
 		const borderColor = this.getDividerColor();
 		const isPositionLeft = this.layoutService.getSideBarPosition() === Position.RIGHT;
 
@@ -246,9 +246,9 @@ export class AuxiliaryBarPart extends AbstractPaneCompositePart {
 		actions.push(...[
 			new Separator(),
 			new SubmenuAction('workbench.action.panel.position', localize('activity bar position', "Activity Bar Position"), positionActions),
-			toAction({ id: ToggleSidebarPositionAction.ID, label: currentPositionRight ? localize('move second side bar left', "Move Orbit Side Bar Left") : localize('move second side bar right', "Move Orbit Side Bar Right"), run: () => this.commandService.executeCommand(ToggleSidebarPositionAction.ID) }),
+			toAction({ id: ToggleSidebarPositionAction.ID, label: currentPositionRight ? localize('move second side bar left', "Move Aster Side Bar Left") : localize('move second side bar right', "Move Aster Side Bar Right"), run: () => this.commandService.executeCommand(ToggleSidebarPositionAction.ID) }),
 			toggleShowLabelsAction,
-			toAction({ id: ToggleAuxiliaryBarAction.ID, label: localize('hide second side bar', "Hide Orbit Side Bar"), run: () => this.commandService.executeCommand(ToggleAuxiliaryBarAction.ID) })
+			toAction({ id: ToggleAuxiliaryBarAction.ID, label: localize('hide second side bar', "Hide Aster Side Bar"), run: () => this.commandService.executeCommand(ToggleAuxiliaryBarAction.ID) })
 		]);
 	}
 

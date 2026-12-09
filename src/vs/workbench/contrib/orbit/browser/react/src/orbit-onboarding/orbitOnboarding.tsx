@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -134,19 +134,19 @@ type ThemeOption = {
 	colors: { editor: string; sidebar: string; accent: string }
 }
 
-const ORBIT_DARK_THEME_ID = 'Orbit Dark'
-const ORBIT_LIGHT_THEME_ID = 'Orbit Light'
+const ORBIT_DARK_THEME_ID = 'Aster Dark'
+const ORBIT_LIGHT_THEME_ID = 'Aster Light'
 
 const themeOptions: ThemeOption[] = [
 	{
 		settingsId: ORBIT_DARK_THEME_ID,
-		label: 'Orbit Dark',
+		label: 'Aster Dark',
 		description: 'Default — easy on the eyes',
 		colors: { editor: '#181818', sidebar: '#141414', accent: '#0078D4' },
 	},
 	{
 		settingsId: ORBIT_LIGHT_THEME_ID,
-		label: 'Orbit Light',
+		label: 'Aster Light',
 		description: 'Clean and bright',
 		colors: { editor: '#FAFAFA', sidebar: '#F5F5F5', accent: '#0078D4' },
 	},
@@ -184,8 +184,8 @@ const ThemeSelectionPage = ({ pageIndex, setPageIndex }: { pageIndex: number; se
 		}
 		didApplyDefault.current = true
 		const current = themeService.getColorTheme().settingsId
-		const isOrbitTheme = themeOptions.some(t => t.settingsId === current)
-		void applyTheme(isOrbitTheme ? current : ORBIT_DARK_THEME_ID)
+		const isAsterTheme = themeOptions.some(t => t.settingsId === current)
+		void applyTheme(isAsterTheme ? current : ORBIT_DARK_THEME_ID)
 	}, [themeService, applyTheme])
 
 	useEffect(() => {
@@ -205,7 +205,7 @@ const ThemeSelectionPage = ({ pageIndex, setPageIndex }: { pageIndex: number; se
 			<div className="text-center mb-10">
 				<FadeIn>
 					<h1 className="text-3xl font-light text-void-fg-1 mb-2">Choose your theme</h1>
-					<p className="text-void-fg-3 text-sm">Orbit Dark is selected by default</p>
+					<p className="text-void-fg-3 text-sm">Aster Dark is selected by default</p>
 				</FadeIn>
 			</div>
 
@@ -355,7 +355,7 @@ const ProviderConnectPage = ({ setPageIndex }: { pageIndex: number; setPageIndex
 		<div className="flex flex-col items-center gap-6 px-4 w-full max-w-md mx-auto text-center">
 			<FadeIn>
 				<h1 className="text-3xl font-light text-void-fg-1">Connect a model</h1>
-				<p className="text-void-fg-3 text-sm mt-2">Sign in or add an API key so Orbit's agents can run. You can change this anytime in Settings.</p>
+				<p className="text-void-fg-3 text-sm mt-2">Sign in or add an API key so Aster's agents can run. You can change this anytime in Settings.</p>
 			</FadeIn>
 			<div className="w-full flex flex-col gap-3">
 				<ProviderOptionButton
@@ -412,7 +412,7 @@ const VoidOnboardingContent = () => {
 				content={
 					<div className="flex flex-col items-center gap-8 px-4">
 						<FadeIn>
-							<h1 className="text-4xl font-light text-center text-void-fg-1">Welcome to Orbit</h1>
+							<h1 className="text-4xl font-light text-center text-void-fg-1">Welcome to Aster</h1>
 							<p className="text-void-fg-3 text-center text-sm mt-3 max-w-sm">
 								An AI-native editor built for building software with agents.
 							</p>
@@ -442,7 +442,7 @@ const VoidOnboardingContent = () => {
 						<FadeIn>
 							<h1 className="text-4xl font-light text-void-fg-1">You&apos;re all set</h1>
 							<p className="text-void-fg-3 text-sm mt-3 max-w-sm mx-auto leading-relaxed">
-								Open a folder and start chatting with Orbit. Add providers anytime in Settings.
+								Open a folder and start chatting with Aster. Add providers anytime in Settings.
 							</p>
 						</FadeIn>
 						<FadeIn delayMs={200}>
@@ -450,7 +450,7 @@ const VoidOnboardingContent = () => {
 								onClick={completeOnboarding}
 								ringSize={voidSettingsState.globalSettings.isOnboardingComplete ? 'screen' : undefined}
 							>
-								Enter Orbit
+								Enter Aster
 							</PrimaryActionButton>
 						</FadeIn>
 						<PreviousButton onClick={() => setPageIndex(pageIndex - 1)} />

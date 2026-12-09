@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -115,7 +115,7 @@ export interface ITerminalToolService {
 
 export const ITerminalToolService = createDecorator<ITerminalToolService>('TerminalToolService');
 
-const shellDisplayName = (id: string) => `Orbit Shell (${id.slice(0, 8)})`;
+const shellDisplayName = (id: string) => `Aster Shell (${id.slice(0, 8)})`;
 
 export class TerminalToolService extends Disposable implements ITerminalToolService {
 	readonly _serviceBrand: undefined;
@@ -362,7 +362,7 @@ export class TerminalToolService extends Disposable implements ITerminalToolServ
 
 	/** Best-effort migration cleanup for plaintext files written by older builds. */
 	private async _cleanupLegacyShellOutputFiles(folder: URI): Promise<void> {
-		const historyDir = URI.joinPath(folder, '.orbit', 'history');
+		const historyDir = URI.joinPath(folder, '.aster', 'history');
 		try {
 			await assertNoWorkspaceSymlinkTraversal(historyDir, [folder], uri => this.fileService.stat(uri));
 			const stat = await this.fileService.resolve(historyDir);

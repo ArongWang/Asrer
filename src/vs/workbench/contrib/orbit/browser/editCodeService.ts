@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -241,7 +241,7 @@ class EditCodeService extends Disposable implements IEditCodeService {
 			try {
 				await this._voidModelService.initializeModel(model.uri)
 			} catch {
-				// Model may be unreadable (binary, deleted, etc.) — skip Orbit tracking for it.
+				// Model may be unreadable (binary, deleted, etc.) — skip Aster tracking for it.
 				return
 			}
 
@@ -824,7 +824,7 @@ class EditCodeService extends Disposable implements IEditCodeService {
 		const elt: IUndoRedoElement = {
 			type: UndoRedoElementType.Resource,
 			resource: uri,
-			label: 'Orbit Agent',
+			label: 'Aster Agent',
 			code: 'undoredo.editCode',
 			undo: async () => { opts?.onWillUndo?.(); await this._restoreVoidFileSnapshot(uri, beforeSnapshot) },
 			redo: async () => { if (afterSnapshot) await this._restoreVoidFileSnapshot(uri, afterSnapshot) }
@@ -2249,7 +2249,7 @@ class EditCodeService extends Disposable implements IEditCodeService {
 
 						const blocks = extractSearchReplaceBlocks(fullText)
 						if (blocks.length === 0) {
-							this._notificationService.info(`Orbit: We ran Fast Apply, but the LLM didn't output any changes.`)
+							this._notificationService.info(`Aster: We ran Fast Apply, but the LLM didn't output any changes.`)
 						}
 						this._writeURIText(uri, originalFileCode, 'wholeFileRange', { shouldRealignDiffAreas: true })
 
@@ -2326,7 +2326,7 @@ class EditCodeService extends Disposable implements IEditCodeService {
 			}
 		}
 		if (stoppedAny) {
-			this._notificationService.info(localize('orbit.editStreamStoppedByUserEdit', "Orbit stopped an in-progress edit because you modified the file while it was being written. The changes written so far are ready for review."))
+			this._notificationService.info(localize('orbit.editStreamStoppedByUserEdit', "Aster stopped an in-progress edit because you modified the file while it was being written. The changes written so far are ready for review."))
 		}
 	}
 

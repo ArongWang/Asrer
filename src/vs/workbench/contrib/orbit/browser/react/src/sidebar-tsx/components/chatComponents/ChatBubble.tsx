@@ -16,7 +16,7 @@ import { CanceledTool } from '../toolResults/CanceledTool.js';
 import { PendingToolRequest } from './PendingToolRequest.js';
 
 import { GenericToolWrapper } from '../toolResults/GenericToolWrapper.js';
-import { BrowserMcpToolWrapper, isOrbitIdeBrowserTool } from '../toolResults/BrowserMcpToolWrapper.js';
+import { BrowserMcpToolWrapper, isAsterIdeBrowserTool } from '../toolResults/BrowserMcpToolWrapper.js';
 import { RemoteSetupCard, isRemoteSetupTool } from '../runner/RemoteSetupCard.js';
 import { builtinToolNameToComponent, LEGACY_TOOL_NAME_MAP } from '../../constants/builtinToolNameToComponent.js';
 import { getRemovedDirectoryListingToolRenderer } from '../../constants/legacyRemovedDirectoryToolRenderers.js';
@@ -147,7 +147,7 @@ const _ChatBubble = React.memo(({ threadId, chatMessage, currCheckpointIdx, chec
 			// ReadOnlyChatProvider still disables apply/approve/abort actions.
 			const toolComponent = builtinToolNameToComponent[componentToolName as BuiltinToolName]
 			ToolResultWrapper = toolComponent?.resultWrapper as ResultWrapper<string> | undefined
-		} else if (isOrbitIdeBrowserTool(chatMessage)) {
+		} else if (isAsterIdeBrowserTool(chatMessage)) {
 			ToolResultWrapper = BrowserMcpToolWrapper as ResultWrapper<string>
 		} else {
 			ToolResultWrapper = GenericToolWrapper as ResultWrapper<string>

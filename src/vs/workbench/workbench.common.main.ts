@@ -12,8 +12,8 @@ import './browser/workbench.contribution.js';
 
 //#endregion
 
-//#region --- Orbit
-import './contrib/orbit/browser/orbit.contribution.js'; // Orbit added this
+//#region --- Aster
+import './contrib/orbit/browser/orbit.contribution.js'; // Aster added this
 //#endregion
 
 //#region --- workbench actions

@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -15,7 +15,7 @@ import { listSubAgents, onSubAgentsChanged, type ResolvedSubAgentDefinition } fr
 import { URI } from '../../../../../../../base/common/uri.js'
 import { VSBuffer } from '../../../../../../../base/common/buffer.js'
 import Severity from '../../../../../../../base/common/severity.js'
-import { consumePendingOrbitCustomize, type OrbitCustomizeTab, type OrbitCustomizeScope, type OrbitCustomizeView } from '../../../orbitCustomizeNavigation.js'
+import { consumePendingAsterCustomize, type AsterCustomizeTab, type AsterCustomizeScope, type AsterCustomizeView } from '../../../orbitCustomizeNavigation.js'
 import { MCPScope } from '../../../../common/mcpService.js'
 import { MarketplaceItem, MarketplaceFilter, MarketplaceCategory } from '../../../../common/marketplaceCatalogTypes.js'
 import { MCPConfigFileEntryJSON } from '../../../../common/mcpServiceTypes.js'
@@ -48,14 +48,14 @@ const useDebouncedValue = <T,>(value: T, delayMs: number): T => {
 	return debounced
 }
 
-const TAB_META: { tab: OrbitCustomizeTab; label: string; icon: LucideIcon }[] = [
+const TAB_META: { tab: AsterCustomizeTab; label: string; icon: LucideIcon }[] = [
 	{ tab: 'mcp', label: 'MCPs', icon: Puzzle },
 	{ tab: 'skills', label: 'Skills', icon: BookOpen },
 	{ tab: 'agents', label: 'Subagents', icon: Bot },
 	{ tab: 'rules', label: 'Rules', icon: ScrollText },
 ]
 
-const TabPills = ({ tab, setTab }: { tab: OrbitCustomizeTab; setTab: (t: OrbitCustomizeTab) => void }) => (
+const TabPills = ({ tab, setTab }: { tab: AsterCustomizeTab; setTab: (t: AsterCustomizeTab) => void }) => (
 	<div className='flex items-center gap-1'>
 		{TAB_META.map(({ tab: t, label, icon: Icon }) => (
 			<button
@@ -73,7 +73,7 @@ const TabPills = ({ tab, setTab }: { tab: OrbitCustomizeTab; setTab: (t: OrbitCu
 )
 
 const ScopeToggle = ({ scope, setScope, workspaceLabel, workspaceAvailable }: {
-	scope: OrbitCustomizeScope; setScope: (s: OrbitCustomizeScope) => void; workspaceLabel: string; workspaceAvailable: boolean
+	scope: AsterCustomizeScope; setScope: (s: AsterCustomizeScope) => void; workspaceLabel: string; workspaceAvailable: boolean
 }) => (
 	<div className='inline-flex items-center rounded border border-void-border-3 overflow-hidden text-xs'>
 		<button
@@ -413,7 +413,7 @@ const McpRow = ({ name, scope, isOn, status, tools, error, folderUri }: {
 	)
 }
 
-const McpTab = ({ scope, mcpScope, query, onBrowse }: { scope: OrbitCustomizeScope; mcpScope: MCPScope; query: string; onBrowse: () => void }) => {
+const McpTab = ({ scope, mcpScope, query, onBrowse }: { scope: AsterCustomizeScope; mcpScope: MCPScope; query: string; onBrowse: () => void }) => {
 	const accessor = useAccessor()
 	const mcpService = accessor.get('IMCPService')
 	const mcpState = useMCPServiceState()
@@ -470,7 +470,7 @@ const McpTab = ({ scope, mcpScope, query, onBrowse }: { scope: OrbitCustomizeSco
 // Skills tab
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SkillsTab = ({ scope, query, onBrowse }: { scope: OrbitCustomizeScope; query: string; onBrowse: () => void }) => {
+const SkillsTab = ({ scope, query, onBrowse }: { scope: AsterCustomizeScope; query: string; onBrowse: () => void }) => {
 	const accessor = useAccessor()
 	const commandService = accessor.get('ICommandService')
 	const notificationService = accessor.get('INotificationService')
@@ -571,7 +571,7 @@ const SkillsTab = ({ scope, query, onBrowse }: { scope: OrbitCustomizeScope; que
 // Subagents tab
 // ─────────────────────────────────────────────────────────────────────────────
 
-const AgentsTab = ({ scope, query }: { scope: OrbitCustomizeScope; query: string }) => {
+const AgentsTab = ({ scope, query }: { scope: AsterCustomizeScope; query: string }) => {
 	const accessor = useAccessor()
 	const commandService = accessor.get('ICommandService')
 	const notificationService = accessor.get('INotificationService')
@@ -658,7 +658,7 @@ const AgentsTab = ({ scope, query }: { scope: OrbitCustomizeScope; query: string
 // Rules tab
 // ─────────────────────────────────────────────────────────────────────────────
 
-const RulesTab = ({ scope }: { scope: OrbitCustomizeScope }) => {
+const RulesTab = ({ scope }: { scope: AsterCustomizeScope }) => {
 	const accessor = useAccessor()
 	const voidSettingsService = accessor.get('IVoidSettingsService')
 	const voidSettingsState = useSettingsState()
@@ -667,7 +667,7 @@ const RulesTab = ({ scope }: { scope: OrbitCustomizeScope }) => {
 	const workspaceContextService = accessor.get('IWorkspaceContextService')
 
 	const folders = workspaceContextService.getWorkspace().folders
-	const orbitRulesUri = folders.length > 0 ? URI.joinPath(folders[0].uri, '.orbitrules') : undefined
+	const orbitRulesUri = folders.length > 0 ? URI.joinPath(folders[0].uri, '.asterrules') : undefined
 
 	const [rulesText, setRulesText] = useState<string>('')
 	const [loaded, setLoaded] = useState(false)
@@ -704,13 +704,13 @@ const RulesTab = ({ scope }: { scope: OrbitCustomizeScope }) => {
 	}
 
 	if (!orbitRulesUri) {
-		return <EmptyState title='No workspace folder open' description='Open a folder to edit its .orbitrules file.' />
+		return <EmptyState title='No workspace folder open' description='Open a folder to edit its .asterrules file.' />
 	}
 
 	return (
 		<div>
 			<div className='flex items-center justify-between mb-1'>
-				<div className='text-void-fg-2 text-sm'>.orbitrules</div>
+				<div className='text-void-fg-2 text-sm'>.asterrules</div>
 				<button onClick={() => commandService.executeCommand('vscode.open', orbitRulesUri)} className='flex items-center gap-1.5 px-2.5 py-1 rounded text-xs text-void-fg-3 hover:text-void-fg-1'>
 					<ExternalLink className='w-3.5 h-3.5' /> Open in editor
 				</button>
@@ -734,7 +734,7 @@ const RulesTab = ({ scope }: { scope: OrbitCustomizeScope }) => {
 // Marketplace
 // ─────────────────────────────────────────────────────────────────────────────
 
-const MarketplaceCard = ({ item, scope, onInstalled }: { item: MarketplaceItem; scope: OrbitCustomizeScope; onInstalled: () => void }) => {
+const MarketplaceCard = ({ item, scope, onInstalled }: { item: MarketplaceItem; scope: AsterCustomizeScope; onInstalled: () => void }) => {
 	const accessor = useAccessor()
 	const mcpService = accessor.get('IMCPService')
 	const skillImportService = accessor.get('ISkillImportService')
@@ -940,7 +940,7 @@ const HomepageLink = ({ url }: { url: string }) => {
 	)
 }
 
-const Marketplace = ({ scope, onBack }: { scope: OrbitCustomizeScope; onBack: () => void }) => {
+const Marketplace = ({ scope, onBack }: { scope: AsterCustomizeScope; onBack: () => void }) => {
 	const accessor = useAccessor()
 	const catalog = accessor.get('IMarketplaceCatalogService')
 	const [filter, setFilter] = useState<MarketplaceFilter>('all')
@@ -1030,10 +1030,10 @@ const CustomizeInner = () => {
 	const workspaceAvailable = folders.length > 0
 	const workspaceLabel = workspaceAvailable ? folders[0].name : 'Workspace'
 
-	const pending = useMemo(() => consumePendingOrbitCustomize(), [])
-	const [tab, setTab] = useState<OrbitCustomizeTab>(pending?.tab ?? 'mcp')
-	const [scope, setScope] = useState<OrbitCustomizeScope>(pending?.scope && (pending.scope === 'user' || workspaceAvailable) ? pending.scope : 'user')
-	const [view, setView] = useState<OrbitCustomizeView>(pending?.view ?? 'manage')
+	const pending = useMemo(() => consumePendingAsterCustomize(), [])
+	const [tab, setTab] = useState<AsterCustomizeTab>(pending?.tab ?? 'mcp')
+	const [scope, setScope] = useState<AsterCustomizeScope>(pending?.scope && (pending.scope === 'user' || workspaceAvailable) ? pending.scope : 'user')
+	const [view, setView] = useState<AsterCustomizeView>(pending?.view ?? 'manage')
 	const [query, setQuery] = useState('')
 
 	const mcpScope: MCPScope = scope === 'workspace' ? 'project' : 'user'

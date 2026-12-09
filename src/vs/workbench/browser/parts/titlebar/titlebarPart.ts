@@ -674,8 +674,8 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			}
 
 			// --- Activity Actions (always at the end)
-			// Orbit: the stock Accounts icon and the built-in "Manage" (settings) gear
-			// are intentionally omitted from the title bar to keep it clean. Orbit's own
+			// Aster: the stock Accounts icon and the built-in "Manage" (settings) gear
+			// are intentionally omitted from the title bar to keep it clean. Aster's own
 			// settings gear (VOID_TOGGLE_SETTINGS_ACTION_ID, contributed to the Layout
 			// Control menu) is the single settings entry point in the title bar.
 

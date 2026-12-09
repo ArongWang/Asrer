@@ -1715,7 +1715,7 @@ export class BrowserViewMainService extends Disposable {
 			parent: win,
 			width: 900,
 			height: 700,
-			title: 'Sign in — Orbit Browser',
+			title: 'Sign in — Aster Browser',
 			webPreferences: {
 				partition: 'persist:orbit-browser',
 				contextIsolation: true,

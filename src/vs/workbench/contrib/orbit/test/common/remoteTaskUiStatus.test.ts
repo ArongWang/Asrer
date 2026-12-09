@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -146,7 +146,7 @@ suite('remoteTaskUiStatus', () => {
 
 	suite('formatRemoteTaskTerminalMessage', () => {
 		test('user cancel → Remote task cancelled', () => {
-			const msg = formatRemoteTaskTerminalMessage('CANCELLED', 'Cancelled from Orbit Editor');
+			const msg = formatRemoteTaskTerminalMessage('CANCELLED', 'Cancelled from Aster Editor');
 			assert.ok(msg.includes('cancelled'));
 			assert.ok(!msg.includes('Self-hosted Runner stopped'));
 		});

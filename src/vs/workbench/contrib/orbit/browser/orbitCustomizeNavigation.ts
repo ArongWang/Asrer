@@ -1,26 +1,26 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
-export type OrbitCustomizeTab = 'mcp' | 'skills' | 'agents' | 'rules'
-export type OrbitCustomizeScope = 'user' | 'workspace'
-export type OrbitCustomizeView = 'manage' | 'marketplace'
+export type AsterCustomizeTab = 'mcp' | 'skills' | 'agents' | 'rules'
+export type AsterCustomizeScope = 'user' | 'workspace'
+export type AsterCustomizeView = 'manage' | 'marketplace'
 
-export type PendingOrbitCustomizeState = {
-	tab?: OrbitCustomizeTab
-	scope?: OrbitCustomizeScope
-	view?: OrbitCustomizeView
+export type PendingAsterCustomizeState = {
+	tab?: AsterCustomizeTab
+	scope?: AsterCustomizeScope
+	view?: AsterCustomizeView
 }
 
-let pendingCustomizeState: PendingOrbitCustomizeState | null = null
+let pendingCustomizeState: PendingAsterCustomizeState | null = null
 
-export const setPendingOrbitCustomize = (state: PendingOrbitCustomizeState) => {
+export const setPendingAsterCustomize = (state: PendingAsterCustomizeState) => {
 	// merge so callers can set individual fields without clobbering others
 	pendingCustomizeState = { ...(pendingCustomizeState ?? {}), ...state }
 }
 
-export const consumePendingOrbitCustomize = (): PendingOrbitCustomizeState | null => {
+export const consumePendingAsterCustomize = (): PendingAsterCustomizeState | null => {
 	const state = pendingCustomizeState
 	pendingCustomizeState = null
 	return state

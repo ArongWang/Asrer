@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -166,7 +166,7 @@ export class XAiGrokOAuthManager {
 		const hasEaddrinuse = errors.some(entry => entry.includes('EADDRINUSE'))
 		if (isWindows && (hasEacces || hasEaddrinuse)) {
 			return new XAiGrokOAuthError(
-				`Orbit could not open the SuperGrok sign-in callback on Windows. ` +
+				`Aster could not open the SuperGrok sign-in callback on Windows. ` +
 					`Tried: ${attempts.join(', ')}. ` +
 					`This is usually caused by Windows Firewall blocking loopback traffic, ` +
 					`or a port reserved by Hyper-V / WSL / Docker Desktop. ` +
@@ -253,7 +253,7 @@ export class XAiGrokOAuthManager {
 		try {
 			const credentials = await exchangeCodeForTokens(code, pending.codeVerifier, pending.redirectUri)
 			await this.persistCredentials(credentials)
-			this.respondWithHtml(res, true, 'Your SuperGrok subscription is connected to Orbit. You can close this tab.')
+			this.respondWithHtml(res, true, 'Your SuperGrok subscription is connected to Aster. You can close this tab.')
 			this.resolveBrowser(credentials)
 		} catch (error) {
 			const message = error instanceof Error ? error.message : 'xAI token exchange failed.'

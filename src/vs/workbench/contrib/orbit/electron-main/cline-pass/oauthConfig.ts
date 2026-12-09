@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -22,5 +22,5 @@ export const CLINE_PASS_OAUTH_CONFIG = {
 	storageKey: 'cline-pass-oauth-credentials',
 	subscriptionDashboardUrl: 'https://app.cline.bot/dashboard/subscription?personal=true',
 	httpReferer: 'https://github.com/ashish200729/orbiteditor',
-	xTitle: 'Orbit',
+	xTitle: 'Aster',
 } as const

@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -78,7 +78,7 @@ export interface IRunnerService {
 	/** Fetch non-secret provider/model catalog from the runner. */
 	fetchProviderCatalog(runnerId: string): Promise<{ ok: true; providers: import('../common/runner/runnerProviderIntegration.js').RunnerProviderCatalogEntry[] } | { ok: false; error: string; code?: string }>;
 	/**
-	 * One-time explicit copy of an Orbit BYOK provider onto the runner.
+	 * One-time explicit copy of an Aster BYOK provider onto the runner.
 	 * Requires userConfirmed: true in the provision payload. Never logs secrets.
 	 */
 	copyProviderToRunner(runnerId: string, provision: {
@@ -387,7 +387,7 @@ class RunnerService extends Disposable implements IRunnerService {
 			return { ok: false, error: 'Use wss:// for a runner on another machine. Unencrypted ws:// is allowed only for localhost.', code: 'invalid_message' };
 		}
 
-		const deviceName = (request.deviceName ?? `${this._productService.nameShort || 'Orbit'} on ${guessHostLabel()}`).slice(0, 128);
+		const deviceName = (request.deviceName ?? `${this._productService.nameShort || 'Aster'} on ${guessHostLabel()}`).slice(0, 128);
 
 		try {
 			const result = await this._wsRoundTrip(hostUrl, async (send, wait) => {

@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -166,7 +166,7 @@ export interface IVoidSCMService {
 	 */
 	getCompareUrl(root: string, options: GitCompareUrlOptions): Promise<string | null>
 	/**
-	 * HTTPS URL for a named remote (default `origin`), suitable for Orbit Runner clone.
+	 * HTTPS URL for a named remote (default `origin`), suitable for Aster Runner clone.
 	 * Returns null when missing or not GitHub/GitLab-compatible.
 	 * Does **not** convert SSH remotes — use {@link getRemoteUrl} + runner helpers for that check.
 	 */

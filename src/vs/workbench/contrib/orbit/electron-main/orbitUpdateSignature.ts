@@ -1,10 +1,10 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
 import * as crypto from 'crypto';
-import { IOrbitUpdateManifest, orbitManifestSigningPayload } from '../common/orbitUpdateManifest.js';
+import { IAsterUpdateManifest, orbitManifestSigningPayload } from '../common/orbitUpdateManifest.js';
 
 // Public key only — safe to ship in source. The matching private key is
 // held outside this repo as orbit-update-private.pem / ORBIT_UPDATE_SIGNING_KEY
@@ -35,7 +35,7 @@ function getPublicKey(): crypto.KeyObject {
  * as a missing sha256 (refuse to auto-install, direct the user to the
  * manual releases page).
  */
-export function verifyOrbitManifestSignature(manifest: IOrbitUpdateManifest): boolean {
+export function verifyAsterManifestSignature(manifest: IAsterUpdateManifest): boolean {
 	if (!manifest.signature) {
 		return false;
 	}

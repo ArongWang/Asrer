@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Install Orbit on macOS from the signed update manifest or a local DMG.
+# Install Aster on macOS from the signed update manifest or a local DMG.
 #
 # Usage:
 #   ./scripts/install-macos.sh                  # fetch latest release per update/latest.json
-#   LOCAL_DMG=./Orbit-0.1.0-darwin-arm64.dmg ./scripts/install-macos.sh   # test with a local DMG, no download
+#   LOCAL_DMG=./Aster-0.1.0-darwin-arm64.dmg ./scripts/install-macos.sh   # test with a local DMG, no download
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -48,7 +48,7 @@ else
 	fi
 
 	DMG_PATH="${WORKDIR}/orbit.dmg"
-	echo "Downloading Orbit ${VERSION} (${PLATFORM_KEY}) via curl..."
+	echo "Downloading Aster ${VERSION} (${PLATFORM_KEY}) via curl..."
 	curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 "$URL" -o "$DMG_PATH"
 
 	echo "Verifying checksum..."
@@ -65,19 +65,19 @@ MOUNT_POINT="${WORKDIR}/mnt"
 mkdir -p "$MOUNT_POINT"
 hdiutil attach "$DMG_PATH" -mountpoint "$MOUNT_POINT" -nobrowse -readonly -quiet
 
-APP_SRC="${MOUNT_POINT}/Orbit.app"
+APP_SRC="${MOUNT_POINT}/Aster.app"
 if [[ ! -d "$APP_SRC" || -L "$APP_SRC" ]]; then
 	hdiutil detach "$MOUNT_POINT" -quiet || true
-	echo "install-macos.sh: Orbit.app not found inside DMG" >&2
+	echo "install-macos.sh: Aster.app not found inside DMG" >&2
 	exit 1
 fi
 
 echo "Verifying app signature..."
 codesign --verify --deep --strict --verbose=2 "$APP_SRC"
 
-TARGET="/Applications/Orbit.app"
-INSTALL_DIR="$(mktemp -d /Applications/.Orbit.app.install.XXXXXX)"
-STAGE="$INSTALL_DIR/Orbit.app"
+TARGET="/Applications/Aster.app"
+INSTALL_DIR="$(mktemp -d /Applications/.Aster.app.install.XXXXXX)"
+STAGE="$INSTALL_DIR/Aster.app"
 BACKUP="$INSTALL_DIR/previous.app"
 
 echo "Copying verified app to staging..."
@@ -101,4 +101,4 @@ if ! mv -- "$STAGE" "$TARGET"; then
 fi
 rm -rf -- "$BACKUP" "$INSTALL_DIR"
 
-echo "Done. Launch: open /Applications/Orbit.app"
+echo "Done. Launch: open /Applications/Aster.app"

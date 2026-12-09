@@ -1,13 +1,13 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
-export type OrbitUpdateAction = 'install' | 'downloading' | 'openRelease';
+export type AsterUpdateAction = 'install' | 'downloading' | 'openRelease';
 
 export type VoidCheckUpdateRespose = {
 	message: string;
-	action?: OrbitUpdateAction;
+	action?: AsterUpdateAction;
 	version?: string;
 } | {
 	message: null;

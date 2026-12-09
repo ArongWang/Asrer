@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -837,7 +837,7 @@ const PastThreadElement = memo(({
 			aria-label={threadAriaLabel}
 		>
 		<div className="flex items-center gap-2 min-w-0 overflow-hidden flex-1">
-			{/* Status indicator: same glyph as local (OrbitProgressIndicator when running) */}
+			{/* Status indicator: same glyph as local (AsterProgressIndicator when running) */}
 			<ThreadStatusIcon
 				isRunning={isRunning}
 				isDraft={isDraftThread(pastThread)}

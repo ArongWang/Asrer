@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -236,7 +236,7 @@ class RemoteTaskService extends Disposable implements IRemoteTaskService {
 		await this._loadPromise;
 		const session = this._sessions.get(taskId);
 		if (!session) { return; }
-		session.pendingCancelReason = reason ?? 'Cancelled from Orbit Editor';
+		session.pendingCancelReason = reason ?? 'Cancelled from Aster Editor';
 		// If we never authenticated, the runner never accepted the task — mark
 		// CANCELLED locally so the UI stops immediately instead of waiting for
 		// a task.cancel ack that will never come.

@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -617,7 +617,7 @@ const SCM_IPC_COMMANDS = new Set([
  * repositories. Resolve roots from the calling window and reject every command
  * whose target is not that window's actual repository root.
  */
-export class OrbitSCMChannel implements IServerChannel {
+export class AsterSCMChannel implements IServerChannel {
 	constructor(
 		private readonly service: IVoidSCMService,
 		private readonly windowsMainService: IWindowsMainService,

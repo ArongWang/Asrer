@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -21,7 +21,7 @@ class ConvertContribWorkbenchContribution extends Disposable implements IWorkben
 
 		const initializeURI = (uri: URI) => {
 			this.workspaceContext.getWorkspace()
-			const orbitRulesURI = URI.joinPath(uri, '.orbitrules')
+			const orbitRulesURI = URI.joinPath(uri, '.asterrules')
 			void this.voidModelService.initializeModel(orbitRulesURI).catch(() => { /* optional file */ })
 		}
 

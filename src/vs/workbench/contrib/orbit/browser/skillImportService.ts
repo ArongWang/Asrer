@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -25,7 +25,7 @@ import { basename, dirname } from '../../../../base/common/resources.js';
 import { VSBuffer } from '../../../../base/common/buffer.js';
 import { IVoidSettingsService } from '../common/orbitSettingsService.js';
 import { normalizeSkillName } from '../common/orbitSkillTypes.js';
-import { parseSkillFrontmatter, reloadOrbitSkills, userSkillsDir } from './skillLoader.js';
+import { parseSkillFrontmatter, reloadAsterSkills, userSkillsDir } from './skillLoader.js';
 
 export type SkillImportResult = {
 	imported: number;
@@ -102,7 +102,7 @@ class SkillImportService implements ISkillImportService {
 	}
 
 	private async _reload(): Promise<void> {
-		await reloadOrbitSkills(this._fileService, this._environmentService, this._workspaceContextService, this._settingsService, this._workspaceTrust.isWorkspaceTrusted());
+		await reloadAsterSkills(this._fileService, this._environmentService, this._workspaceContextService, this._settingsService, this._workspaceTrust.isWorkspaceTrusted());
 	}
 
 	private static readonly MAX_SKILL_IMPORT_BYTES = 50 * 1024 * 1024; // 50 MB — far above any real skill
@@ -227,7 +227,7 @@ class SkillImportService implements ISkillImportService {
 
 		// Safety guard: only ever delete a direct child folder of a `.orbit/skills` directory.
 		// Prevents path-traversal / accidental deletion of arbitrary folders.
-		if (basename(skillsDir) !== 'skills' || basename(orbitDir) !== '.orbit' || basename(folder) === 'skills') {
+		if (basename(skillsDir) !== 'skills' || basename(orbitDir) !== '.aster' || basename(folder) === 'skills') {
 			this._logService.error(`[SkillImportService] Refusing to delete unexpected path: ${folder.fsPath}`);
 			return false;
 		}
@@ -248,7 +248,7 @@ class SkillImportService implements ISkillImportService {
 		if (scope === 'project') {
 			const folders = this._workspaceContextService.getWorkspace().folders;
 			if (folders.length === 0) return null;
-			return URI.joinPath(folders[0].uri, '.orbit', 'skills');
+			return URI.joinPath(folders[0].uri, '.aster', 'skills');
 		}
 		return userSkillsDir(this._environmentService);
 	}
@@ -276,7 +276,7 @@ class SkillImportService implements ISkillImportService {
 			if (!overwrite && await this._fileService.exists(skillFile)) {
 				return 'exists';
 			}
-			await this._fileService.writeFile(skillFile, VSBuffer.fromString(skillMd), { atomic: { postfix: '.orbittmp' } });
+			await this._fileService.writeFile(skillFile, VSBuffer.fromString(skillMd), { atomic: { postfix: '.astertmp' } });
 			await this._reload();
 			return normalized;
 		} catch (err) {
@@ -324,7 +324,7 @@ class SkillImportService implements ISkillImportService {
 		const skillFile = URI.joinPath(root, normalized, 'SKILL.md');
 		try {
 			const body = NEW_SKILL_TEMPLATE.replace(/%NAME%/g, normalized);
-			await this._fileService.writeFile(skillFile, VSBuffer.fromString(body), { atomic: { postfix: '.orbittmp' } });
+			await this._fileService.writeFile(skillFile, VSBuffer.fromString(body), { atomic: { postfix: '.astertmp' } });
 			await this._reload();
 			// Best-effort: open the new file for editing.
 			try { await this._commandService.executeCommand('vscode.open', skillFile); } catch { /* non-fatal */ }

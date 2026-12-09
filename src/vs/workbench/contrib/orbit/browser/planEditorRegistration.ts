@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -20,7 +20,7 @@ editorPaneRegistry.registerEditorPane(
 	EditorPaneDescriptor.create(
 		PlanEditorPane,
 		PlanEditorPane.ID,
-		'Orbit Plan Editor'
+		'Aster Plan Editor'
 	),
 	[new SyncDescriptor(PlanEditorInput)]
 );
@@ -39,7 +39,7 @@ class PlanEditorContribution extends Disposable implements IWorkbenchContributio
 			'**/.void/plans/*.md',
 			{
 				id: PlanEditorPane.ID,
-				label: 'Orbit Plan Editor',
+				label: 'Aster Plan Editor',
 				priority: RegisteredEditorPriority.exclusive
 			},
 			{

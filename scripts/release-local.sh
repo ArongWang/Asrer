@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build one Orbit platform, publish its artifacts, and refresh update/latest.json.
+# Build one Aster platform, publish its artifacts, and refresh update/latest.json.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,11 +16,11 @@ PLATFORM="${2:-darwin-arm64}"
 FILES=()
 ASSET_ARGS=(--version "$VERSION" --tag "$TAG" --merge)
 
-echo "Orbit local release: version=$VERSION tag=$TAG platform=$PLATFORM"
+echo "Aster local release: version=$VERSION tag=$TAG platform=$PLATFORM"
 npm run buildreact
 
 release_darwin() {
-	local arch="$1" app_dir="../Orbit-darwin-$1" dmg="Orbit-$VERSION-darwin-$1.dmg"
+	local arch="$1" app_dir="../Aster-darwin-$1" dmg="Aster-$VERSION-darwin-$1.dmg"
 	if [[ "${ALLOW_LEGACY_SINGLE_ARCH_RELEASE:-0}" != 1 ]]; then
 		echo "Single-architecture macOS releases are disabled. Use ./scripts/release-macos.sh." >&2
 		exit 1
@@ -55,12 +55,12 @@ release_linux() {
 	rpm_src="$(printf '%s\n' ".build/linux/rpm/$rpm_arch/"*.rpm | head -n 1)"
 	[[ -f "$deb_src" && -f "$rpm_src" ]] || { echo "Linux package build did not produce deb and rpm artifacts" >&2; exit 1; }
 
-	local deb="Orbit-$VERSION-linux-$arch.deb"
-	local rpm="Orbit-$VERSION-linux-$arch.rpm"
-	local appimage="Orbit-$VERSION-linux-$arch.AppImage"
+	local deb="Aster-$VERSION-linux-$arch.deb"
+	local rpm="Aster-$VERSION-linux-$arch.rpm"
+	local appimage="Aster-$VERSION-linux-$arch.AppImage"
 	cp "$deb_src" "$deb"
 	cp "$rpm_src" "$rpm"
-	./scripts/appimage/create_appimage.sh "$arch" "../Orbit-linux-$arch" "$ROOT/$appimage"
+	./scripts/appimage/create_appimage.sh "$arch" "../Aster-linux-$arch" "$ROOT/$appimage"
 	FILES+=("$deb" "$rpm" "$appimage")
 	ASSET_ARGS+=(
 		--asset "linux-$arch-deb=$deb"
@@ -75,7 +75,7 @@ case "$PLATFORM" in
 	win32-x64)
 		NODE_OPTIONS="--max-old-space-size=8192" npm run gulp -- vscode-win32-x64-min
 		NODE_OPTIONS="--max-old-space-size=8192" npm run gulp -- vscode-win32-x64-system-setup
-		file="Orbit-$VERSION-win32-x64-setup.exe"
+		file="Aster-$VERSION-win32-x64-setup.exe"
 		mv .build/win32-x64/system-setup/VSCodeSetup.exe "$file"
 		FILES+=("$file")
 		ASSET_ARGS+=(--asset "win32-x64=$file")
@@ -99,7 +99,7 @@ elif command -v gh >/dev/null 2>&1; then
 	if gh release view "$TAG" >/dev/null 2>&1; then
 		gh release upload "$TAG" "${FILES[@]}" --clobber
 	else
-		gh release create "$TAG" "${FILES[@]}" --title "Orbit $VERSION" --notes "Orbit $VERSION"
+		gh release create "$TAG" "${FILES[@]}" --title "Aster $VERSION" --notes "Aster $VERSION"
 	fi
 else
 	echo "gh CLI not found; skipped GitHub release upload."

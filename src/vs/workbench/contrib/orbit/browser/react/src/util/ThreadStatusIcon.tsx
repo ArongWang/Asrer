@@ -1,16 +1,16 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
 import React from 'react';
 import { Check, CheckCircle2, CircleDashed, MessageCircleQuestion } from 'lucide-react';
 import { IsRunningType } from '../../../chatThreadService.js';
-import { OrbitProgressIndicator, OrbitProgressSize } from './OrbitProgressIndicator.js';
+import { AsterProgressIndicator, AsterProgressSize } from './AsterProgressIndicator.js';
 
 export interface ThreadStatusIconProps {
 	isRunning: IsRunningType | undefined;
-	size?: OrbitProgressSize;
+	size?: AsterProgressSize;
 	/** When true, show draft indicator instead of completed check (chat history panel). */
 	isDraft?: boolean;
 	/** How to render a non-running, non-draft thread. */
@@ -29,7 +29,7 @@ const ThreadStatusIconInner: React.FC<ThreadStatusIconProps> = ({
 }) => {
 	if (isRunning === 'LLM' || isRunning === 'tool' || isRunning === 'idle') {
 		return (
-			<OrbitProgressIndicator
+			<AsterProgressIndicator
 				size={size}
 				variant="foreground"
 				className="opacity-70 flex-shrink-0"

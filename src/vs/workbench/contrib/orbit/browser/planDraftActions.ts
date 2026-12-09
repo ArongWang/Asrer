@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -120,7 +120,7 @@ export async function savePlanDraftToWorkspace(deps: {
 		if (!planUri) {
 			throw new Error('Failed to determine a plan file path.');
 		}
-		await deps.fileService.writeFile(planUri, VSBuffer.fromString(content), { atomic: { postfix: '.orbittmp' } });
+		await deps.fileService.writeFile(planUri, VSBuffer.fromString(content), { atomic: { postfix: '.astertmp' } });
 	});
 
 	if (!planUri) {
@@ -179,7 +179,7 @@ export async function buildPlanFromThread(deps: {
 			const currentContent = await deps.fileService.readFile(planUri);
 			const statusUpdated = syncPlanStatus(currentContent.value.toString());
 			if (statusUpdated !== currentContent.value.toString()) {
-				await deps.fileService.writeFile(planUri, VSBuffer.fromString(statusUpdated), { atomic: { postfix: '.orbittmp' } });
+				await deps.fileService.writeFile(planUri, VSBuffer.fromString(statusUpdated), { atomic: { postfix: '.astertmp' } });
 			}
 		});
 	} catch (error) {

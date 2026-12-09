@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -43,13 +43,13 @@ rollback() {
 }
 trap cleanup EXIT
 
-log "Waiting for Orbit (pid=$PID) to exit"
+log "Waiting for Aster (pid=$PID) to exit"
 for _ in $(seq 1 120); do
 	kill -0 "$PID" 2>/dev/null || break
 	sleep 0.5
 done
 if kill -0 "$PID" 2>/dev/null; then
-	log "ERROR: Orbit did not exit in time"
+	log "ERROR: Aster did not exit in time"
 	exit 1
 fi
 
@@ -107,7 +107,7 @@ function validateMacInstallInputs(dmgPath: string, appName: string, installTarge
 }
 
 export function resolveMacAppBundlePath(): string {
-	// process.execPath → …/Orbit.app/Contents/MacOS/Electron
+	// process.execPath → …/Aster.app/Contents/MacOS/Electron
 	return path.resolve(path.dirname(process.execPath), '..', '..');
 }
 

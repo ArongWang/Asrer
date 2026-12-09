@@ -141,15 +141,15 @@ import { OpenAiCodexAuthMainService } from '../../workbench/contrib/orbit/electr
 import { ClinePassAuthMainService } from '../../workbench/contrib/orbit/electron-main/cline-pass/clinePassAuthMainService.js';
 import { XAiGrokAuthMainService } from '../../workbench/contrib/orbit/electron-main/xai-grok/xAiGrokAuthMainService.js';
 import { LLMMessageChannel } from '../../workbench/contrib/orbit/electron-main/sendLLMMessageChannel.js';
-import { OrbitSCMChannel, VoidSCMService } from '../../workbench/contrib/orbit/electron-main/orbitSCMMainService.js';
+import { AsterSCMChannel, VoidSCMService } from '../../workbench/contrib/orbit/electron-main/orbitSCMMainService.js';
 import { IVoidSCMService } from '../../workbench/contrib/orbit/common/orbitSCMTypes.js';
 import { MCPChannel } from '../../workbench/contrib/orbit/electron-main/mcpChannel.js';
 import { NativeNotificationChannel } from '../../workbench/contrib/orbit/electron-main/nativeNotificationChannel.js';
 import { SemanticEmbeddingChannel } from '../../workbench/contrib/orbit/electron-main/semanticEmbeddingChannel.js';
 import { SEMANTIC_EMBEDDING_CHANNEL } from '../../workbench/contrib/orbit/common/semanticEmbeddingProtocol.js';
 import { IRequestService } from '../../platform/request/common/request.js';
-import { OrbitBuiltinMcpRegistry } from '../../workbench/contrib/orbit/electron-main/builtinMcp/orbitBuiltinMcpRegistry.js';
-import { OrbitIdeBrowserMcpServer } from '../../workbench/contrib/orbit/electron-main/builtinMcp/orbitIdeBrowserMcpServer.js';
+import { AsterBuiltinMcpRegistry } from '../../workbench/contrib/orbit/electron-main/builtinMcp/orbitBuiltinMcpRegistry.js';
+import { AsterIdeBrowserMcpServer } from '../../workbench/contrib/orbit/electron-main/builtinMcp/orbitIdeBrowserMcpServer.js';
 /**
  * The main VS Code application. There will only ever be one instance,
  * even if the user starts many instances (e.g. from the command line).
@@ -172,7 +172,7 @@ export class CodeApplication extends Disposable {
 	 */
 	public browserAutomationMainService: BrowserAutomationMainService | undefined;
 	/** Registry of built-in (in-process) MCP servers. */
-	public builtinMcpRegistry: OrbitBuiltinMcpRegistry | undefined;
+	public builtinMcpRegistry: AsterBuiltinMcpRegistry | undefined;
 
 	constructor(
 		private readonly mainProcessNodeIpcServer: NodeIPCServer,
@@ -1350,7 +1350,7 @@ export class CodeApplication extends Disposable {
 		const xAiGrokAuthChannel = ProxyChannel.fromService(accessor.get(IXAiGrokAuthService), disposables);
 		mainProcessElectronServer.registerChannel('void-channel-xai-grok-auth', xAiGrokAuthChannel);
 
-		// The hosted "Orbit Provider" (GitHub sign-in) was removed and Orbit is fully local now. Delete the
+		// The hosted "Aster Provider" (GitHub sign-in) was removed and Aster is fully local now. Delete the
 		// encrypted GitHub credentials earlier versions left in application storage.
 		const applicationStorageMainService = accessor.get(IApplicationStorageMainService) as unknown as IApplicationStorageMainService;
 		void applicationStorageMainService.whenReady.then(() => applicationStorageMainService.remove(GITHUB_AUTH_STORAGE_KEY, StorageScope.APPLICATION));
@@ -1362,7 +1362,7 @@ export class CodeApplication extends Disposable {
 		mainProcessElectronServer.registerChannel(SEMANTIC_EMBEDDING_CHANNEL, semanticEmbeddingChannel);
 
 		// Void added this
-		const voidSCMChannel = new OrbitSCMChannel(
+		const voidSCMChannel = new AsterSCMChannel(
 			accessor.get(IVoidSCMService),
 			accessor.get(IWindowsMainService),
 			accessor.get(IWorkspacesManagementMainService),
@@ -1374,9 +1374,9 @@ export class CodeApplication extends Disposable {
 		// The orbit-ide-browser server gives agents Cursor-parity browser automation
 		// over the integrated native browser. Its enabled state is controlled by the
 		// Browser Automation setting (Phase 3); until then it defaults to enabled.
-		const builtinMcpRegistry = disposables.add(new OrbitBuiltinMcpRegistry());
+		const builtinMcpRegistry = disposables.add(new AsterBuiltinMcpRegistry());
 		const mcpChannelForProvider = new MCPChannel(builtinMcpRegistry);
-		const orbitIdeBrowserMcpServer = disposables.add(new OrbitIdeBrowserMcpServer(
+		const orbitIdeBrowserMcpServer = disposables.add(new AsterIdeBrowserMcpServer(
 			browserAutomationService,
 			browserViewService,
 			accessor.get(IWindowsMainService),

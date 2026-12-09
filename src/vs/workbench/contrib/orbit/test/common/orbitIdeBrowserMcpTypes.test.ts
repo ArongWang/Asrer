@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  Copyright (c) Orbit Editor. All rights reserved.
+ *  Copyright (c) Aster Editor. All rights reserved.
  *  Licensed under the Apache License. See LICENSE.txt for more information.
  *---------------------------------------------------------------------------------------------*/
 
@@ -15,7 +15,7 @@ suite('orbitIdeBrowserMcpTypes - tool schema contract', () => {
 	});
 
 	test('exposes 17 Cursor-parity browser tools (16 cursor-ide-browser tools + browser_hover)', () => {
-		// cursor-ide-browser ships 16 tools. Orbit ships those 16 plus the
+		// cursor-ide-browser ships 16 tools. Aster ships those 16 plus the
 		// superset `browser_hover` (17). This test pins the contract so
 		// accidental additions/removals are caught.
 		assert.strictEqual(ORBIT_IDE_BROWSER_TOOLS.length, 17);
@@ -56,10 +56,10 @@ suite('orbitIdeBrowserMcpTypes - tool schema contract', () => {
 		]);
 		const orbitNames = new Set(ORBIT_IDE_BROWSER_TOOL_NAMES);
 		for (const name of cursorNames) {
-			assert.ok(orbitNames.has(name), `Orbit is missing cursor-ide-browser tool: ${name}`);
+			assert.ok(orbitNames.has(name), `Aster is missing cursor-ide-browser tool: ${name}`);
 		}
-		// Orbit ships exactly one superset tool.
-		assert.ok(orbitNames.has('browser_hover'), 'Orbit should ship the browser_hover superset tool');
+		// Aster ships exactly one superset tool.
+		assert.ok(orbitNames.has('browser_hover'), 'Aster should ship the browser_hover superset tool');
 		const extra = [...orbitNames].filter(n => !cursorNames.has(n));
 		assert.deepStrictEqual(extra, ['browser_hover'], `unexpected extra tools: ${extra.join(', ')}`);
 	});
@@ -102,12 +102,12 @@ suite('orbitIdeBrowserMcpTypes - tool schema contract', () => {
 		assert.ok(lock!.annotations?.readOnly !== true);
 	});
 
-	test('browser_tabs schema supports both index and viewId (cursor parity + Orbit extension)', () => {
+	test('browser_tabs schema supports both index and viewId (cursor parity + Aster extension)', () => {
 		const tabs = ORBIT_IDE_BROWSER_TOOLS.find(t => t.name === 'browser_tabs');
 		assert.ok(tabs);
 		const props = (tabs!.inputSchema as { properties: Record<string, unknown> }).properties;
 		assert.ok(props.index, 'browser_tabs should have an index property (cursor-ide-browser parity)');
-		assert.ok(props.viewId, 'browser_tabs should have a viewId property (Orbit extension)');
+		assert.ok(props.viewId, 'browser_tabs should have a viewId property (Aster extension)');
 		assert.ok(props.url, 'browser_tabs should have a url property for action "new"');
 	});
 
@@ -205,7 +205,7 @@ suite('orbitIdeBrowserMcpTypes - tool schema contract', () => {
 		assert.match(ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS, /browser_snapshot returns snapshot YAML/);
 	});
 
-	test('instructions document the Orbit golden-path extension', () => {
+	test('instructions document the Aster golden-path extension', () => {
 		assert.match(ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS, /ORBIT EXTENSIONS/);
 		assert.match(ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS, /browser_navigate returns interactive refs by default/);
 		assert.match(ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS, /browser_hover is available/);

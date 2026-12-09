@@ -9,7 +9,7 @@
 # Usage:
 #   ./scripts/publish-release.sh [version] [arch]
 #   SKIP_BUILD=1 ./scripts/publish-release.sh 0.1.0 arm64   # upload existing DMG only
-#   DMG_PATH=./Orbit-0.1.0-darwin-arm64.dmg SKIP_BUILD=1 ./scripts/publish-release.sh 0.1.0 arm64
+#   DMG_PATH=./Aster-0.1.0-darwin-arm64.dmg SKIP_BUILD=1 ./scripts/publish-release.sh 0.1.0 arm64
 #   SKIP_MANIFEST_PUSH=1 ./scripts/publish-release.sh      # don't commit/push manifest
 #
 # Note: SKIP_BUILD reuses an existing DMG — the version inside the .app must match [version].
@@ -38,10 +38,10 @@ fi
 
 TAG="v${VERSION#v}"
 PLATFORM_KEY="darwin-${ARCH}"
-DMG_NAME="Orbit-${VERSION}-darwin-${ARCH}.dmg"
+DMG_NAME="Aster-${VERSION}-darwin-${ARCH}.dmg"
 DMG_PATH="${DMG_PATH:-${ROOT}/${DMG_NAME}}"
 
-echo "Orbit publish: version=${VERSION} tag=${TAG} platform=${PLATFORM_KEY}"
+echo "Aster publish: version=${VERSION} tag=${TAG} platform=${PLATFORM_KEY}"
 
 if [[ -z "${ORBIT_UPDATE_SIGNING_KEY:-}" && "${ALLOW_UNSIGNED_MANIFEST:-}" != "1" ]]; then
 	echo "ERROR: ORBIT_UPDATE_SIGNING_KEY is not set."
@@ -66,7 +66,7 @@ fi
 if [[ "${SKIP_BUILD:-}" != "1" ]]; then
 	./scripts/build-macos-lowmem.sh "$ARCH"
 
-	./scripts/make-dmg.sh "../Orbit-darwin-${ARCH}" "$DMG_NAME"
+	./scripts/make-dmg.sh "../Aster-darwin-${ARCH}" "$DMG_NAME"
 else
 	echo "SKIP_BUILD=1 — using existing DMG at ${DMG_PATH}"
 fi
@@ -75,11 +75,11 @@ if [[ ! -f "$DMG_PATH" ]]; then
 	echo "DMG not found: $DMG_PATH"
 	echo ""
 	echo "Available DMGs in repo root:"
-	ls -1 "$ROOT"/Orbit-*-darwin-*.dmg 2>/dev/null || echo "  (none)"
+	ls -1 "$ROOT"/Aster-*-darwin-*.dmg 2>/dev/null || echo "  (none)"
 	echo ""
 	echo "If you have a DMG for a different version, either:"
 	echo "  • Publish that version:  SKIP_BUILD=1 ./scripts/publish-release.sh 0.1.0 ${ARCH}"
-	echo "  • Point at the file:       DMG_PATH=./Orbit-0.1.0-darwin-arm64.dmg SKIP_BUILD=1 ./scripts/publish-release.sh 0.1.0 ${ARCH}"
+	echo "  • Point at the file:       DMG_PATH=./Aster-0.1.0-darwin-arm64.dmg SKIP_BUILD=1 ./scripts/publish-release.sh 0.1.0 ${ARCH}"
 	echo "  • Rebuild for a new version (required if the .app inside must report the new version):"
 	echo "      ./scripts/publish-release.sh ${VERSION} ${ARCH}"
 	exit 1
@@ -98,7 +98,7 @@ if [[ "${SKIP_BUILD:-}" == "1" ]]; then
 	trap cleanup_mount EXIT
 	hdiutil attach -nobrowse -readonly -mountpoint "$MOUNT_POINT" "$DMG_PATH" >/dev/null
 	# CFBundleShortVersionString tracks the upstream Electron/VS Code bundle version,
-	# not Orbit's own release version — check the bundled product.json's orbitVersion
+	# not Aster's own release version — check the bundled product.json's orbitVersion
 	# instead, which is what the update system and product.json itself agree on.
 	APP_PRODUCT_JSON="$(find "$MOUNT_POINT" -maxdepth 1 -name '*.app' -print -quit)/Contents/Resources/app/product.json"
 	if [[ ! -f "$APP_PRODUCT_JSON" ]]; then
@@ -120,7 +120,7 @@ echo "DMG ready: $DMG_PATH ($(du -h "$DMG_PATH" | awk '{print $1}'))"
 
 if ! command -v gh >/dev/null 2>&1; then
 	echo "gh CLI not found. Install GitHub CLI, then re-run or upload manually:"
-	echo "  gh release create ${TAG} ${DMG_NAME} --title \"Orbit ${VERSION}\""
+	echo "  gh release create ${TAG} ${DMG_NAME} --title \"Aster ${VERSION}\""
 	exit 1
 fi
 
@@ -130,7 +130,7 @@ ensure_tag_on_remote() {
 		git push origin "$TAG"
 	else
 		echo "Creating tag ${TAG} at HEAD..."
-		git tag -a "$TAG" -m "Orbit ${VERSION}"
+		git tag -a "$TAG" -m "Aster ${VERSION}"
 		git push origin "$TAG"
 	fi
 }
@@ -142,8 +142,8 @@ else
 	ensure_tag_on_remote
 	echo "Creating GitHub release ${TAG}"
 	gh release create "$TAG" "$DMG_PATH" \
-		--title "Orbit ${VERSION}" \
-		--notes "Orbit ${VERSION} — see update/latest.json for auto-update manifest."
+		--title "Aster ${VERSION}" \
+		--notes "Aster ${VERSION} — see update/latest.json for auto-update manifest."
 fi
 
 echo "Verifying ${DMG_NAME} landed on release ${TAG}..."

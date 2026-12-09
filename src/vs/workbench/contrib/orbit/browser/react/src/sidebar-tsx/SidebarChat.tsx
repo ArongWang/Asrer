@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -583,7 +583,7 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 			const chatMode = settingsState.globalSettings.chatMode
 
 			if (!modelSelection) {
-				setRemoteSubmitError('Select a model in the Orbit Chat model picker first.')
+				setRemoteSubmitError('Select a model in the Aster Chat model picker first.')
 				return
 			}
 			if (!workspaceGit.remoteUrl || !workspaceGit.branch || !workspaceGit.commit) {
@@ -1126,7 +1126,7 @@ className={`min-h-[40px] px-0.5 py-0.5 resize-none placeholder:text-void-fg-4`}
 		{[
 			'Summarize my codebase',
 			'How do types work in Rust?',
-			'Create a .orbitrules file for me'
+			'Create a .asterrules file for me'
 		].map((text, index) => (
 			<button
 				key={index}

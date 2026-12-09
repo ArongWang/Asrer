@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -239,7 +239,7 @@ export class PlanEditorInput extends EditorInput {
 			await planFileLock.withLock(this._resource.fsPath, () => this.fileService.writeFile(
 				this._resource,
 				VSBuffer.fromString(content),
-				{ atomic: { postfix: '.orbittmp' } }
+				{ atomic: { postfix: '.astertmp' } }
 			));
 			// Phase 1.5 (C4) fix: record the self-write hash + timestamp so the
 			// file-watcher's follow-up event for our own write is recognized and

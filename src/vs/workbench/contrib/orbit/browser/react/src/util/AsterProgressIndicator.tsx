@@ -1,21 +1,21 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
 import React from 'react';
 import '../styles.css';
 
-export type OrbitProgressSize = 'xs' | 'sm' | 'md';
+export type AsterProgressSize = 'xs' | 'sm' | 'md';
 
-const SIZE_PX: Record<OrbitProgressSize, number> = {
+const SIZE_PX: Record<AsterProgressSize, number> = {
 	xs: 12,
 	sm: 14,
 	md: 18,
 };
 
-export interface OrbitProgressIndicatorProps {
-	size?: OrbitProgressSize;
+export interface AsterProgressIndicatorProps {
+	size?: AsterProgressSize;
 	variant?: 'accent' | 'muted' | 'foreground';
 	className?: string;
 	label?: string;
@@ -34,7 +34,7 @@ const SpinnerSvg = () => (
 );
 
 /** Unified in-progress spinner — SVG arc for visibility at small sizes. */
-const OrbitProgressIndicatorInner: React.FC<OrbitProgressIndicatorProps> = ({
+const AsterProgressIndicatorInner: React.FC<AsterProgressIndicatorProps> = ({
 	size = 'sm',
 	variant = 'accent',
 	className = '',
@@ -83,4 +83,4 @@ const OrbitProgressIndicatorInner: React.FC<OrbitProgressIndicatorProps> = ({
 	);
 };
 
-export const OrbitProgressIndicator = React.memo(OrbitProgressIndicatorInner);
+export const AsterProgressIndicator = React.memo(AsterProgressIndicatorInner);

@@ -10,7 +10,7 @@ ARCH="${1:-arm64}"
 HEAP="${NODE_HEAP_MB:-6144}"
 export NODE_OPTIONS="--max-old-space-size=${HEAP}"
 
-echo "Orbit macOS low-memory build: darwin-${ARCH} (heap=${HEAP}MB)"
+echo "Aster macOS low-memory build: darwin-${ARCH} (heap=${HEAP}MB)"
 
 npm run buildreact
 
@@ -23,7 +23,7 @@ npm run gulp -- minify-vscode
 # @vscode/deviceid is CommonJS and must remain on uuid 11 under Electron's
 # Node 20 runtime. npm can leave a nested .bin link that reflects deviceid's
 # newer declared uuid range even when the compatible override is hoisted.
-# The unused CLI link is not part of Orbit; remove it only when it is dangling
+# The unused CLI link is not part of Aster; remove it only when it is dangling
 # so the package copier does not reject an otherwise valid dependency tree.
 DEVICEID_UUID_BIN="node_modules/@vscode/deviceid/node_modules/.bin/uuid"
 if [[ -L "$DEVICEID_UUID_BIN" && ! -e "$DEVICEID_UUID_BIN" ]]; then
@@ -32,12 +32,12 @@ fi
 
 npm run gulp -- "vscode-darwin-${ARCH}-min-ci"
 
-APP_DIR="../Orbit-darwin-${ARCH}"
+APP_DIR="../Aster-darwin-${ARCH}"
 if [[ ! -d "$APP_DIR" ]]; then
 	echo "Expected app bundle at $APP_DIR"
 	exit 1
 fi
 
-echo "Built: ${APP_DIR}/Orbit.app"
+echo "Built: ${APP_DIR}/Aster.app"
 
-"$ROOT/scripts/codesign-macos.sh" "${APP_DIR}/Orbit.app"
+"$ROOT/scripts/codesign-macos.sh" "${APP_DIR}/Aster.app"

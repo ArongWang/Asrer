@@ -117,7 +117,7 @@ export class SemanticRetrievalService extends Disposable implements ISemanticRet
 		this._register(this.fileService.onDidFilesChange(event => {
 			if (!this.settingsService.state.globalSettings.semanticSearchEnabled || !this.indexRoots().some(folder => event.affects(folder))) return;
 			const resources = [...event.rawAdded, ...event.rawUpdated, ...event.rawDeleted];
-			if (resources.some(resource => resource.path.endsWith('/.orbitignore'))) this.fullRebuildScheduled = true;
+			if (resources.some(resource => resource.path.endsWith('/.asterignore'))) this.fullRebuildScheduled = true;
 			else for (const resource of resources) this.pendingChangedResources.set(resource.toString(), resource);
 			this.changeScheduler.schedule();
 		}));
@@ -374,9 +374,9 @@ export class SemanticRetrievalService extends Disposable implements ISemanticRet
 		return this.indexRoots().find(folder => relativePath(folder, uri) !== undefined);
 	}
 
-	private async isIgnoredByOrbitFile(uri: URI, root: URI): Promise<boolean> {
+	private async isIgnoredByAsterFile(uri: URI, root: URI): Promise<boolean> {
 		try {
-			const ignoreFile = URI.joinPath(root, '.orbitignore');
+			const ignoreFile = URI.joinPath(root, '.asterignore');
 			await assertNoWorkspaceSymlinkTraversal(ignoreFile, [root], candidate => this.fileService.stat(candidate));
 			const patterns = parseSemanticIgnore((await this.fileService.readFile(ignoreFile)).value.toString());
 			return matchesSemanticIgnore(relativePath(root, uri) ?? '', patterns);
@@ -404,7 +404,7 @@ export class SemanticRetrievalService extends Disposable implements ISemanticRet
 				recentFiles.unshift(displayPath);
 				if (recentFiles.length > 4) recentFiles.pop();
 				this.reportProgress({ state: 'indexing', phase: 'embedding', operation: 'incremental', progress: resources.length ? processedFiles / resources.length * 100 : 100, processedFiles, totalFiles: resources.length, currentFile: displayPath, recentFiles: [...recentFiles], indexedFiles: this.indexedFiles, indexedChunks: this.chunks.length + replacement.length, startedAt, lastIndexedAt: this.status.lastIndexedAt }, processedFiles === 0);
-				if (!root || !shouldIndexSemanticPath(uri) || await this.isIgnoredByOrbitFile(uri, root)) {
+				if (!root || !shouldIndexSemanticPath(uri) || await this.isIgnoredByAsterFile(uri, root)) {
 					processedFiles++;
 					continue;
 				}
@@ -503,7 +503,7 @@ export class SemanticRetrievalService extends Disposable implements ISemanticRet
 			const ignoreByFolder = new Map<string, string[]>();
 			for (const folder of workspaceFolders) {
 				try {
-					const ignoreFile = URI.joinPath(folder, '.orbitignore');
+					const ignoreFile = URI.joinPath(folder, '.asterignore');
 					await assertNoWorkspaceSymlinkTraversal(ignoreFile, [folder], candidate => this.fileService.stat(candidate));
 					ignoreByFolder.set(folder.toString(), parseSemanticIgnore((await this.fileService.readFile(ignoreFile)).value.toString()));
 				} catch { ignoreByFolder.set(folder.toString(), []); }

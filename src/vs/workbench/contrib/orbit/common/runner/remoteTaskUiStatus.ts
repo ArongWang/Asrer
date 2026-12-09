@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -68,7 +68,7 @@ export function remoteSubmitStageLabel(stage: RemoteSubmitStage): string {
 
 /**
  * True when `lastError` describes the *runner* going away (deploy, SIGTERM,
- * crash), not an intentional cancel from Orbit or the dashboard.
+ * crash), not an intentional cancel from Aster or the dashboard.
  *
  * Older runner builds marked these as CANCELLED with "runner shutting down",
  * which made the UI look like the user cancelled. Detect that copy forever so

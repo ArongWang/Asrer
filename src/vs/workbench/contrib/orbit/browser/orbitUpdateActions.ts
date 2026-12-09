@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -22,7 +22,7 @@ import { IAction } from '../../../../base/common/actions.js';
 
 
 const notifyUpdate = (res: VoidCheckUpdateRespose & { message: string }, notifService: INotificationService, voidUpdateService: IVoidUpdateService): INotificationHandle => {
-	const message = res?.message || `A new version of Orbit is available. Download it from [GitHub Releases](${ORBIT_RELEASES_URL}).`;
+	const message = res?.message || `A new version of Aster is available. Download it from [GitHub Releases](${ORBIT_RELEASES_URL}).`;
 
 	let actions: INotificationActions | undefined;
 
@@ -41,7 +41,7 @@ const notifyUpdate = (res: VoidCheckUpdateRespose & { message: string }, notifSe
 					try {
 						await voidUpdateService.install();
 					} catch (error) {
-						notifService.error(`Orbit update install failed: ${error}`);
+						notifService.error(`Aster update install failed: ${error}`);
 					}
 				}
 			});
@@ -103,7 +103,7 @@ const notifyUpdate = (res: VoidCheckUpdateRespose & { message: string }, notifSe
 };
 
 const notifyErrChecking = (notifService: INotificationService): INotificationHandle => {
-	const message = `Orbit could not check for updates. You can download the latest version from [GitHub Releases](${ORBIT_RELEASES_URL}).`;
+	const message = `Aster could not check for updates. You can download the latest version from [GitHub Releases](${ORBIT_RELEASES_URL}).`;
 	const notifController = notifService.notify({
 		severity: Severity.Info,
 		message: message,
@@ -122,47 +122,47 @@ const performVoidCheck = async (
 
 	const metricsTag = explicit ? 'Manual' : 'Auto';
 
-	console.log('[Orbit Update] Starting check, explicit:', explicit);
-	metricsService.capture(`Orbit Update ${metricsTag}: Checking...`, {});
+	console.log('[Aster Update] Starting check, explicit:', explicit);
+	metricsService.capture(`Aster Update ${metricsTag}: Checking...`, {});
 
-	const statusHandle = explicit ? notifService.status('Checking for Orbit updates...') : undefined;
+	const statusHandle = explicit ? notifService.status('Checking for Aster updates...') : undefined;
 
 	try {
 		const res = await voidUpdateService.check(explicit);
-		console.log('[Orbit Update] Check result:', res);
+		console.log('[Aster Update] Check result:', res);
 
 		if (!res) {
 			const notifController = notifyErrChecking(notifService);
-			metricsService.capture(`Orbit Update ${metricsTag}: Error`, { res });
+			metricsService.capture(`Aster Update ${metricsTag}: Error`, { res });
 			return notifController;
 		}
 
 		if (res.message) {
 			if (!explicit && res.action === 'install' && isWindows) {
-				metricsService.capture(`Orbit Update ${metricsTag}: AutoInstall`, { res });
+				metricsService.capture(`Aster Update ${metricsTag}: AutoInstall`, { res });
 				try {
 					await voidUpdateService.install();
 					return null;
 				} catch (error) {
-					notifService.error(`Automatic Orbit update failed: ${error}`);
+					notifService.error(`Automatic Aster update failed: ${error}`);
 				}
 			}
 
 			const notifController = notifyUpdate(res, notifService, voidUpdateService);
-			metricsService.capture(`Orbit Update ${metricsTag}: Yes`, { res });
+			metricsService.capture(`Aster Update ${metricsTag}: Yes`, { res });
 			return notifController;
 		}
 
-		console.log('[Orbit Update] No message to show - up to date or silent check');
-		metricsService.capture(`Orbit Update ${metricsTag}: No`, { res });
+		console.log('[Aster Update] No message to show - up to date or silent check');
+		metricsService.capture(`Aster Update ${metricsTag}: No`, { res });
 		if (explicit) {
-			notifService.info('Orbit is up-to-date.');
+			notifService.info('Aster is up-to-date.');
 		}
 		return null;
 	} catch (error) {
-		console.error('[Orbit Update] Check threw', error);
+		console.error('[Aster Update] Check threw', error);
 		const notifController = notifyErrChecking(notifService);
-		metricsService.capture(`Orbit Update ${metricsTag}: Error`, { error: String(error) });
+		metricsService.capture(`Aster Update ${metricsTag}: Error`, { error: String(error) });
 		return notifController;
 	} finally {
 		statusHandle?.dispose();
@@ -179,7 +179,7 @@ registerAction2(class extends Action2 {
 		super({
 			f1: true,
 			id: 'void.voidCheckUpdate',
-			title: localize2('voidCheckUpdate', 'Orbit: Check for Updates'),
+			title: localize2('voidCheckUpdate', 'Aster: Check for Updates'),
 		});
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {

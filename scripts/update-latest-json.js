@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /*---------------------------------------------------------------------------------------------
- *  Updates update/latest.json for the Orbit auto-updater.
+ *  Updates update/latest.json for the Aster auto-updater.
  *
  *  Usage:
  *    node scripts/update-latest-json.js --version 0.2.0 --tag v0.2.0 \
- *      --asset darwin-arm64=./Orbit-0.2.0-darwin-arm64.dmg \
+ *      --asset darwin-arm64=./Aster-0.2.0-darwin-arm64.dmg \
  *      --merge
  *
  *  --merge             Preserve existing platform entries not passed via --asset
@@ -41,16 +41,16 @@ const VALID_KEYS = new Set([
 ]);
 
 const ARTIFACT_NAMES = {
-	'darwin-arm64': (version) => `Orbit-${version}-darwin-arm64.dmg`,
-	'darwin-x64': (version) => `Orbit-${version}-darwin-x64.dmg`,
-	'win32-x64': (version) => `Orbit-${version}-win32-x64-setup.exe`,
-	'win32-arm64': (version) => `Orbit-${version}-win32-arm64-setup.exe`,
-	'linux-x64-deb': (version) => `Orbit-${version}-linux-x64.deb`,
-	'linux-x64-rpm': (version) => `Orbit-${version}-linux-x64.rpm`,
-	'linux-x64-appimage': (version) => `Orbit-${version}-linux-x64.AppImage`,
-	'linux-arm64-deb': (version) => `Orbit-${version}-linux-arm64.deb`,
-	'linux-arm64-rpm': (version) => `Orbit-${version}-linux-arm64.rpm`,
-	'linux-arm64-appimage': (version) => `Orbit-${version}-linux-arm64.AppImage`,
+	'darwin-arm64': (version) => `Aster-${version}-darwin-arm64.dmg`,
+	'darwin-x64': (version) => `Aster-${version}-darwin-x64.dmg`,
+	'win32-x64': (version) => `Aster-${version}-win32-x64-setup.exe`,
+	'win32-arm64': (version) => `Aster-${version}-win32-arm64-setup.exe`,
+	'linux-x64-deb': (version) => `Aster-${version}-linux-x64.deb`,
+	'linux-x64-rpm': (version) => `Aster-${version}-linux-x64.rpm`,
+	'linux-x64-appimage': (version) => `Aster-${version}-linux-x64.AppImage`,
+	'linux-arm64-deb': (version) => `Aster-${version}-linux-arm64.deb`,
+	'linux-arm64-rpm': (version) => `Aster-${version}-linux-arm64.rpm`,
+	'linux-arm64-appimage': (version) => `Aster-${version}-linux-arm64.AppImage`,
 };
 
 function sha256(filePath) {

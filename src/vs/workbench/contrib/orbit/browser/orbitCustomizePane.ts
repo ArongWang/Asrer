@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -24,7 +24,7 @@ import { URI } from '../../../../base/common/uri.js';
 import { mountVoidCustomize } from './react/out/customize-tsx/index.js'
 import { Codicon } from '../../../../base/common/codicons.js';
 import { toDisposable } from '../../../../base/common/lifecycle.js';
-import { setPendingOrbitCustomize } from './orbitCustomizeNavigation.js';
+import { setPendingAsterCustomize } from './orbitCustomizeNavigation.js';
 
 
 class VoidCustomizeInput extends EditorInput {
@@ -94,7 +94,7 @@ class VoidCustomizePane extends EditorPane {
 
 // register Customize pane
 Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
-	EditorPaneDescriptor.create(VoidCustomizePane, VoidCustomizePane.ID, nls.localize('VoidCustomizePane', "Orbit Customize Pane")),
+	EditorPaneDescriptor.create(VoidCustomizePane, VoidCustomizePane.ID, nls.localize('VoidCustomizePane', "Aster Customize Pane")),
 	[new SyncDescriptor(VoidCustomizeInput)]
 );
 
@@ -120,7 +120,7 @@ registerAction2(class extends Action2 {
 	constructor() {
 		super({
 			id: VOID_OPEN_CUSTOMIZE_ACTION_ID,
-			title: nls.localize2('voidCustomizeAction', "Orbit: Open Customize"),
+			title: nls.localize2('voidCustomizeAction', "Aster: Open Customize"),
 			f1: true,
 			icon: Codicon.settingsGear,
 		});
@@ -136,13 +136,13 @@ registerAction2(class extends Action2 {
 	constructor() {
 		super({
 			id: VOID_OPEN_MARKETPLACE_ACTION_ID,
-			title: nls.localize2('voidMarketplaceAction', "Orbit: Open Marketplace"),
+			title: nls.localize2('voidMarketplaceAction', "Aster: Open Marketplace"),
 			f1: true,
 			icon: Codicon.extensions,
 		});
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
-		setPendingOrbitCustomize({ view: 'marketplace' });
+		setPendingAsterCustomize({ view: 'marketplace' });
 		await openCustomizeEditor(accessor);
 	}
 })

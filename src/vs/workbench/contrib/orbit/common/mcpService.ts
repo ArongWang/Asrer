@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -227,7 +227,7 @@ class MCPService extends Disposable implements IMCPService {
 				console.error('Error emitting built-in MCP servers:', error);
 				const message = error instanceof Error ? error.message : String(error);
 				await this._setHasError(
-					`Built-in MCP servers failed to start: ${message}. Open Settings → MCP and refresh, or restart Orbit.`,
+					`Built-in MCP servers failed to start: ${message}. Open Settings → MCP and refresh, or restart Aster.`,
 				);
 			}
 		} catch (error) {
@@ -316,7 +316,7 @@ class MCPService extends Disposable implements IMCPService {
 		for (const [workspaceId, workspace] of Object.entries(state.workspaces)) {
 			const uris: URI[] = [];
 			for (const folder of workspace.folders) {
-				try { uris.push(URI.joinPath(URI.parse(folder.uri), '.orbit', MCP_CONFIG_FILE_NAME)); } catch { /* skip */ }
+				try { uris.push(URI.joinPath(URI.parse(folder.uri), '.aster', MCP_CONFIG_FILE_NAME)); } catch { /* skip */ }
 			}
 			result.set(agentMcpContext(workspaceId), uris);
 		}
@@ -417,12 +417,12 @@ class MCPService extends Disposable implements IMCPService {
 			return URI.joinPath(userHome, appName, MCP_CONFIG_FILE_NAME)
 		}
 		if (projectFolderUri) {
-			try { return URI.joinPath(URI.parse(projectFolderUri), '.orbit', MCP_CONFIG_FILE_NAME); } catch { return undefined; }
+			try { return URI.joinPath(URI.parse(projectFolderUri), '.aster', MCP_CONFIG_FILE_NAME); } catch { return undefined; }
 		}
 		// project scope: <first IDE workspace folder>/.orbit/mcp.json
 		const folders = this.workspaceContextService.getWorkspace().folders;
 		if (folders.length === 0) return undefined;
-		return URI.joinPath(folders[0].uri, '.orbit', MCP_CONFIG_FILE_NAME);
+		return URI.joinPath(folders[0].uri, '.aster', MCP_CONFIG_FILE_NAME);
 	}
 
 	private async _configFileExists(mcpConfigUri: URI): Promise<boolean> {
@@ -490,7 +490,7 @@ class MCPService extends Disposable implements IMCPService {
 		};
 
 		for (const folder of this.workspaceContextService.getWorkspace().folders) {
-			push(URI.joinPath(folder.uri, '.orbit', MCP_CONFIG_FILE_NAME));
+			push(URI.joinPath(folder.uri, '.aster', MCP_CONFIG_FILE_NAME));
 		}
 		return uris;
 	}

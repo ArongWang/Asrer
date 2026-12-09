@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -30,8 +30,8 @@ suite('agentWorkspaceHelpers', () => {
 	ensureNoDisposablesAreLeakedInTestSuite();
 
 	test('normalizeFolderUriKey follows host path-casing rules', () => {
-		const a = URI.file('/Users/Ashish/Code/Orbit');
-		const b = URI.file('/Users/ashish/code/orbit');
+		const a = URI.file('/Users/Ashish/Code/Aster');
+		const b = URI.file('/Users/ashish/code/aster');
 		if (isLinux) {
 			assert.notStrictEqual(normalizeFolderUriKey(a), normalizeFolderUriKey(b));
 		} else {
@@ -124,8 +124,8 @@ suite('agentWorkspaceHelpers', () => {
 	});
 
 	test('isUriInsideFolders follows host path-casing rules', () => {
-		const root = URI.file('/tmp/Orbit');
-		const candidate = URI.file('/tmp/orbit/src/index.ts');
+		const root = URI.file('/tmp/Aster');
+		const candidate = URI.file('/tmp/aster/src/index.ts');
 		assert.strictEqual(isUriInsideFolders(candidate, [root]), !isLinux);
 	});
 

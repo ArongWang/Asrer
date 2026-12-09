@@ -188,5 +188,5 @@ export const BrowserMcpToolWrapper: ResultWrapper<string> = ({ toolMessage }: Wr
 	return <ToolHeaderWrapper {...componentParams} />
 }
 
-export const isOrbitIdeBrowserTool = (toolMessage: { mcpServerName?: string }): boolean =>
+export const isAsterIdeBrowserTool = (toolMessage: { mcpServerName?: string }): boolean =>
 	toolMessage.mcpServerName === ORBIT_IDE_BROWSER_SERVER

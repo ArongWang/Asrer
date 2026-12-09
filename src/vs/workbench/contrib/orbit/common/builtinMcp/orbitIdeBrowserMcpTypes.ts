@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -15,11 +15,11 @@ export const ORBIT_IDE_BROWSER_MCP_SERVER_NAME = 'orbit-ide-browser';
 /**
  * MCP instructions returned to the model. Mirrors Cursor's
  * `cursor-ide-browser` server instructions (core workflow, lock/unlock
- * ordering, waiting strategy, CDP usage, vision, notes) and adds Orbit-only
+ * ordering, waiting strategy, CDP usage, vision, notes) and adds Aster-only
  * golden-path notes at the end for the in-process `orbit-ide-browser` server
  * (no separate Chrome to launch, navigate returns refs by default).
  */
-export const ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS = `Orbit's integrated browser MCP server provides a Cursor-owned browser tab plus a raw Chrome DevTools Protocol command tool. It runs in-process (no separate Chrome to launch, no npx dependency).
+export const ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS = `Aster's integrated browser MCP server provides a Cursor-owned browser tab plus a raw Chrome DevTools Protocol command tool. It runs in-process (no separate Chrome to launch, no npx dependency).
 
 CORE WORKFLOW:
 1. Start by understanding the user's goal and what success looks like on the page.
@@ -67,7 +67,7 @@ ORBIT EXTENSIONS (vs cursor-ide-browser):
 - browser_navigate returns interactive refs by default (includeSnapshot defaults true). This makes the common "open ChatGPT and type hi" goal finish in 2 calls: browser_navigate then browser_type. Do NOT call browser_snapshot again right after navigate unless the returned refs fail.
 - browser_type self-focuses and self-verifies the typed text landed in the control; no prior click or screenshot is needed. submit:true presses Enter after typing.
 - browser_hover is available for tooltip/menu interactions (a superset tool not present in cursor-ide-browser).
-- The Orbit server uses viewId (a stable tab id) instead of tab index for select/close; browser_tabs "list" prints the ids. index is also accepted as a convenience and resolves by list order.
+- The Aster server uses viewId (a stable tab id) instead of tab index for select/close; browser_tabs "list" prints the ids. index is also accepted as a convenience and resolves by list order.
 
 ## STOP CONDITIONS
 Max 4 attempts per goal, then report the blocker with evidence. Login/captcha/2FA -> stop and ask the user. Don't repeat a failed action without a fresh snapshot. Don't claim success without verification (tool confirmation or screenshot).
@@ -75,12 +75,12 @@ Max 4 attempts per goal, then report the blocker with evidence. Login/captcha/2F
 
 /**
  * Tool definitions for the built-in browser MCP server. Argument shapes mirror
- * Cursor's `cursor-ide-browser` MCP descriptors so agent skills transfer; Orbit
+ * Cursor's `cursor-ide-browser` MCP descriptors so agent skills transfer; Aster
  * keeps a few superset parameters (includeSnapshot on navigate, modifiers on
  * press_key, hover) and its viewId-based tab addressing.
  *
  * Read-only tools are annotated with `annotations.readOnly = true` so the
- * Orbit agent runtime can parallelize them and allow them in read-only
+ * Aster agent runtime can parallelize them and allow them in read-only
  * subagents (see `isMCPToolReadOnly` in prompts.ts).
  */
 export const ORBIT_IDE_BROWSER_TOOLS: readonly MCPTool[] = [
@@ -101,7 +101,7 @@ export const ORBIT_IDE_BROWSER_TOOLS: readonly MCPTool[] = [
 				newTab: { type: 'boolean', description: 'When true, creates a new tab before navigating instead of reusing an existing tab. Defaults to false.' },
 				includeSnapshot: {
 					type: 'boolean',
-					description: 'Orbit extension (default true): return an interactive element list after load so the next call can type/click with refs. Set false only if you do not need refs.',
+					description: 'Aster extension (default true): return an interactive element list after load so the next call can type/click with refs. Set false only if you do not need refs.',
 				},
 			},
 			required: ['url'],
@@ -114,7 +114,7 @@ export const ORBIT_IDE_BROWSER_TOOLS: readonly MCPTool[] = [
 			type: 'object',
 			properties: {
 				action: { type: 'string', enum: ['list', 'new', 'close', 'select'], description: 'Operation to perform.' },
-				index: { type: 'number', description: 'Tab index (0-based from browser_tabs "list"). Required for "select". Optional for "close" (defaults to current tab). Orbit also accepts viewId for the same operations.' },
+				index: { type: 'number', description: 'Tab index (0-based from browser_tabs "list"). Required for "select". Optional for "close" (defaults to current tab). Aster also accepts viewId for the same operations.' },
 				viewId: { type: 'string', description: 'Target browser tab ID. Used for "select" (required) or "close". If both index and viewId are given, viewId wins.' },
 				url: { type: 'string', description: 'URL for action "new". Defaults to about:blank.' },
 				position: {
@@ -169,7 +169,7 @@ export const ORBIT_IDE_BROWSER_TOOLS: readonly MCPTool[] = [
 				type: { type: 'string', description: 'Image format for the screenshot. Default is png. Also accepts jpeg.' },
 				filename: { type: 'string', description: 'File name to save the screenshot to. Defaults to page-{timestamp}.{png|jpeg} if not specified.' },
 				element: { type: 'string', description: 'Description of the element, if taking a screenshot of an element (requires ref).' },
-				ref: { type: 'string', description: 'Element ref from browser_snapshot, if taking a screenshot of an element. (Cursor describes this as a CSS selector; Orbit accepts a ref for consistency with the other ref-based tools.)' },
+				ref: { type: 'string', description: 'Element ref from browser_snapshot, if taking a screenshot of an element. (Cursor describes this as a CSS selector; Aster accepts a ref for consistency with the other ref-based tools.)' },
 				fullPage: { type: 'boolean', description: 'When true, takes a screenshot of the full scrollable page, instead of the currently visible viewport. Cannot be used with element screenshots.' },
 				viewId: { type: 'string', description: 'Target browser tab ID. If omitted, uses the last interacted tab.' },
 			},
@@ -210,7 +210,7 @@ export const ORBIT_IDE_BROWSER_TOOLS: readonly MCPTool[] = [
 				x: { type: 'number', description: 'Viewport x coordinate.' },
 				y: { type: 'number', description: 'Viewport y coordinate.' },
 				button: { type: 'string', enum: ['left', 'right', 'middle'], description: 'Mouse button. Defaults to left.' },
-				doubleClick: { type: 'boolean', description: 'When true, double-click. (Orbit extension.)' },
+				doubleClick: { type: 'boolean', description: 'When true, double-click. (Aster extension.)' },
 				viewId: { type: 'string', description: 'Target browser tab ID. If omitted, uses the last interacted tab.' },
 				take_screenshot_afterwards: { type: 'boolean', description: 'When true, takes a screenshot after the click completes. Defaults to false.' },
 			},
@@ -226,7 +226,7 @@ export const ORBIT_IDE_BROWSER_TOOLS: readonly MCPTool[] = [
 				ref: { type: 'string', description: 'Element ref from browser_snapshot.' },
 				text: { type: 'string', description: 'Text to type.' },
 				element: { type: 'string', description: 'Human-readable description of the element.' },
-				clear: { type: 'boolean', description: 'When true, clear existing text first. (Orbit: prefer browser_fill for a guaranteed replace; type+clear clears then appends.)' },
+				clear: { type: 'boolean', description: 'When true, clear existing text first. (Aster: prefer browser_fill for a guaranteed replace; type+clear clears then appends.)' },
 				submit: { type: 'boolean', description: 'When true, press Enter after typing.' },
 				slowly: { type: 'boolean', description: 'When true, type character by character. Retry with this if bulk type fails.' },
 				viewId: { type: 'string', description: 'Target browser tab ID. If omitted, uses the last interacted tab.' },
@@ -275,7 +275,7 @@ export const ORBIT_IDE_BROWSER_TOOLS: readonly MCPTool[] = [
 				modifiers: {
 					type: 'array',
 					items: { type: 'string', enum: ['Control', 'Shift', 'Alt', 'Meta', 'ControlOrMeta'] },
-					description: 'Optional modifier keys. (Orbit extension.)',
+					description: 'Optional modifier keys. (Aster extension.)',
 				},
 				viewId: { type: 'string', description: 'Target browser tab ID. If omitted, uses the last interacted tab.' },
 				take_screenshot_afterwards: { type: 'boolean', description: 'When true, takes a screenshot after the key press completes. Defaults to false.' },
@@ -311,7 +311,7 @@ export const ORBIT_IDE_BROWSER_TOOLS: readonly MCPTool[] = [
 				targetRef: { type: 'string', description: 'Optional target element ref from browser_snapshot. Either targetRef or (targetX, targetY) must be provided.' },
 				targetX: { type: 'number', description: 'Optional target viewport x coordinate. Used when targetRef is not provided.' },
 				targetY: { type: 'number', description: 'Optional target viewport y coordinate. Used when targetRef is not provided.' },
-				intermediateRefs: { type: 'array', items: { type: 'string' }, description: 'Optional mid-path refs for multi-step drags. (Orbit extension.)' },
+				intermediateRefs: { type: 'array', items: { type: 'string' }, description: 'Optional mid-path refs for multi-step drags. (Aster extension.)' },
 				viewId: { type: 'string', description: 'Target browser tab ID. If omitted, uses the last interacted tab.' },
 				take_screenshot_afterwards: { type: 'boolean', description: 'When true, takes a screenshot after drag completes. Defaults to false.' },
 			},
@@ -320,7 +320,7 @@ export const ORBIT_IDE_BROWSER_TOOLS: readonly MCPTool[] = [
 	},
 	{
 		name: 'browser_hover',
-		description: 'Hover an element by ref (tooltips/menus). Orbit extension - not present in cursor-ide-browser.',
+		description: 'Hover an element by ref (tooltips/menus). Aster extension - not present in cursor-ide-browser.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -340,7 +340,7 @@ export const ORBIT_IDE_BROWSER_TOOLS: readonly MCPTool[] = [
 			properties: {
 				ref: { type: 'string', description: 'Element ref from browser_snapshot.' },
 				element: { type: 'string', description: 'Human-readable description of the element.' },
-				durationMs: { type: 'number', description: 'Highlight duration in milliseconds. Defaults to 2000. (Orbit keeps the highlight until cleared; durationMs is accepted for API parity and best-effort honored.)' },
+				durationMs: { type: 'number', description: 'Highlight duration in milliseconds. Defaults to 2000. (Aster keeps the highlight until cleared; durationMs is accepted for API parity and best-effort honored.)' },
 				viewId: { type: 'string', description: 'Target browser tab ID. If omitted, uses the last interacted tab.' },
 				take_screenshot_afterwards: { type: 'boolean', description: 'When true, takes a screenshot showing the highlight. Defaults to false.' },
 			},

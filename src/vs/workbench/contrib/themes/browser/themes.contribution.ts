@@ -643,14 +643,14 @@ registerAction2(class extends Action2 {
 		}
 		picks.push({ type: 'separator' }, customThemesItem);
 
-		const isOrbitTheme = (theme: IWorkbenchTheme) =>
+		const isAsterTheme = (theme: IWorkbenchTheme) =>
 			theme.settingsId === ThemeSettingDefaults.COLOR_THEME_DARK
 			|| theme.settingsId === ThemeSettingDefaults.COLOR_THEME_LIGHT;
 
 		let activeItemId: string;
 		if (isDetectingColorScheme) {
 			activeItemId = SYSTEM_THEME_PICK_ID;
-		} else if (isOrbitTheme(currentTheme)) {
+		} else if (isAsterTheme(currentTheme)) {
 			activeItemId = currentTheme.id;
 		} else {
 			activeItemId = ConfigureItem.CUSTOM_THEMES;
@@ -689,7 +689,7 @@ registerAction2(class extends Action2 {
 			},
 			onBeforeApplyTheme: disableSystemDetection,
 			getCustomThemePicks: () => {
-				const customThemes = themes.filter(t => !isOrbitTheme(t));
+				const customThemes = themes.filter(t => !isAsterTheme(t));
 				const lightEntries = toEntries(customThemes.filter(t => t.type === ColorScheme.LIGHT), localize('themes.category.light', "light themes"));
 				const darkEntries = toEntries(customThemes.filter(t => t.type === ColorScheme.DARK), localize('themes.category.dark', "dark themes"));
 				const hcEntries = toEntries(customThemes.filter(t => isHighContrast(t.type)), localize('themes.category.hc', "high contrast themes"));

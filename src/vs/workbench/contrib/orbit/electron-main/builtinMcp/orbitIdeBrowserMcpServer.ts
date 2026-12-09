@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  Copyright (c) Orbit Editor. All rights reserved.
+ *  Copyright (c) Aster Editor. All rights reserved.
  *  Licensed under the Apache License. See LICENSE.txt in the project root for license information.
  *--------------------------------------------------------------------------------------*/
 
@@ -14,7 +14,7 @@ import { IWindowsMainService } from '../../../../../platform/windows/electron-ma
 import { IAuxiliaryWindowsMainService } from '../../../../../platform/auxiliaryWindow/electron-main/auxiliaryWindows.js';
 import { CancellationToken } from '../../../../../base/common/cancellation.js';
 import { MCPTool, RawMCPToolCall } from '../../common/mcpServiceTypes.js';
-import { IOrbitBuiltinMcpServer } from './orbitBuiltinMcpRegistry.js';
+import { IAsterBuiltinMcpServer } from './orbitBuiltinMcpRegistry.js';
 import { ipcMain } from 'electron';
 import {
 	ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS,
@@ -128,12 +128,12 @@ export async function isAgentNavigableUrl(url: string): Promise<boolean> {
 type BrowserAutomationTargetWindow = { readonly id: number; readonly win: Electron.BrowserWindow | null; sendWhenReady(channel: string, token: CancellationToken, ...args: any[]): void };
 
 /** Events emitted when the lock state or active tab changes (for the chat UI). */
-export interface IOrbitIdeBrowserMcpEvents {
+export interface IAsterIdeBrowserMcpEvents {
 	readonly onDidLockChange: Event<{ viewId: string; locked: boolean }>;
 }
 
 /**
- * Built-in MCP server that exposes the integrated Orbit browser to agents.
+ * Built-in MCP server that exposes the integrated Aster browser to agents.
  *
  * Implements the 18 Cursor-parity tools (`browser_navigate`, `browser_snapshot`,
  * `browser_click`, `browser_cdp`, etc.) by delegating to
@@ -141,7 +141,7 @@ export interface IOrbitIdeBrowserMcpEvents {
  * `BrowserViewMainService` for navigation and screenshots.
  *
  * Tool results are returned as `RawMCPToolCall` in the same shape as external
- * SDK-backed MCP servers, so the Orbit agent runtime treats them identically
+ * SDK-backed MCP servers, so the Aster agent runtime treats them identically
  * (approval, parallelization, prompt merge).
  *
  * Tab orchestration that requires the renderer (opening a visible tab into an
@@ -149,7 +149,7 @@ export interface IOrbitIdeBrowserMcpEvents {
  * via `IWindowsMainService` → `codeWindow.sendWhenReady`, which routes to the
  * `orbit.browserAutomation.*` commands registered in `browserTabRegistryService`.
  */
-export class OrbitIdeBrowserMcpServer extends Disposable implements IOrbitBuiltinMcpServer {
+export class AsterIdeBrowserMcpServer extends Disposable implements IAsterBuiltinMcpServer {
 	readonly name = ORBIT_IDE_BROWSER_MCP_SERVER_NAME;
 
 	private readonly _onDidLockChange = this._register(new Emitter<{ viewId: string; locked: boolean }>());
@@ -794,7 +794,7 @@ export class OrbitIdeBrowserMcpServer extends Disposable implements IOrbitBuilti
 	}
 
 	/**
-	 * Resolves the Orbit window that owns a view, falling back to focused/last-active.
+	 * Resolves the Aster window that owns a view, falling back to focused/last-active.
 	 * Returns the minimal `BrowserAutomationTargetWindow` surface (id + win +
 	 * sendWhenReady) so callers can dispatch tab-orchestration IPC. Both main
 	 * `CodeWindow`s and auxiliary (pop-out) windows — including the standalone
@@ -843,7 +843,7 @@ export class OrbitIdeBrowserMcpServer extends Disposable implements IOrbitBuilti
 	private async openTabInRenderer(url: string, position: 'active' | 'side' | undefined): Promise<string> {
 		const codeWindow = this.codeWindowForView();
 		if (!codeWindow) {
-			throw new Error('No Orbit window available to open a browser tab.');
+			throw new Error('No Aster window available to open a browser tab.');
 		}
 		if (this.isAuxiliaryCodeWindow(codeWindow)) {
 			const id = await this.openAgentWindowBrowserTab(codeWindow, 'about:blank');
@@ -857,7 +857,7 @@ export class OrbitIdeBrowserMcpServer extends Disposable implements IOrbitBuilti
 		const result = new Promise<string>((resolve, reject) => {
 			const win = codeWindow.win;
 			if (!win) {
-				reject(new Error('Orbit window has no BrowserWindow.'));
+				reject(new Error('Aster window has no BrowserWindow.'));
 				return;
 			}
 			let settled = false;
@@ -965,13 +965,13 @@ export class OrbitIdeBrowserMcpServer extends Disposable implements IOrbitBuilti
 	private async awaitRendererBool(viewId: string, channel: typeof BROWSER_AUTOMATION_IPC_CHANNELS.selectTab | typeof BROWSER_AUTOMATION_IPC_CHANNELS.closeTab, id: string): Promise<void> {
 		const codeWindow = this.codeWindowForView(viewId);
 		if (!codeWindow) {
-			throw new Error(`No Orbit window available for ${channel}.`);
+			throw new Error(`No Aster window available for ${channel}.`);
 		}
 		const replyChannel = makeBrowserAutomationReplyChannel(channel, `${Date.now()}.${Math.random().toString(36).slice(2)}`);
 		const result = new Promise<void>((resolve, reject) => {
 			const win = codeWindow.win;
 			if (!win) {
-				reject(new Error('Orbit window has no BrowserWindow.'));
+				reject(new Error('Aster window has no BrowserWindow.'));
 				return;
 			}
 			let settled = false;
@@ -1045,13 +1045,13 @@ export class OrbitIdeBrowserMcpServer extends Disposable implements IOrbitBuilti
 	private async openAgentWindowBrowserTab(_auxWindow: BrowserAutomationTargetWindow, url: string): Promise<string> {
 		const codeWindow = this.mainRendererCodeWindow();
 		if (!codeWindow) {
-			throw new Error('No Orbit main window available for agents-window browser tab.');
+			throw new Error('No Aster main window available for agents-window browser tab.');
 		}
 		const replyChannel = makeBrowserAutomationReplyChannel(BROWSER_AUTOMATION_IPC_CHANNELS.agentOpenTab, `${Date.now()}.${Math.random().toString(36).slice(2)}`);
 		const result = new Promise<string>((resolve, reject) => {
 			const win = codeWindow.win;
 			if (!win) {
-				reject(new Error('Orbit window has no BrowserWindow.'));
+				reject(new Error('Aster window has no BrowserWindow.'));
 				return;
 			}
 			let settled = false;
@@ -1093,13 +1093,13 @@ export class OrbitIdeBrowserMcpServer extends Disposable implements IOrbitBuilti
 	private async awaitAgentRendererBool(channel: typeof BROWSER_AUTOMATION_IPC_CHANNELS.agentSelectTab, id: string): Promise<void> {
 		const codeWindow = this.mainRendererCodeWindow();
 		if (!codeWindow) {
-			throw new Error(`No Orbit main window available for ${channel}.`);
+			throw new Error(`No Aster main window available for ${channel}.`);
 		}
 		const replyChannel = makeBrowserAutomationReplyChannel(channel, `${Date.now()}.${Math.random().toString(36).slice(2)}`);
 		const result = new Promise<void>((resolve, reject) => {
 			const win = codeWindow.win;
 			if (!win) {
-				reject(new Error('Orbit window has no BrowserWindow.'));
+				reject(new Error('Aster window has no BrowserWindow.'));
 				return;
 			}
 			let settled = false;
@@ -1238,7 +1238,7 @@ export class OrbitIdeBrowserMcpServer extends Disposable implements IOrbitBuilti
 		return { event: 'error', text, toolName: '', serverName: this.name };
 	}
 
-	// The Orbit MCP channel prefixes external server tool names with a random
+	// The Aster MCP channel prefixes external server tool names with a random
 	// id to avoid collisions across servers. For built-in servers we use a
 	// fixed prefix derived from the server name so tool names in chat history
 	// stay stable across restarts (the channel's random prefix would otherwise

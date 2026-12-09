@@ -8,7 +8,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 for required_command in curl python3 sha256sum; do
 	if ! command -v "$required_command" >/dev/null 2>&1; then
-		echo "Orbit's Linux installer requires $required_command." >&2
+		echo "Aster's Linux installer requires $required_command." >&2
 		exit 1
 	fi
 done
@@ -16,7 +16,7 @@ done
 case "$(uname -m)" in
 	x86_64|amd64) ARCH=x64 ;;
 	aarch64|arm64) ARCH=arm64 ;;
-	*) echo "Orbit does not publish Linux builds for $(uname -m)." >&2; exit 1 ;;
+	*) echo "Aster does not publish Linux builds for $(uname -m)." >&2; exit 1 ;;
 esac
 
 if [[ -n "${ORBIT_INSTALL_FORMAT:-}" ]]; then
@@ -60,13 +60,13 @@ PY
 URL="${ASSET[0]:-}"
 EXPECTED_SHA256="${ASSET[1]:-}"
 if [[ -z "$URL" || -z "$EXPECTED_SHA256" ]]; then
-	echo "No verified Orbit update asset is published for $KEY." >&2
+	echo "No verified Aster update asset is published for $KEY." >&2
 	echo "See https://github.com/$REPO/releases/latest" >&2
 	exit 1
 fi
 
 PACKAGE="$TMP_DIR/$(basename "${URL%%\?*}")"
-echo "Downloading Orbit for $KEY..."
+echo "Downloading Aster for $KEY..."
 curl --fail --location --progress-bar "$URL" --output "$PACKAGE"
 ACTUAL_SHA256="$(sha256sum "$PACKAGE" | cut -d ' ' -f 1)"
 if [[ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]]; then
@@ -97,7 +97,7 @@ case "$FORMAT" in
 	appimage)
 		INSTALL_DIR="${ORBIT_INSTALL_DIR:-$HOME/.local/opt/orbit}"
 		BIN_DIR="$HOME/.local/bin"
-		APPIMAGE="$INSTALL_DIR/Orbit.AppImage"
+		APPIMAGE="$INSTALL_DIR/Aster.AppImage"
 		ICON_DIR="$HOME/.local/share/icons/hicolor/512x512/apps"
 		ICON="$ICON_DIR/orbit.png"
 		mkdir -p "$INSTALL_DIR" "$BIN_DIR" "$HOME/.config" "$HOME/.local/share/applications" "$ICON_DIR"
@@ -111,14 +111,14 @@ case "$FORMAT" in
 		fi
 		cat > "$HOME/.local/share/applications/orbit.desktop" <<EOF
 [Desktop Entry]
-Name=Orbit
+Name=Aster
 Comment=Open-source AI-powered code editor
 GenericName=Text Editor
 Exec="$APPIMAGE" %F
 Icon=$ICON
 Type=Application
 StartupNotify=false
-StartupWMClass=Orbit
+StartupWMClass=Aster
 Categories=TextEditor;Development;IDE;
 MimeType=application/x-orbit-workspace;
 Actions=new-empty-window;
@@ -130,7 +130,7 @@ Icon=$ICON
 EOF
 		cat > "$HOME/.local/share/applications/orbit-url-handler.desktop" <<EOF
 [Desktop Entry]
-Name=Orbit - URL Handler
+Name=Aster - URL Handler
 Exec="$APPIMAGE" --open-url %U
 Icon=$ICON
 Type=Application
@@ -139,7 +139,7 @@ MimeType=x-scheme-handler/orbit;
 EOF
 		command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$HOME/.local/share/applications" || true
 		command -v xdg-mime >/dev/null 2>&1 && xdg-mime default orbit-url-handler.desktop x-scheme-handler/orbit || true
-		echo "Installed Orbit to $APPIMAGE"
+		echo "Installed Aster to $APPIMAGE"
 		case ":$PATH:" in *":$BIN_DIR:"*) ;; *) echo "Add $BIN_DIR to PATH to use the orbit command." ;; esac
 		;;
 esac

@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -335,7 +335,7 @@ export const AgentWorkspacePicker = ({ open, onClose, anchorRef }: AgentWorkspac
 					onSelect: () => openFolderPicker(),
 				},
 				// U6: the disabled "Cloud" workspace source was a stub that read
-				// as a broken feature. Remote work in Orbit is Self-hosted Runner
+				// as a broken feature. Remote work in Aster is Self-hosted Runner
 				// (selected via the execution target picker), not a hosted cloud
 				// workspace. Removed to avoid confusing users.
 			],
@@ -401,7 +401,7 @@ export const AgentWorkspacePicker = ({ open, onClose, anchorRef }: AgentWorkspac
 			console.error('Error opening agent workspace:', error);
 			await dialogService.info(
 				'Could not open workspace',
-				'Orbit could not complete the workspace change. Your current workspace was left unchanged where possible.',
+				'Aster could not complete the workspace change. Your current workspace was left unchanged where possible.',
 			);
 		} finally {
 			actionPendingRef.current = false;

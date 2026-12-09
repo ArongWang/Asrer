@@ -617,7 +617,7 @@ const prepareOpenAIOrAnthropicMessages = ({
 	// A COMPLETE HACK: last message is system message for context purposes
 
 	const sysMsgParts: string[] = []
-	if (aiInstructions) sysMsgParts.push(`GUIDELINES (from the user's .orbitrules file):\n${aiInstructions}`)
+	if (aiInstructions) sysMsgParts.push(`GUIDELINES (from the user's .asterrules file):\n${aiInstructions}`)
 	if (systemMessage) sysMsgParts.push(systemMessage)
 	const combinedSystemMessage = sysMsgParts.join('\n\n')
 
@@ -952,15 +952,15 @@ class ConvertToLLMMessageService extends Disposable implements IConvertToLLMMess
 		super()
 	}
 
-	// Read .orbitrules files from workspace folders
-	private _getOrbitRulesFileContents(workspaceFolderPaths?: string[]): string {
+	// Read .asterrules files from workspace folders
+	private _getAsterRulesFileContents(workspaceFolderPaths?: string[]): string {
 		try {
 			const workspaceFolders = workspaceFolderPaths === undefined
 				? this.workspaceContextService.getWorkspace().folders.map(folder => folder.uri)
 				: workspaceFolderPaths.map(path => URI.file(path));
 			let orbitRules = '';
 			for (const folder of workspaceFolders) {
-				const uri = URI.joinPath(folder, '.orbitrules')
+				const uri = URI.joinPath(folder, '.asterrules')
 				const { model } = this.voidModelService.getModel(uri)
 				if (!model) continue
 				orbitRules += model.getValue(EndOfLinePreference.LF) + '\n\n';
@@ -972,10 +972,10 @@ class ConvertToLLMMessageService extends Disposable implements IConvertToLLMMess
 		}
 	}
 
-	// Get combined AI instructions from settings and .orbitrules files
+	// Get combined AI instructions from settings and .asterrules files
 	private _getCombinedAIInstructions(workspaceFolderPaths?: string[]): string {
 		const globalAIInstructions = this.voidSettingsService.state.globalSettings.aiInstructions;
-		const orbitRulesFileContent = this._getOrbitRulesFileContents(workspaceFolderPaths);
+		const orbitRulesFileContent = this._getAsterRulesFileContents(workspaceFolderPaths);
 
 		const ans: string[] = []
 		if (globalAIInstructions) ans.push(globalAIInstructions)

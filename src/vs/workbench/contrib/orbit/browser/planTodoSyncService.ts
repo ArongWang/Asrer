@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -135,7 +135,7 @@ export class PlanTodoSyncService extends Disposable implements IPlanTodoSyncServ
 					this.lastSyncedTodos.set(threadId, currentTodosJson);
 					return; // nothing actually changed
 				}
-				await this.fileService.writeFile(planUri, VSBuffer.fromString(updatedContent), { atomic: { postfix: '.orbittmp' } });
+				await this.fileService.writeFile(planUri, VSBuffer.fromString(updatedContent), { atomic: { postfix: '.astertmp' } });
 				// Update last synced state only after a successful write
 				this.lastSyncedTodos.set(threadId, currentTodosJson);
 				// Notify subscribers (e.g. PlanEditorInput) that we just wrote the plan

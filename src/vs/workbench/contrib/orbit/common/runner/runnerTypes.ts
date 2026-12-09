@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -126,7 +126,7 @@ export type CreateRemoteTaskRequest = {
 	git: RunnerGitSpec;
 	model: RunnerModelSelection;
 	chatMode: RunnerChatMode;
-	/** Mirrors Orbit Editor Settings → Tools auto-approve (edits / terminal). */
+	/** Mirrors Aster Editor Settings → Tools auto-approve (edits / terminal). */
 	autoApprove?: { edits?: boolean; terminal?: boolean };
 	editorThreadId?: string;
 	editorMessageIndex?: number;

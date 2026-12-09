@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -17,7 +17,7 @@
  * Skill body (markdown) goes here...
  *
  * Registered as a WorkbenchContribution so user/project skills load at startup. The
- * exported `reloadOrbitSkills` lets the import service re-scan after import/delete.
+ * exported `reloadAsterSkills` lets the import service re-scan after import/delete.
  */
 
 import { Disposable } from '../../../../base/common/lifecycle.js';
@@ -110,13 +110,13 @@ export async function loadSkillsFromDir(
 
 /** Returns the user-level skills root: ~/.orbit/skills */
 export function userSkillsDir(environmentService: INativeEnvironmentService): URI {
-	return URI.joinPath(environmentService.userHome, '.orbit', 'skills');
+	return URI.joinPath(environmentService.userHome, '.aster', 'skills');
 }
 
 /**
  * Returns the global cross-tool Agent Skills registry root: ~/.agents/skills.
- * Skills here are shared with other agent tools (Cursor, Claude Code, …); Orbit reads them
- * in place and treats them as external (not deletable from Orbit).
+ * Skills here are shared with other agent tools (Cursor, Claude Code, …); Aster reads them
+ * in place and treats them as external (not deletable from Aster).
  */
 export function agentsSkillsDir(environmentService: INativeEnvironmentService): URI {
 	return URI.joinPath(environmentService.userHome, '.agents', 'skills');
@@ -134,7 +134,7 @@ export function agentsSkillsDir(environmentService: INativeEnvironmentService): 
 let _reloadInFlight: Promise<void> | null = null;
 let _reloadQueued = false;
 
-export function reloadOrbitSkills(
+export function reloadAsterSkills(
 	fileService: IFileService,
 	environmentService: INativeEnvironmentService,
 	workspaceContextService: IWorkspaceContextService,
@@ -149,7 +149,7 @@ export function reloadOrbitSkills(
 		try {
 			do {
 				_reloadQueued = false;
-				await _doReloadOrbitSkills(fileService, environmentService, workspaceContextService, settingsService, isWorkspaceTrusted);
+				await _doReloadAsterSkills(fileService, environmentService, workspaceContextService, settingsService, isWorkspaceTrusted);
 			} while (_reloadQueued);
 		} finally {
 			_reloadInFlight = null;
@@ -159,15 +159,15 @@ export function reloadOrbitSkills(
 	return run;
 }
 
-async function _doReloadOrbitSkills(
+async function _doReloadAsterSkills(
 	fileService: IFileService,
 	environmentService: INativeEnvironmentService,
 	workspaceContextService: IWorkspaceContextService,
 	settingsService?: IVoidSettingsService,
 	isWorkspaceTrusted: boolean = true,
 ): Promise<void> {
-	// User-level: the global ~/.agents registry first (external), then Orbit's own
-	// ~/.orbit/skills, so an Orbit-owned skill can intentionally shadow a global one.
+	// User-level: the global ~/.agents registry first (external), then Aster's own
+	// ~/.orbit/skills, so an Aster-owned skill can intentionally shadow a global one.
 	const userSkills = [
 		...await loadSkillsFromDir(agentsSkillsDir(environmentService), 'user', fileService, { external: true }),
 		...await loadSkillsFromDir(userSkillsDir(environmentService), 'user', fileService, { external: false }),
@@ -181,7 +181,7 @@ async function _doReloadOrbitSkills(
 	if (isWorkspaceTrusted) {
 		for (const folder of workspaceContextService.getWorkspace().folders) {
 			projectSkills.push(...await loadSkillsFromDir(URI.joinPath(folder.uri, '.agents', 'skills'), 'project', fileService, { external: true }));
-			projectSkills.push(...await loadSkillsFromDir(URI.joinPath(folder.uri, '.orbit', 'skills'), 'project', fileService, { external: false }));
+			projectSkills.push(...await loadSkillsFromDir(URI.joinPath(folder.uri, '.aster', 'skills'), 'project', fileService, { external: false }));
 		}
 	}
 	setProjectSkills(projectSkills);
@@ -212,14 +212,14 @@ class SkillLoader extends Disposable {
 	private _watchedDirs(): URI[] {
 		const dirs = [userSkillsDir(this._environmentService), agentsSkillsDir(this._environmentService)];
 		for (const folder of this._workspaceContextService.getWorkspace().folders) {
-			dirs.push(URI.joinPath(folder.uri, '.orbit', 'skills'));
+			dirs.push(URI.joinPath(folder.uri, '.aster', 'skills'));
 			dirs.push(URI.joinPath(folder.uri, '.agents', 'skills'));
 		}
 		return dirs;
 	}
 
 	private async _reload(): Promise<void> {
-		await reloadOrbitSkills(this._fileService, this._environmentService, this._workspaceContextService, this._settingsService, this._workspaceTrust.isWorkspaceTrusted());
+		await reloadAsterSkills(this._fileService, this._environmentService, this._workspaceContextService, this._settingsService, this._workspaceTrust.isWorkspaceTrusted());
 	}
 
 	private async _init(): Promise<void> {

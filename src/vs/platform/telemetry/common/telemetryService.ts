@@ -191,7 +191,7 @@ ${telemetryText}
 
 ${restartString}
 
-Orbit separately records basic usage like the number of messages people are sending. If you'd like to disable Orbit metrics, you may do so in Orbit's Settings.
+Aster separately records basic usage like the number of messages people are sending. If you'd like to disable Aster metrics, you may do so in Aster's Settings.
 `;
 
 	return telemetryDescription;

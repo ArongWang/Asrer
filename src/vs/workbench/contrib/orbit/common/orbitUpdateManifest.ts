@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -10,26 +10,26 @@ export const ORBIT_UPDATE_REPO = 'ashish200729/orbiteditor';
 export const ORBIT_UPDATE_MANIFEST_URL = `https://raw.githubusercontent.com/${ORBIT_UPDATE_REPO}/main/update/latest.json`;
 
 /** Manifest URL with a cache-busting query param so clients see fresh releases quickly. */
-export function getOrbitUpdateManifestUrl(): string {
+export function getAsterUpdateManifestUrl(): string {
 	return `${ORBIT_UPDATE_MANIFEST_URL}?t=${Date.now()}`;
 }
 
 export const ORBIT_RELEASES_URL = `https://github.com/${ORBIT_UPDATE_REPO}/releases/latest`;
 
-export interface IOrbitUpdateAsset {
+export interface IAsterUpdateAsset {
 	readonly url: string;
 	readonly sha256?: string;
 }
 
-export interface IOrbitUpdateManifest {
+export interface IAsterUpdateManifest {
 	readonly version: string;
 	readonly commit?: string;
 	readonly releasedAt?: string;
-	readonly assets: Record<string, IOrbitUpdateAsset>;
+	readonly assets: Record<string, IAsterUpdateAsset>;
 	/** Base64 Ed25519 signature over {@link orbitManifestSigningPayload}. */
 	readonly signature?: string;
 }
-export type OrbitLinuxPackageType = 'deb' | 'rpm' | 'appimage';
+export type AsterLinuxPackageType = 'deb' | 'rpm' | 'appimage';
 
 /**
  * Deterministic JSON serialization (recursively sorted object keys) so the
@@ -39,40 +39,40 @@ export type OrbitLinuxPackageType = 'deb' | 'rpm' | 'appimage';
  * scripts/update-latest-json.js — the release script signs with that copy,
  * the app verifies with this one; they must agree byte-for-byte.
  */
-export function canonicalOrbitJsonStringify(value: unknown): string {
+export function canonicalAsterJsonStringify(value: unknown): string {
 	if (Array.isArray(value)) {
-		return `[${value.map(v => canonicalOrbitJsonStringify(v === undefined ? null : v)).join(',')}]`;
+		return `[${value.map(v => canonicalAsterJsonStringify(v === undefined ? null : v)).join(',')}]`;
 	}
 	if (value !== null && typeof value === 'object') {
 		const record = value as Record<string, unknown>;
 		const keys = Object.keys(record).filter(k => record[k] !== undefined).sort();
-		const entries = keys.map(k => `${JSON.stringify(k)}:${canonicalOrbitJsonStringify(record[k])}`);
+		const entries = keys.map(k => `${JSON.stringify(k)}:${canonicalAsterJsonStringify(record[k])}`);
 		return `{${entries.join(',')}}`;
 	}
 	return JSON.stringify(value);
 }
 
 /** The exact bytes that are Ed25519-signed/verified — everything in the manifest except the signature itself. */
-export function orbitManifestSigningPayload(manifest: Pick<IOrbitUpdateManifest, 'version' | 'commit' | 'releasedAt' | 'assets'>): string {
+export function orbitManifestSigningPayload(manifest: Pick<IAsterUpdateManifest, 'version' | 'commit' | 'releasedAt' | 'assets'>): string {
 	const { version, commit, releasedAt, assets } = manifest;
-	return canonicalOrbitJsonStringify({ version, commit, releasedAt, assets });
+	return canonicalAsterJsonStringify({ version, commit, releasedAt, assets });
 }
 
-export function normalizeOrbitVersion(version: string): string {
+export function normalizeAsterVersion(version: string): string {
 	return version.replace(/^v/i, '').trim();
 }
 
-export function isValidOrbitVersion(version: string): boolean {
-	return /^\d+\.\d+\.\d+$/.test(normalizeOrbitVersion(version));
+export function isValidAsterVersion(version: string): boolean {
+	return /^\d+\.\d+\.\d+$/.test(normalizeAsterVersion(version));
 }
 
-export function isTrustedOrbitUpdateAssetUrl(url: string, version: string): boolean {
-	if (!isValidOrbitVersion(version)) {
+export function isTrustedAsterUpdateAssetUrl(url: string, version: string): boolean {
+	if (!isValidAsterVersion(version)) {
 		return false;
 	}
 	try {
 		const parsed = new URL(url);
-		const expectedPrefix = `/${ORBIT_UPDATE_REPO}/releases/download/v${normalizeOrbitVersion(version)}/`;
+		const expectedPrefix = `/${ORBIT_UPDATE_REPO}/releases/download/v${normalizeAsterVersion(version)}/`;
 		return parsed.protocol === 'https:'
 			&& parsed.hostname === 'github.com'
 			&& !parsed.username
@@ -86,7 +86,7 @@ export function isTrustedOrbitUpdateAssetUrl(url: string, version: string): bool
 	}
 }
 
-export function getOrbitPlatformAssetKey(linuxPackageType: OrbitLinuxPackageType = 'appimage', architecture: string = process.arch): string {
+export function getAsterPlatformAssetKey(linuxPackageType: AsterLinuxPackageType = 'appimage', architecture: string = process.arch): string {
 	const arch = architecture === 'arm64' ? 'arm64' : 'x64';
 	if (isWindows) {
 		return `win32-${arch}`;
@@ -100,8 +100,8 @@ export function getOrbitPlatformAssetKey(linuxPackageType: OrbitLinuxPackageType
 	return `linux-${arch}-${linuxPackageType}`;
 }
 
-export function compareOrbitVersions(current: string, latest: string): number {
-	const parse = (value: string) => normalizeOrbitVersion(value).split('.').map(part => parseInt(part, 10) || 0);
+export function compareAsterVersions(current: string, latest: string): number {
+	const parse = (value: string) => normalizeAsterVersion(value).split('.').map(part => parseInt(part, 10) || 0);
 	const a = parse(current);
 	const b = parse(latest);
 	const length = Math.max(a.length, b.length);
@@ -116,6 +116,6 @@ export function compareOrbitVersions(current: string, latest: string): number {
 	return 0;
 }
 
-export function getCurrentOrbitVersion(version: string | undefined, orbitVersion: string | undefined): string {
-	return normalizeOrbitVersion(orbitVersion ?? version ?? '0.0.0');
+export function getCurrentAsterVersion(version: string | undefined, orbitVersion: string | undefined): string {
+	return normalizeAsterVersion(orbitVersion ?? version ?? '0.0.0');
 }

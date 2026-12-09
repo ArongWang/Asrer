@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Verify a downloaded Orbit update manifest before shell installers trust it. */
+/* Verify a downloaded Aster update manifest before shell installers trust it. */
 'use strict';
 
 const crypto = require('crypto');
@@ -52,7 +52,7 @@ try {
 }
 const expectedPrefix = `/${REPO}/releases/download/v${manifest.version}/`;
 if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.username || url.password || url.search || url.hash || !url.pathname.startsWith(expectedPrefix) || url.pathname.length <= expectedPrefix.length) {
-	fail('asset URL is not an expected Orbit GitHub release URL');
+	fail('asset URL is not an expected Aster GitHub release URL');
 }
 
 const { version, commit, releasedAt, assets } = manifest;
@@ -67,4 +67,4 @@ try {
 	fail(`manifest signature could not be verified: ${error.message}`);
 }
 
-console.log(`Verified signed Orbit ${manifest.version} manifest for ${platformKey}`);
+console.log(`Verified signed Aster ${manifest.version} manifest for ${platformKey}`);

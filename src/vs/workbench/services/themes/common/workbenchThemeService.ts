@@ -39,8 +39,8 @@ export enum ThemeSettings {
 }
 
 export enum ThemeSettingDefaults {
-	COLOR_THEME_DARK = 'Orbit Dark',
-	COLOR_THEME_LIGHT = 'Orbit Light',
+	COLOR_THEME_DARK = 'Aster Dark',
+	COLOR_THEME_LIGHT = 'Aster Light',
 	COLOR_THEME_HC_DARK = 'Default High Contrast',
 	COLOR_THEME_HC_LIGHT = 'Default High Contrast Light',
 

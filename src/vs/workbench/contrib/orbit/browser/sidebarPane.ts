@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -154,7 +154,7 @@ registerAction2(class extends Action2 {
 	constructor() {
 		super({
 			id: VOID_OPEN_SIDEBAR_ACTION_ID,
-			title: 'Open Orbit Sidebar',
+			title: 'Open Aster Sidebar',
 		})
 	}
 	run(accessor: ServicesAccessor): void {
@@ -171,7 +171,7 @@ export class SidebarStartContribution implements IWorkbenchContribution {
 		// Execute command to open sidebar, with error handling
 		this.commandService.executeCommand(VOID_OPEN_SIDEBAR_ACTION_ID).catch(error => {
 			// Log error but don't crash the app if sidebar fails to open
-			console.error('Failed to open Orbit sidebar on startup:', error);
+			console.error('Failed to open Aster sidebar on startup:', error);
 		});
 	}
 }

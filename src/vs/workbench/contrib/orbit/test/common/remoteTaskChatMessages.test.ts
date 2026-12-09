@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -418,7 +418,7 @@ suite('remoteTaskChatMessages', () => {
 		const cancelled: RemoteTaskSummary = {
 			...summary,
 			state: 'CANCELLED',
-			lastError: 'Cancelled from Orbit Editor',
+			lastError: 'Cancelled from Aster Editor',
 		};
 		const messages = remoteTaskChatMessages(cancelled, [], { skipUserMessage: true });
 		assert.strictEqual(messages.length, 1);

@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License 2.0. See LICENSE.txt in the project root for license information.
  *--------------------------------------------------------------------------------------*/
 
@@ -7,7 +7,7 @@ import * as assert from 'assert';
 import { fetchWithEndpointPolicy, isLoopbackHostname, remoteHttpEndpointPolicyError } from '../../common/networkSecurity.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 
-suite('Orbit network security policy', () => {
+suite('Aster network security policy', () => {
 	ensureNoDisposablesAreLeakedInTestSuite();
 	test('allows HTTPS and unambiguous loopback HTTP only', () => {
 		assert.strictEqual(remoteHttpEndpointPolicyError('https://example.com/mcp', 'endpoint'), undefined);

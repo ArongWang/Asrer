@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -32,10 +32,10 @@ export const Sidebar = ({ className, isAgentWindow = false, explicitThreadId, ch
 
 	const isDark = useIsDark()
 	const themeSettingsId = useThemeSettingsId()
-	const isOrbitDarkTheme = /orbit dark/i.test(themeSettingsId)
+	const isAsterDarkTheme = /orbit dark/i.test(themeSettingsId)
 
 	return <div
-		className={`@@void-scope ${isDark ? 'dark' : ''} ${isOrbitDarkTheme ? 'void-theme-orbit-dark' : ''}`}
+		className={`@@void-scope ${isDark ? 'dark' : ''} ${isAsterDarkTheme ? 'void-theme-orbit-dark' : ''}`}
 		style={{ width: '100%', height: '100%' }}
 	>
 		<div

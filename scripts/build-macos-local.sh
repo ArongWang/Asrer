@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Orbit for macOS locally (no manifest update, no GitHub release).
+# Build Aster for macOS locally (no manifest update, no GitHub release).
 # Usage: ./scripts/build-macos-local.sh [arm64|x64] [--dmg] [--low-mem]
 set -euo pipefail
 
@@ -18,7 +18,7 @@ for arg in "${@:2}"; do
 done
 
 VERSION="$(node -p "require('./product.json').orbitVersion")"
-echo "Orbit macOS local build: darwin-${ARCH}"
+echo "Aster macOS local build: darwin-${ARCH}"
 
 if [[ "$LOW_MEM" == true ]]; then
 	./scripts/build-macos-lowmem.sh "$ARCH"
@@ -27,22 +27,22 @@ else
 	NODE_OPTIONS="--max-old-space-size=8192" npm run gulp -- "vscode-darwin-${ARCH}-min"
 fi
 
-APP_DIR="../Orbit-darwin-${ARCH}"
+APP_DIR="../Aster-darwin-${ARCH}"
 if [[ ! -d "$APP_DIR" ]]; then
 	echo "Expected app bundle at $APP_DIR"
 	exit 1
 fi
 
-echo "Built: ${APP_DIR}/Orbit.app"
+echo "Built: ${APP_DIR}/Aster.app"
 
 if [[ "$LOW_MEM" != true ]]; then
 	# build-macos-lowmem.sh already codesigns itself; only sign here when it
 	# wasn't the build path taken above.
-	"$ROOT/scripts/codesign-macos.sh" "${APP_DIR}/Orbit.app"
+	"$ROOT/scripts/codesign-macos.sh" "${APP_DIR}/Aster.app"
 fi
 
 if [[ "$MAKE_DMG" == true ]]; then
-	./scripts/make-dmg.sh "$APP_DIR" "Orbit-${VERSION}-darwin-${ARCH}.dmg"
+	./scripts/make-dmg.sh "$APP_DIR" "Aster-${VERSION}-darwin-${ARCH}.dmg"
 fi
 
 echo "Done. To build and verify both release architectures: ./scripts/release-macos.sh ${VERSION}"

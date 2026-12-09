@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -343,7 +343,7 @@ class VoidSettingsService extends Disposable implements IVoidSettingsService {
 			readS = mergeWithDefaultState(readS)
 		}
 		catch (e) {
-			console.error('[OrbitSettings] Failed to read settings; resetting to defaults.', e)
+			console.error('[AsterSettings] Failed to read settings; resetting to defaults.', e)
 			readS = defaultState()
 		}
 
@@ -368,7 +368,7 @@ class VoidSettingsService extends Disposable implements IVoidSettingsService {
 			// E26: coerce executionTarget to a valid ExecutionTargetId
 			readS.globalSettings.executionTarget = normalizeExecutionTargetSetting(readS.globalSettings.executionTarget);
 
-			// The hosted "Orbit Provider" (GitHub sign-in) no longer exists. Drop whatever was persisted for it;
+			// The hosted "Aster Provider" (GitHub sign-in) no longer exists. Drop whatever was persisted for it;
 			// a model selection that pointed at it is repaired by _validatedModelState below.
 			const removedProvider = 'orbit'
 			delete (readS.settingsOfProvider as Record<string, unknown>)[removedProvider]
@@ -379,7 +379,7 @@ class VoidSettingsService extends Disposable implements IVoidSettingsService {
 		}
 		catch (e) {
 			// Preserve the already-read settings (including API keys) rather than wiping them.
-			console.error('[OrbitSettings] Settings migration failed; preserving existing settings.', e)
+			console.error('[AsterSettings] Settings migration failed; preserving existing settings.', e)
 		}
 
 		// the stored data structure might be outdated, so we need to update it here
@@ -411,7 +411,7 @@ class VoidSettingsService extends Disposable implements IVoidSettingsService {
 
 		catch (e) {
 			// Preserve the already-read settings (including API keys) rather than wiping them.
-			console.error('[OrbitSettings] Provider settings normalization failed; preserving existing settings.', e)
+			console.error('[AsterSettings] Provider settings normalization failed; preserving existing settings.', e)
 		}
 
 		this.state = readS
@@ -438,7 +438,7 @@ class VoidSettingsService extends Disposable implements IVoidSettingsService {
 			// Phase 1.7 (C7) fix: the encrypted blob cannot be decrypted (e.g. user
 			// profile moved between machines, OS keychain reset). Wipe the blob so we
 			// don't loop on a corrupt state, log to the user, and return defaults.
-			console.error('[OrbitSettings] Failed to decrypt settings; resetting to defaults.', decryptError)
+			console.error('[AsterSettings] Failed to decrypt settings; resetting to defaults.', decryptError)
 			try {
 				this._storageService.remove(VOID_SETTINGS_STORAGE_KEY, StorageScope.APPLICATION)
 			} catch {
@@ -454,7 +454,7 @@ class VoidSettingsService extends Disposable implements IVoidSettingsService {
 			// Phase 1.7 (C7) fix: decrypt succeeded but the content is not valid JSON.
 			// Log the failure, write a backup of the encrypted blob (best-effort) and
 			// return defaults rather than silently wiping the user's settings.
-			console.error('[OrbitSettings] Failed to parse decrypted settings; resetting to defaults.', parseError)
+			console.error('[AsterSettings] Failed to parse decrypted settings; resetting to defaults.', parseError)
 			try {
 				this._storageService.store(
 					`${VOID_SETTINGS_STORAGE_KEY}.bak`,
@@ -477,7 +477,7 @@ class VoidSettingsService extends Disposable implements IVoidSettingsService {
 		// `version` field; treat anything missing or != 1 as a known shape and pass
 		// through (we do not have migrations yet, but logging helps when this fires).
 		if (state !== null && typeof state === 'object' && !('version' in (state as Record<string, unknown>))) {
-			console.warn('[OrbitSettings] Settings blob has no version field; treating as v1.')
+			console.warn('[AsterSettings] Settings blob has no version field; treating as v1.')
 		}
 
 		return state as VoidSettingsState

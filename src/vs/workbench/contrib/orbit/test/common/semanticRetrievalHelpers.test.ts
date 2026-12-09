@@ -112,7 +112,7 @@ suite('Semantic retrieval helpers', () => {
 		assert.strictEqual(embeddingRetryAfterMs(new Error('retry-after: 0.5')), 500);
 	});
 
-	test('honors .orbitignore comments, files, directories, and globs', () => {
+	test('honors .asterignore comments, files, directories, and globs', () => {
 		const patterns = parseSemanticIgnore('# private\nsecrets/\n*.generated.ts');
 		assert.strictEqual(matchesSemanticIgnore('secrets/token.ts', patterns), true);
 		assert.strictEqual(matchesSemanticIgnore('src/api.generated.ts', patterns), true);
