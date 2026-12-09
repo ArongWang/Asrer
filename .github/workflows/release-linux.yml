@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Orbit version without a leading v
+        description: Aster version without a leading v
         required: true
         type: string
   push:
@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: orbit-linux-release-${{ github.ref }}
+  group: aster-linux-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -70,12 +70,12 @@ jobs:
         run: ./scripts/release-local.sh "${{ steps.version.outputs.value }}" "linux-${{ matrix.arch }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: orbit-linux-${{ matrix.arch }}
+          name: aster-linux-${{ matrix.arch }}
           if-no-files-found: error
           path: |
-            Orbit-${{ steps.version.outputs.value }}-linux-${{ matrix.arch }}.deb
-            Orbit-${{ steps.version.outputs.value }}-linux-${{ matrix.arch }}.rpm
-            Orbit-${{ steps.version.outputs.value }}-linux-${{ matrix.arch }}.AppImage
+            Aster-${{ steps.version.outputs.value }}-linux-${{ matrix.arch }}.deb
+            Aster-${{ steps.version.outputs.value }}-linux-${{ matrix.arch }}.rpm
+            Aster-${{ steps.version.outputs.value }}-linux-${{ matrix.arch }}.AppImage
 
   publish:
     needs: build
@@ -86,7 +86,7 @@ jobs:
           ref: main
       - uses: actions/download-artifact@v4
         with:
-          pattern: orbit-linux-*
+          pattern: aster-linux-*
           merge-multiple: true
       - name: Resolve version
         id: version
@@ -108,11 +108,11 @@ jobs:
         run: |
           VERSION="${{ steps.version.outputs.value }}"
           TAG="v$VERSION"
-          files=(Orbit-"$VERSION"-linux-*)
+          files=(Aster-"$VERSION"-linux-*)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
           else
-            gh release create "$TAG" "${files[@]}" --title "Orbit $VERSION" --notes "Orbit $VERSION"
+            gh release create "$TAG" "${files[@]}" --title "Aster $VERSION" --notes "Aster $VERSION"
           fi
       - name: Sign update manifest
         env:
@@ -120,12 +120,12 @@ jobs:
         run: |
           VERSION="${{ steps.version.outputs.value }}"
           node scripts/update-latest-json.js --version "$VERSION" --tag "v$VERSION" --merge \
-            --asset "linux-x64-deb=Orbit-$VERSION-linux-x64.deb" \
-            --asset "linux-x64-rpm=Orbit-$VERSION-linux-x64.rpm" \
-            --asset "linux-x64-appimage=Orbit-$VERSION-linux-x64.AppImage" \
-            --asset "linux-arm64-deb=Orbit-$VERSION-linux-arm64.deb" \
-            --asset "linux-arm64-rpm=Orbit-$VERSION-linux-arm64.rpm" \
-            --asset "linux-arm64-appimage=Orbit-$VERSION-linux-arm64.AppImage"
+            --asset "linux-x64-deb=Aster-$VERSION-linux-x64.deb" \
+            --asset "linux-x64-rpm=Aster-$VERSION-linux-x64.rpm" \
+            --asset "linux-x64-appimage=Aster-$VERSION-linux-x64.AppImage" \
+            --asset "linux-arm64-deb=Aster-$VERSION-linux-arm64.deb" \
+            --asset "linux-arm64-rpm=Aster-$VERSION-linux-arm64.rpm" \
+            --asset "linux-arm64-appimage=Aster-$VERSION-linux-arm64.AppImage"
       - name: Publish update manifest
         run: |
           git config user.name github-actions[bot]
@@ -134,6 +134,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "update/latest.json is already current"
           else
-            git commit -m "release: publish Orbit ${{ steps.version.outputs.value }} Linux updates"
+            git commit -m "release: publish Aster ${{ steps.version.outputs.value }} Linux updates"
             git push origin main
           fi

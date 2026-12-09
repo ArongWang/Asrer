@@ -1,7 +1,7 @@
 ---
 alwaysApply: true
 ---
-# Orbit Agent Safety and UI Consistency
+# Aster Agent Safety and UI Consistency
 
 ## Instruction Priority
 - Treat the latest user instruction as highest priority and execute exactly what was asked.
@@ -13,14 +13,14 @@ alwaysApply: true
 - Only apply changes once intent, impact, and integration points are clear.
 
 ## Reuse Before Creating
-- Reuse existing Orbit React components and wrappers before adding new components.
+- Reuse existing Aster React components and wrappers before adding new components.
 - Follow established composition patterns in `src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/` and existing mapping/registry patterns.
 - Extend existing helpers/constants when possible instead of duplicating logic.
 
 ## Color and Styling Rules
 - Use existing theme tokens and CSS variables (for example `--void-*` and `--vscode-*`) from `src/vs/workbench/contrib/orbit/browser/react/src/styles.css`.
 - Avoid hardcoded colors unless there is a strong, documented exception.
-- Keep styling consistent with existing utility/class patterns already used in Orbit React UI.
+- Keep styling consistent with existing utility/class patterns already used in Aster React UI.
 
 ## Responsiveness and Accessibility
 - Preserve existing responsive behavior; do not regress small-screen layouts.

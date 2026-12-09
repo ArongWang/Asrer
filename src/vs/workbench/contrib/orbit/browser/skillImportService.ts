@@ -4,10 +4,10 @@
  *--------------------------------------------------------------------------------------*/
 
 /**
- * Service for managing user-level skills stored under ~/.orbit/skills.
+ * Service for managing user-level skills stored under ~/.aster/skills.
  *
  * Scope: importing skills from Cursor, deleting installed skills, and scaffolding a new
- * skill. Imported skills are copied (whole folder) into ~/.orbit/skills/<name>/ so they
+ * skill. Imported skills are copied (whole folder) into ~/.aster/skills/<name>/ so they
  * are picked up by the standard skill loader — there is no separate "imported" source.
  */
 
@@ -33,12 +33,12 @@ export type SkillImportResult = {
 	errors: string[];
 };
 
-/** Where a skill lives: user (~/.orbit/skills) or project (<workspace>/.orbit/skills). */
+/** Where a skill lives: user (~/.aster/skills) or project (<workspace>/.aster/skills). */
 export type SkillScope = 'user' | 'project';
 
 export interface ISkillImportService {
 	readonly _serviceBrand: undefined;
-	/** Import the user's own Cursor skills (personal + project) into ~/.orbit/skills. */
+	/** Import the user's own Cursor skills (personal + project) into ~/.aster/skills. */
 	importFromCursor(): Promise<SkillImportResult>;
 	/**
 	 * Delete a skill, identified by the absolute path to its SKILL.md. Operating on the
@@ -221,11 +221,11 @@ class SkillImportService implements ISkillImportService {
 	async deleteSkill(skillFilePath: string): Promise<boolean> {
 		if (!skillFilePath) return false;
 		const skillFile = URI.file(skillFilePath);
-		const folder = dirname(skillFile);            // <root>/.orbit/skills/<name>
-		const skillsDir = dirname(folder);            // <root>/.orbit/skills
-		const orbitDir = dirname(skillsDir);          // <root>/.orbit
+		const folder = dirname(skillFile);            // <root>/.aster/skills/<name>
+		const skillsDir = dirname(folder);            // <root>/.aster/skills
+		const orbitDir = dirname(skillsDir);          // <root>/.aster
 
-		// Safety guard: only ever delete a direct child folder of a `.orbit/skills` directory.
+		// Safety guard: only ever delete a direct child folder of a `.aster/skills` directory.
 		// Prevents path-traversal / accidental deletion of arbitrary folders.
 		if (basename(skillsDir) !== 'skills' || basename(orbitDir) !== '.aster' || basename(folder) === 'skills') {
 			this._logService.error(`[SkillImportService] Refusing to delete unexpected path: ${folder.fsPath}`);

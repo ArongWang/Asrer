@@ -8,7 +8,7 @@
  *
  * Skills come from three sources, merged by priority (later overrides earlier on name
  * collision):
- *   built-in  <  user (~/.orbit/skills)  <  project (.orbit/skills)
+ *   built-in  <  user (~/.aster/skills)  <  project (.aster/skills)
  *
  * The browser-side `skillLoader` discovers user/project skills from disk and calls
  * `setUserSkills` / `setProjectSkills`. The `enabled` flag of each skill is derived from
@@ -35,8 +35,8 @@ skill's body on demand (via the \`skill\` tool) when a task matches the skill's 
 
 Each skill lives in its own folder containing a \`SKILL.md\` file:
 
-- User-level (available everywhere): \`~/.orbit/skills/<name>/SKILL.md\`
-- Project-level (this workspace only, overrides user): \`.orbit/skills/<name>/SKILL.md\`
+- User-level (available everywhere): \`~/.aster/skills/<name>/SKILL.md\`
+- Project-level (this workspace only, overrides user): \`.aster/skills/<name>/SKILL.md\`
 
 ## Frontmatter
 
@@ -455,13 +455,13 @@ export function onSkillsChanged(listener: () => void): () => void {
 	return () => { _onChangeListeners.delete(listener) }
 }
 
-/** Replace the set of user-level (~/.orbit/skills) skills. */
+/** Replace the set of user-level (~/.aster/skills) skills. */
 export function setUserSkills(skills: SkillDefinition[]): void {
 	_userSkills = skills
 	_fireChange()
 }
 
-/** Replace the set of project-level (.orbit/skills) skills. */
+/** Replace the set of project-level (.aster/skills) skills. */
 export function setProjectSkills(skills: SkillDefinition[]): void {
 	_projectSkills = skills
 	_fireChange()

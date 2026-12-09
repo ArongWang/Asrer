@@ -7,7 +7,7 @@ MCP servers, Skills, Subagents, and Rules — at either **User** (global) or **W
 ## Opening
 
 - Chat-history sidebar → **Customize** button (main window only; hidden in the pop-out Agent window).
-- Command Palette → **Orbit: Open Customize** / **Orbit: Open Marketplace**.
+- Command Palette → **Aster: Open Customize** / **Aster: Open Marketplace**.
 - Settings gear (bottom-left) → **Customize**.
 
 Command IDs: `workbench.action.openVoidCustomize`, `workbench.action.openVoidMarketplace`.
@@ -16,9 +16,9 @@ Command IDs: `workbench.action.openVoidCustomize`, `workbench.action.openVoidMar
 
 | Concern | User scope | Workspace scope |
 |---------|-----------|-----------------|
-| MCP | `~/.orbit-editor/mcp.json` | `<folder>/.orbit/mcp.json` |
-| Skills | `~/.orbit/skills/<name>/SKILL.md` | `<folder>/.orbit/skills/<name>/SKILL.md` |
-| Subagents | `~/.orbit/agents/<type>.md` | `<folder>/.orbit/agents/<type>.md` |
+| MCP | `~/.aster-editor/mcp.json` | `<folder>/.aster/mcp.json` |
+| Skills | `~/.aster/skills/<name>/SKILL.md` | `<folder>/.aster/skills/<name>/SKILL.md` |
+| Subagents | `~/.aster/agents/<type>.md` | `<folder>/.aster/agents/<type>.md` |
 | Rules | AI Instructions (global setting) | `<folder>/.orbitrules` |
 
 **MCP merge:** user + project configs are merged by server name; a project server
@@ -40,5 +40,5 @@ The catalog is bundled (`common/marketplace/catalog.ts`) behind
 ## Safety
 
 - Project-scoped skill/agent installs require workspace trust.
-- Skill/agent deletes are guarded to only touch `.orbit/skills` and `.orbit/agents` paths.
+- Skill/agent deletes are guarded to only touch `.aster/skills` and `.aster/agents` paths.
 - stdio MCP servers run with a minimal, allowlisted environment plus their declared `env`.

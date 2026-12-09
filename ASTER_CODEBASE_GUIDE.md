@@ -1,16 +1,16 @@
-# Orbit Codebase Guide
+# Aster Codebase Guide
 
-The Orbit codebase is not as intimidating as it seems!
+The Aster codebase is not as intimidating as it seems!
 
-Most of Orbit's code lives in the folder `src/vs/workbench/contrib/orbit/`.
+Most of Aster's code lives in the folder `src/vs/workbench/contrib/orbit/`.
 
-The purpose of this document is to explain how Orbit's codebase works. If you want build instructions instead, see [Contributing](./HOW_TO_CONTRIBUTE.md).
+The purpose of this document is to explain how Aster's codebase works. If you want build instructions instead, see [Contributing](./HOW_TO_CONTRIBUTE.md).
 
-## Orbit Codebase Guide
+## Aster Codebase Guide
 
 ### VSCode Rundown
 
-Here's a VSCode rundown if you're just getting started with Orbit. You can also see Microsoft's [wiki](https://github.com/microsoft/vscode/wiki/Source-Code-Organization) for some pictures. VSCode is an Electron app. Electron runs two processes: a **main** process (for internals) and a **browser** process (browser means HTML in general, not just "web browser").
+Here's a VSCode rundown if you're just getting started with Aster. You can also see Microsoft's [wiki](https://github.com/microsoft/vscode/wiki/Source-Code-Organization) for some pictures. VSCode is an Electron app. Electron runs two processes: a **main** process (for internals) and a **browser** process (browser means HTML in general, not just "web browser").
 
 - Code in a `browser/` folder always lives on the browser process, and it can use `window` and other browser items.
 - Code in an `electron-main/` folder always lives on the main process, and it can import `node_modules`.
@@ -34,9 +34,9 @@ Here's some terminology you might want to know about when working inside VSCode:
 - "**Actions**" are functions you register on VSCode so that either you or the user can call them later. They're also called "**Commands**".
   - You can run actions as a user by pressing `Cmd+Shift+P` (opens the command palette), or you can run them internally by using the commandService to call them by ID. We use actions to register keybinding listeners like `Cmd+L`, `Cmd+K`, etc. The nice thing about actions is the user can change the keybindings.
 
-### Orbit's LLM Message Pipeline
+### Aster's LLM Message Pipeline
 
-Here's a picture of the dependencies that are relevant between the time you first send a message through Orbit's sidebar, and the time a request is sent to your provider. Sending LLM messages from the main process avoids CSP issues with local providers and lets us use node_modules more easily.
+Here's a picture of the dependencies that are relevant between the time you first send a message through Aster's sidebar, and the time a request is sent to your provider. Sending LLM messages from the main process avoids CSP issues with local providers and lets us use node_modules more easily.
 
 **Key files:**
 
@@ -53,7 +53,7 @@ Here's a picture of the dependencies that are relevant between the time you firs
 
 ### Chat Modes
 
-Orbit has three chat modes defined in `orbitSettingsTypes.ts`:
+Aster has three chat modes defined in `orbitSettingsTypes.ts`:
 
 ```typescript
 export type ChatMode = 'agent' | 'plan' | 'normal'
@@ -69,7 +69,7 @@ Tool policies are defined in `common/prompt/prompts.ts`. See [docs/plan-mode.md]
 
 ### Apply
 
-Orbit has two types of Apply: **Fast Apply** (uses Search/Replace), and **Slow Apply** (rewrites whole file).
+Aster has two types of Apply: **Fast Apply** (uses Search/Replace), and **Slow Apply** (rewrites whole file).
 
 When you click Apply and Fast Apply is enabled, we prompt the LLM to output Search/Replace block(s) like this:
 
@@ -81,7 +81,7 @@ When you click Apply and Fast Apply is enabled, we prompt the LLM to output Sear
 >>>>>>> UPDATED
 ```
 
-This is what allows Orbit to quickly apply code even on 1000-line files. It's the same as asking the LLM to press Ctrl+F and enter in a search/replace query.
+This is what allows Aster to quickly apply code even on 1000-line files. It's the same as asking the LLM to press Ctrl+F and enter in a search/replace query.
 
 ### Apply Inner Workings
 
@@ -101,11 +101,11 @@ How Apply works:
 
 ### Writing Files Inner Workings
 
-When Orbit wants to change your code, it just writes to a text model. This means all you need to know to write to a file is its URI — you don't have to load it, save it, etc. There are some annoying background URI/model things to think about to get this to work, but we handled them all in `orbitModelService`.
+When Aster wants to change your code, it just writes to a text model. This means all you need to know to write to a file is its URI — you don't have to load it, save it, etc. There are some annoying background URI/model things to think about to get this to work, but we handled them all in `orbitModelService`.
 
-### Orbit Settings Inner Workings
+### Aster Settings Inner Workings
 
-We have a service `orbitSettingsService` that stores all your Orbit settings (providers, models, global Orbit settings, etc). Imagine this as an implicit dependency for any of the core Orbit services.
+We have a service `orbitSettingsService` that stores all your Aster settings (providers, models, global Aster settings, etc). Imagine this as an implicit dependency for any of the core Aster services.
 
 Here's a guide to some of the terminology we're using:
 
@@ -118,7 +118,7 @@ Here's a guide to some of the terminology we're using:
 
 ### Subagents
 
-Orbit's subagent system lets the main agent delegate bounded tasks to isolated child agents. Each sub-agent runs in its own conversation context, has a restricted tool policy, and returns a structured summary to the parent.
+Aster's subagent system lets the main agent delegate bounded tasks to isolated child agents. Each sub-agent runs in its own conversation context, has a restricted tool policy, and returns a structured summary to the parent.
 
 **Key files:**
 
@@ -126,11 +126,11 @@ Orbit's subagent system lets the main agent delegate bounded tasks to isolated c
 |------|------|
 | `common/subAgentRegistry.ts` | Built-in subagent definitions |
 | `browser/subAgentService.ts` | Session management, LLM loop, tool execution, and cancellation |
-| `browser/projectAgentLoader.ts` | Loads custom agents from `.orbit/agents/` |
+| `browser/projectAgentLoader.ts` | Loads custom agents from `.aster/agents/` |
 
-Built-in subagents: `explore` (read-only), `plan` (read-only), `general` (full access). Custom agents live in `~/.orbit/agents/*.md` and `.orbit/agents/*.md`.
+Built-in subagents: `explore` (read-only), `plan` (read-only), `general` (full access). Custom agents live in `~/.aster/agents/*.md` and `.aster/agents/*.md`.
 
-See [docs/orbit-subagents.md](./docs/orbit-subagents.md) for the full architecture.
+See [docs/aster-subagents.md](./docs/aster-subagents.md) for the full architecture.
 
 ### Skills
 
@@ -139,32 +139,32 @@ Skills are reusable instruction packs loaded on demand via the `skill` tool.
 | Source | Path |
 |--------|------|
 | Built-in | `common/skillRegistry.ts` |
-| User | `~/.orbit/skills/<name>/SKILL.md` |
-| Project | `.orbit/skills/<name>/SKILL.md` |
+| User | `~/.aster/skills/<name>/SKILL.md` |
+| Project | `.aster/skills/<name>/SKILL.md` |
 
 ### MCP (Model Context Protocol)
 
-MCP servers extend Agent mode with additional tools. Configuration lives at `~/.orbit-editor/mcp.json`. The service is split between `common/mcpService.ts` (browser) and `electron-main/mcpChannel.ts` (main process).
+MCP servers extend Agent mode with additional tools. Configuration lives at `~/.aster-editor/mcp.json`. The service is split between `common/mcpService.ts` (browser) and `electron-main/mcpChannel.ts` (main process).
 
 ### Built-in Browser MCP (`orbit-ide-browser`)
 
-Orbit ships a built-in MCP server, `orbit-ide-browser`, that gives agents Cursor-parity control over the integrated browser without needing an external stdio server. It is toggled by the `browserAutomationEnabled` setting (Settings → Browser Automation, default on).
+Aster ships a built-in MCP server, `orbit-ide-browser`, that gives agents Cursor-parity control over the integrated browser without needing an external stdio server. It is toggled by the `browserAutomationEnabled` setting (Settings → Browser Automation, default on).
 
 - **Tool schemas + instructions**: `common/builtinMcp/orbitIdeBrowserMcpTypes.ts` (17 tools, `readOnly` annotations).
 - **Built-in registry**: `electron-main/builtinMcp/orbitBuiltinMcpRegistry.ts` manages in-process MCP server lifecycle; `mcpChannel.ts` routes `callTool` to built-in servers before external SDK clients.
 - **Automation primitives**: `src/vs/platform/browserView/electron-main/browserAutomationMainService.ts` owns per-tab CDP sessions, the ref map, input dispatch, the automation lock, console/network buffers, health checks, and large-response spill files. Pure helpers (CDP denylist, snapshot YAML) live in `src/vs/platform/browserView/common/browserAutomationPure.ts`.
-- **Renderer tab registry**: `src/vs/workbench/contrib/browserView/electron-sandbox/browserTabRegistryService.ts` listens for `orbit:browserAutomation:*` IPC and opens/selects/closes `BrowserEditorInput` tabs.
+- **Renderer tab registry**: `src/vs/workbench/contrib/browserView/electron-sandbox/browserTabRegistryService.ts` listens for `aster:browserAutomation:*` IPC and opens/selects/closes `BrowserEditorInput` tabs.
 - **UI**: first-class tool renderer at `browser/react/src/sidebar-tsx/components/toolResults/BrowserMcpToolWrapper.tsx` (renders screenshots inline); status badge at `browser/react/src/sidebar-tsx/components/chat/BrowserAutomationStatusBadge.tsx`.
 
 See [docs/browser-automation.md](./docs/browser-automation.md) for the full tool list, the CDP denylist, the architecture diagram, and the manual test plan.
 
 ### Checkpoints
 
-Before each user message and LLM edit, Orbit snapshots file state. Users can restore any checkpoint to roll back changes. Logic lives in `browser/chatThreadService.ts`; UI in `browser/react/src/sidebar-tsx/components/chatComponents/Checkpoint.tsx`.
+Before each user message and LLM edit, Aster snapshots file state. Users can restore any checkpoint to roll back changes. Logic lives in `browser/chatThreadService.ts`; UI in `browser/react/src/sidebar-tsx/components/chatComponents/Checkpoint.tsx`.
 
 ### React UI
 
-Orbit mounts React + Tailwind inside VS Code's workbench. This is not possible in plain VS Code and required extending the build pipeline to compile React and [scope](https://github.com/andrewpareles/scope-tailwind) Tailwind ourselves.
+Aster mounts React + Tailwind inside VS Code's workbench. This is not possible in plain VS Code and required extending the build pipeline to compile React and [scope](https://github.com/andrewpareles/scope-tailwind) Tailwind ourselves.
 
 **Build pipeline** (`browser/react/`):
 
@@ -179,7 +179,7 @@ Key React directories:
 | Path | Contents |
 |------|----------|
 | `react/src/sidebar-tsx/` | Chat sidebar, tool cards, mode selector |
-| `react/src/orbit-settings-tsx/` | Settings UI |
+| `react/src/aster-settings-tsx/` | Settings UI |
 | `react/src/plan-editor-tsx/` | Plan markdown editor |
 
 ### Approval State
@@ -188,11 +188,11 @@ Key React directories:
 
 ### Build Process
 
-Orbit's maintainers distribute builds on [orbiteditorai.com](https://orbiteditorai.com). The build pipeline is based on the VS Code and Void Editor build systems, with GitHub Actions for packaging and auto-update.
+Aster's maintainers distribute builds on [orbiteditorai.com](https://orbiteditorai.com). The build pipeline is based on the VS Code and Void Editor build systems, with GitHub Actions for packaging and auto-update.
 
 For macOS release builds (`.app`, `.dmg`, signing, publishing), see [docs/BUILD_MACOS.md](./docs/BUILD_MACOS.md).
 
-If you want to completely control Orbit's build pipeline for your own internal usage, which comes with a lot of time cost (and is typically not recommended), see the distributing section in [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md).
+If you want to completely control Aster's build pipeline for your own internal usage, which comes with a lot of time cost (and is typically not recommended), see the distributing section in [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md).
 
 ## VSCode Codebase Guide
 

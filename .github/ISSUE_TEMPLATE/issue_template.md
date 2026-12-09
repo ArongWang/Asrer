@@ -7,7 +7,7 @@ labels: ''
 
 ## Environment
 
-1. Open Orbit and run **Help → About**. Paste the version info here.
+1. Open Aster and run **Help → About**. Paste the version info here.
 2. macOS version:
 3. Provider and model (if AI-related):
 

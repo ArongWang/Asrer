@@ -1,5 +1,5 @@
-Orbit Editor
-Copyright 2026 Orbit Editor
+Aster Editor
+Copyright 2026 Aster Editor
 
 This product includes software developed by:
 
@@ -36,11 +36,11 @@ This product uses the following open source packages:
 For the complete list of dependencies and their licenses, see the
 package.json file and the respective package repositories.
 
-Orbit's additions and modifications are licensed under the Apache 2.0 License.
+Aster's additions and modifications are licensed under the Apache 2.0 License.
 See LICENSE.txt for the full Apache 2.0 license text.
 
 The VS Code base is licensed under the MIT License.
 See LICENSE-VS-Code.txt for the full MIT license text.
 
-The Void Editor base (which Orbit was forked from) contains both
+The Void Editor base (which Aster was forked from) contains both
 Apache 2.0 and MIT licensed components.

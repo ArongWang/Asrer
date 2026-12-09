@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="${ORBIT_UPDATE_REPO:-ashish200729/orbiteditor}"
-MANIFEST_URL="${ORBIT_UPDATE_MANIFEST_URL:-https://raw.githubusercontent.com/$REPO/main/update/latest.json}"
+REPO="${ASTER_UPDATE_REPO:-${ORBIT_UPDATE_REPO:-ashish200729/orbiteditor}}"
+MANIFEST_URL="${ASTER_UPDATE_MANIFEST_URL:-${ORBIT_UPDATE_MANIFEST_URL:-https://raw.githubusercontent.com/$REPO/main/update/latest.json}}"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -19,8 +19,8 @@ case "$(uname -m)" in
 	*) echo "Aster does not publish Linux builds for $(uname -m)." >&2; exit 1 ;;
 esac
 
-if [[ -n "${ORBIT_INSTALL_FORMAT:-}" ]]; then
-	FORMAT="$ORBIT_INSTALL_FORMAT"
+if [[ -n "${ASTER_INSTALL_FORMAT:-${ORBIT_INSTALL_FORMAT:-}}" ]]; then
+	FORMAT="${ASTER_INSTALL_FORMAT:-$ORBIT_INSTALL_FORMAT}"
 else
 	DISTRO_FAMILY=
 	if [[ -r /etc/os-release ]]; then
@@ -43,7 +43,7 @@ else
 			;;
 	esac
 fi
-case "$FORMAT" in deb|rpm|appimage) ;; *) echo "ORBIT_INSTALL_FORMAT must be deb, rpm, or appimage." >&2; exit 1 ;; esac
+case "$FORMAT" in deb|rpm|appimage) ;; *) echo "ASTER_INSTALL_FORMAT must be deb, rpm, or appimage." >&2; exit 1 ;; esac
 
 KEY="linux-$ARCH-$FORMAT"
 MANIFEST="$TMP_DIR/latest.json"
@@ -95,21 +95,21 @@ case "$FORMAT" in
 		fi
 		;;
 	appimage)
-		INSTALL_DIR="${ORBIT_INSTALL_DIR:-$HOME/.local/opt/orbit}"
+		INSTALL_DIR="${ASTER_INSTALL_DIR:-${ORBIT_INSTALL_DIR:-$HOME/.local/opt/aster}}"
 		BIN_DIR="$HOME/.local/bin"
 		APPIMAGE="$INSTALL_DIR/Aster.AppImage"
 		ICON_DIR="$HOME/.local/share/icons/hicolor/512x512/apps"
-		ICON="$ICON_DIR/orbit.png"
+		ICON="$ICON_DIR/aster.png"
 		mkdir -p "$INSTALL_DIR" "$BIN_DIR" "$HOME/.config" "$HOME/.local/share/applications" "$ICON_DIR"
 		install -m 0755 "$PACKAGE" "$APPIMAGE.new"
 		mv -f "$APPIMAGE.new" "$APPIMAGE"
-		ln -sfn "$APPIMAGE" "$BIN_DIR/orbit"
-		if (cd "$TMP_DIR" && "$APPIMAGE" --appimage-extract orbit.png >/dev/null 2>&1) && [[ -f "$TMP_DIR/squashfs-root/orbit.png" ]]; then
-			install -m 0644 "$TMP_DIR/squashfs-root/orbit.png" "$ICON"
+		ln -sfn "$APPIMAGE" "$BIN_DIR/aster"
+		if (cd "$TMP_DIR" && "$APPIMAGE" --appimage-extract aster.png >/dev/null 2>&1) && [[ -f "$TMP_DIR/squashfs-root/aster.png" ]]; then
+			install -m 0644 "$TMP_DIR/squashfs-root/aster.png" "$ICON"
 		else
-			ICON=orbit
+			ICON=aster
 		fi
-		cat > "$HOME/.local/share/applications/orbit.desktop" <<EOF
+		cat > "$HOME/.local/share/applications/aster.desktop" <<EOF
 [Desktop Entry]
 Name=Aster
 Comment=Open-source AI-powered code editor
@@ -120,7 +120,7 @@ Type=Application
 StartupNotify=false
 StartupWMClass=Aster
 Categories=TextEditor;Development;IDE;
-MimeType=application/x-orbit-workspace;
+MimeType=application/x-aster-workspace;
 Actions=new-empty-window;
 
 [Desktop Action new-empty-window]
@@ -128,18 +128,18 @@ Name=New Empty Window
 Exec="$APPIMAGE" --new-window %F
 Icon=$ICON
 EOF
-		cat > "$HOME/.local/share/applications/orbit-url-handler.desktop" <<EOF
+		cat > "$HOME/.local/share/applications/aster-url-handler.desktop" <<EOF
 [Desktop Entry]
 Name=Aster - URL Handler
 Exec="$APPIMAGE" --open-url %U
 Icon=$ICON
 Type=Application
 NoDisplay=true
-MimeType=x-scheme-handler/orbit;
+MimeType=x-scheme-handler/aster;
 EOF
 		command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$HOME/.local/share/applications" || true
-		command -v xdg-mime >/dev/null 2>&1 && xdg-mime default orbit-url-handler.desktop x-scheme-handler/orbit || true
+		command -v xdg-mime >/dev/null 2>&1 && xdg-mime default aster-url-handler.desktop x-scheme-handler/aster || true
 		echo "Installed Aster to $APPIMAGE"
-		case ":$PATH:" in *":$BIN_DIR:"*) ;; *) echo "Add $BIN_DIR to PATH to use the orbit command." ;; esac
+		case ":$PATH:" in *":$BIN_DIR:"*) ;; *) echo "Add $BIN_DIR to PATH to use the aster command." ;; esac
 		;;
 esac

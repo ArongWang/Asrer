@@ -22,7 +22,7 @@ product.overrides.json
 *.snap.actual
 .vscode-test
 
-# Orbit added these:
+# Aster added these:
 .tmp/
 .tmp2/
 /tmp/
@@ -38,6 +38,7 @@ src/vs/workbench/contrib/orbit/browser/react/src2/**
 .idx/
 .commandcode/
 .orbit/
+.aster/
 *.local.json
 
 # Standalone sub-project, not part of the editor build
@@ -46,19 +47,21 @@ orbit-remotion/
 debug.log
 
 # Release build artifacts
-/Orbit-*.dmg
-/Orbit-*.AppImage
-/Orbit-*.deb
-/Orbit-*.rpm
-/Orbit-*-setup.exe
 /Aster-*.dmg
 /Aster-*.AppImage
 /Aster-*.deb
 /Aster-*.rpm
 /Aster-*-setup.exe
-# Read-write DMG mountpoint artifacts (rw.<id>.Orbit-*.dmg)
+# Legacy Orbit-named artifacts (older releases)
+/Orbit-*.dmg
+/Orbit-*.AppImage
+/Orbit-*.deb
+/Orbit-*.rpm
+/Orbit-*-setup.exe
+# Read-write DMG mountpoint artifacts (rw.<id>.Aster-*.dmg)
+/rw.*.Aster-*.dmg
 /rw.*.Orbit-*.dmg
 
-# Orbit auto-update signing private key — NEVER commit
+# Aster auto-update signing private key — NEVER commit
 orbit-update-private.pem
 .orbit-update-public.b64

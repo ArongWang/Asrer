@@ -443,7 +443,7 @@ const McpTab = ({ scope, mcpScope, query, onBrowse }: { scope: AsterCustomizeSco
 			</div>
 			{showAdd && !workspaceMissing && <AddMcpDialog scope={mcpScope} onClose={() => setShowAdd(false)} />}
 			{workspaceMissing ? (
-				<EmptyState title='No workspace folder open' description='Open a folder to manage project-scoped MCP servers in .orbit/mcp.json.' />
+				<EmptyState title='No workspace folder open' description='Open a folder to manage project-scoped MCP servers in .aster/mcp.json.' />
 			) : mcpState.error ? (
 				<div className='rounded-lg border border-void-border-3 bg-void-bg-2 px-4 py-3 text-xs text-red-400'>{mcpState.error}</div>
 			) : rows.length === 0 ? (

@@ -1,13 +1,13 @@
 # Documentation
 
-Orbit Editor follows the same documentation layout as [Void Editor](https://github.com/voideditor/void).
+Aster Editor follows the same documentation layout as [Void Editor](https://github.com/voideditor/void).
 
 ## Root-level guides (start here)
 
 | Document | Description |
 |----------|-------------|
 | [../readme.md](../readme.md) | Project overview, download, demo, license |
-| [../ORBIT_CODEBASE_GUIDE.md](../ORBIT_CODEBASE_GUIDE.md) | Codebase architecture and internals |
+| [../ASTER_CODEBASE_GUIDE.md](../ASTER_CODEBASE_GUIDE.md) | Codebase architecture and internals |
 | [../HOW_TO_CONTRIBUTE.md](../HOW_TO_CONTRIBUTE.md) | Developer setup, build, and PR guidelines |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Quick contribution index |
 | [../AGENTS.md](../AGENTS.md) | Repo conventions for contributors and AI agents |
@@ -19,7 +19,7 @@ Orbit Editor follows the same documentation layout as [Void Editor](https://gith
 | Document | Description |
 |----------|-------------|
 | [plan-mode.md](./plan-mode.md) | Plan mode workflow, tools, and file format |
-| [orbit-subagents.md](./orbit-subagents.md) | Subagent system architecture and usage |
+| [aster-subagents.md](./aster-subagents.md) | Subagent system architecture and usage |
 | [browser-automation.md](./browser-automation.md) | Built-in `orbit-ide-browser` MCP server: tools, CDP denylist, architecture |
 
 ## Release & build
@@ -27,5 +27,6 @@ Orbit Editor follows the same documentation layout as [Void Editor](https://gith
 | Document | Description |
 |----------|-------------|
 | [BUILD_MACOS.md](./BUILD_MACOS.md) | macOS `.app` / `.dmg` builds, signing, auto-update, CI |
+| [UPGRADE_VSCODE_KERNEL.md](./UPGRADE_VSCODE_KERNEL.md) | VS Code kernel upgrade plan (1.99.0 → 1.149.1): patch inventory, staged rollout, guards |
 
 **Download:** [orbiteditorai.com](https://orbiteditorai.com)

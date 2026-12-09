@@ -5,8 +5,8 @@
 
 /**
  * Loads custom sub-agent definitions from:
- *   - ~/.orbit/agents/*.md  (user-level, lower priority)
- *   - .orbit/agents/*.md    (project-level, higher priority, overrides user)
+ *   - ~/.aster/agents/*.md  (user-level, lower priority)
+ *   - .aster/agents/*.md    (project-level, higher priority, overrides user)
  *
  * Frontmatter format:
  * ---
@@ -37,7 +37,7 @@ const VALID_BUILTIN_TOOL_NAMES = new Set<string>([
 	'StrReplace', 'Write', 'Shell', 'AwaitShell', 'TodoWrite',
 ]);
 
-// Phase 2.16 (H21) fix: 1 MB cap on agent definition files. A multi-MB .orbitagent
+// Phase 2.16 (H21) fix: 1 MB cap on agent definition files. A multi-MB .asteragent
 // file would otherwise be loaded into memory and concatenated into the system
 // prompt, which is a low-risk prompt-injection / OOM vector.
 const MAX_AGENT_FILE_BYTES = 1_000_000;
@@ -242,7 +242,7 @@ export async function reloadAsterAgents(
 	workspaceContextService: IWorkspaceContextService,
 	isWorkspaceTrusted: boolean,
 ): Promise<void> {
-	// Load user-level agents from ~/.orbit/agents/
+	// Load user-level agents from ~/.aster/agents/
 	const userAgentsDir = URI.joinPath(environmentService.userHome, '.aster', 'agents');
 	const userAgents = await loadAgentsFromDir(userAgentsDir, 'user', fileService);
 	setUserAgents(userAgents); // unconditional so removing all user agents clears stale entries

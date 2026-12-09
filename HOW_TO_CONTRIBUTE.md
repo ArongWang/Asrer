@@ -1,6 +1,6 @@
-# Contributing to Orbit Editor
+# Contributing to Aster Editor
 ### Welcome! 👋
-This is the official guide on how to contribute to Orbit Editor. We want to make it as easy as possible to contribute, so if you have any questions or comments, reach out via [GitHub issues](https://github.com/ashish200729/orbiteditor/issues) or join our [Discord server](https://discord.gg/ZPYkjPCDj8)!
+This is the official guide on how to contribute to Aster Editor. We want to make it as easy as possible to contribute, so if you have any questions or comments, reach out via [GitHub issues](https://github.com/ashish200729/orbiteditor/issues) or join our [Discord server](https://discord.gg/ZPYkjPCDj8)!
 
 There are a few ways to contribute:
 
@@ -10,17 +10,17 @@ There are a few ways to contribute:
 
 ### Codebase Guide
 
-Orbit Editor is a fork of [Void Editor](https://github.com/voideditor/void), which is itself a fork of [VS Code](https://github.com/microsoft/vscode).
+Aster Editor is a fork of [Void Editor](https://github.com/voideditor/void), which is itself a fork of [VS Code](https://github.com/microsoft/vscode).
 
-We [highly recommend reading this](./ORBIT_CODEBASE_GUIDE.md) guide that we put together on Orbit's source code if you'd like to add new features.
+We [highly recommend reading this](./ASTER_CODEBASE_GUIDE.md) guide that we put together on Aster's source code if you'd like to add new features.
 
 The repo is not as intimidating as it first seems if you read the guide!
 
-Most of Orbit's code lives in the folder `src/vs/workbench/contrib/orbit/`.
+Most of Aster's code lives in the folder `src/vs/workbench/contrib/orbit/`.
 
-## Editing Orbit's Code
+## Editing Aster's Code
 
-If you're making changes to Orbit's code as a contributor, you'll want to run a local version of Orbit to make sure your changes worked. Developer mode lets you do this. Here's how to use it.
+If you're making changes to Aster's code as a contributor, you'll want to run a local version of Aster to make sure your changes worked. Developer mode lets you do this. Here's how to use it.
 
 ### a. Mac - Prerequisites
 
@@ -52,7 +52,7 @@ First, run `npm install -g node-gyp`. Then:
 
 ### Developer Mode Instructions
 
-Here's how to start changing Orbit's code. These steps cover everything from cloning Orbit, to opening a Developer Mode window where you can play around with your updates.
+Here's how to start changing Aster's code. These steps cover everything from cloning Aster, to opening a Developer Mode window where you can play around with your updates.
 
 1. `git clone https://github.com/ashish200729/orbiteditor` to clone the repo.
 2. `npm install` to install all dependencies.
@@ -60,11 +60,11 @@ Here's how to start changing Orbit's code. These steps cover everything from clo
    - Windows: Press <kbd>Ctrl+Shift+B</kbd>.
    - Mac: Press <kbd>Cmd+Shift+B</kbd>.
    - Linux: Press <kbd>Ctrl+Shift+B</kbd>.
-4. Open the Orbit Developer Mode window:
+4. Open the Aster Developer Mode window:
    - Windows: `./scripts/code.bat`.
    - Mac: `./scripts/code.sh`.
    - Linux: `./scripts/code.sh`.
-5. You're good to start editing Orbit's code!
+5. You're good to start editing Aster's code!
    - You won't see your changes unless you press <kbd>Ctrl+R</kbd> (<kbd>Cmd+R</kbd>) inside the new window to reload. Alternatively, press <kbd>Ctrl+Shift+P</kbd> and `Reload Window`.
    - You might want to add the flags `--user-data-dir ./.tmp/user-data --extensions-dir ./.tmp/extensions` to the command in step 4, which lets you reset any IDE changes you made by deleting the `.tmp` folder.
    - You can kill any of the build scripts by pressing `Ctrl+D` in its terminal. If you press `Ctrl+C` the script will close but will keep running in the background.
@@ -76,7 +76,7 @@ If you get any errors, scroll down for common fixes.
 - Make sure you followed the prerequisite steps above.
 - Make sure you have Node version `20.18.2` (the version in `.nvmrc`).
     - You can do this without changing your global Node version using [nvm](https://github.com/nvm-sh/nvm): run `nvm install`, followed by `nvm use` to install the version in `.nvmrc` locally.
-- Make sure the path to your Orbit folder does not have any spaces in it.
+- Make sure the path to your Aster folder does not have any spaces in it.
 - If you get `"TypeError: Failed to fetch dynamically imported module"`, make sure all imports end with `.js`.
 - If you get an error with React, try running `NODE_OPTIONS="--max-old-space-size=8192" npm run buildreact`.
 - If you see missing styles, wait a few seconds and then reload.
@@ -85,9 +85,9 @@ If you get any errors, scroll down for common fixes.
 `sudo chown root:root .build/electron/chrome-sandbox && sudo chmod 4755 .build/electron/chrome-sandbox` and then run `./scripts/code.sh` again.
 - If you have any other questions, feel free to [submit an issue](https://github.com/ashish200729/orbiteditor/issues/new). You can also refer to VSCode's complete [How to Contribute](https://github.com/microsoft/vscode/wiki/How-to-Contribute) page.
 
-#### Building Orbit from Terminal
+#### Building Aster from Terminal
 
-To build Orbit from the terminal instead of from inside VSCode, follow the steps above, but instead of pressing <kbd>Cmd+Shift+B</kbd>, run `npm run watch`. The build is done when you see something like this:
+To build Aster from the terminal instead of from inside VSCode, follow the steps above, but instead of pressing <kbd>Cmd+Shift+B</kbd>, run `npm run watch`. The build is done when you see something like this:
 
 ```
 [watch-extensions] [00:37:39] Finished compilation extensions with 0 errors after 19303 ms
@@ -98,18 +98,18 @@ To build Orbit from the terminal instead of from inside VSCode, follow the steps
 
 ### Distributing
 
-Orbit's maintainers distribute Orbit on [orbiteditorai.com](https://orbiteditorai.com). The build pipeline is based on the VS Code and Void Editor build systems, with GitHub Actions for packaging, signing, and auto-update.
+Aster's maintainers distribute Aster on [orbiteditorai.com](https://orbiteditorai.com). The build pipeline is based on the VS Code and Void Editor build systems, with GitHub Actions for packaging, signing, and auto-update.
 
-If you want to completely control Orbit's build pipeline for your own internal usage, which comes with a lot of time cost (and is typically not recommended), you may need to set up your own build infrastructure. See [docs/BUILD_MACOS.md](./docs/BUILD_MACOS.md) for macOS release builds.
+If you want to completely control Aster's build pipeline for your own internal usage, which comes with a lot of time cost (and is typically not recommended), you may need to set up your own build infrastructure. See [docs/BUILD_MACOS.md](./docs/BUILD_MACOS.md) for macOS release builds.
 
 #### Building a Local Executable
-We don't usually recommend building a local executable of Orbit — typically you should follow the steps above to distribute a complete executable, or you should just use Developer Mode to run Orbit locally which is much faster. If you're certain this is what you want, see details below.
+We don't usually recommend building a local executable of Aster — typically you should follow the steps above to distribute a complete executable, or you should just use Developer Mode to run Aster locally which is much faster. If you're certain this is what you want, see details below.
 
 <details>
 	<summary> Building Locally (not recommended)</summary>
-If you're certain you want to build a local executable of Orbit, follow these steps. It can take ~25 minutes.
+If you're certain you want to build a local executable of Aster, follow these steps. It can take ~25 minutes.
 
-Make sure you've already entered Developer Mode with Orbit first, then run one of the following commands. This will create a folder named `Orbit-darwin-arm64` or similar outside of the orbiteditor/ repo (see below).
+Make sure you've already entered Developer Mode with Aster first, then run one of the following commands. This will create a folder named `Aster-darwin-arm64` or similar outside of the astereditor/ repo (see below).
 
 
 ##### Mac
@@ -127,11 +127,11 @@ Make sure you've already entered Developer Mode with Orbit first, then run one o
 
 ##### Local Executable Output
 
-The local executable will be located in a folder outside of `orbiteditor/`:
+The local executable will be located in a folder outside of `astereditor/`:
 ```bash
 workspace/
-├── orbiteditor/         # Your Orbit fork
-└── Orbit-darwin-arm64/  # Generated output
+├── astereditor/         # Your Aster fork
+└── Aster-darwin-arm64/  # Generated output
 ```
 
 </details>

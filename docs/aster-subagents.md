@@ -1,8 +1,8 @@
-# Orbit Sub-Agent System
+# Aster Sub-Agent System
 
 ## Overview
 
-Orbit's sub-agent system lets the main agent delegate bounded tasks to isolated child agents. Each sub-agent runs in its own conversation context, has a restricted tool policy, and returns a structured summary to the parent — keeping the main chat clean and focused.
+Aster's sub-agent system lets the main agent delegate bounded tasks to isolated child agents. Each sub-agent runs in its own conversation context, has a restricted tool policy, and returns a structured summary to the parent — keeping the main chat clean and focused.
 
 The system is designed around three principles:
 1. **Isolation** — sub-agents get only the context they need, not the full parent conversation.
@@ -221,6 +221,6 @@ if (session.agent.name === 'my-agent') {
 
 1. **No write-capable sub-agents yet.** All current sub-agents are read-only. An `implementer` agent with controlled write access is a planned addition.
 2. **No parallel read + write safety.** File-level locking for concurrent editing agents is not yet implemented.
-3. **No project-level agent overrides.** `.orbit/agents/*.md` project-level agent definitions are not yet loaded.
+3. **No project-level agent overrides.** `.aster/agents/*.md` project-level agent definitions are not yet loaded.
 4. **No test coverage.** Unit tests for routing, permission enforcement, and result merging are not yet written.
 5. **Sub-agent descriptions are static.** The parent agent selects sub-agents based on the description in the system prompt; there is no dynamic routing logic.

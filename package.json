@@ -1,13 +1,13 @@
 {
-  "name": "orbit-editor",
+  "name": "aster-editor",
   "version": "0.1.0",
   "distro": "21c8d8ea1e46d97c5639a7cabda6c0e063cc8dd5",
   "author": {
-    "name": "Orbit Editor",
+    "name": "Aster",
     "email": "ashishp.292007@gmail.com",
     "url": "https://orbiteditorai.com"
   },
-  "description": "Orbit - An open-source AI-powered code editor, forked from Void Editor and VS Code",
+  "description": "Aster - An open-source AI-powered code editor, forked from Void Editor and VS Code",
   "license": "Apache-2.0",
   "main": "./out/main.js",
   "type": "module",

@@ -15,7 +15,7 @@ case "$ARCH" in
 	*) echo "install-macos.sh: unsupported arch: $ARCH" >&2; exit 1 ;;
 esac
 
-MANIFEST_URL="${MANIFEST_URL:-https://raw.githubusercontent.com/ashish200729/orbiteditor/main/update/latest.json}"
+MANIFEST_URL="${ASTER_UPDATE_MANIFEST_URL:-${ORBIT_UPDATE_MANIFEST_URL:-${MANIFEST_URL:-https://raw.githubusercontent.com/ashish200729/orbiteditor/main/update/latest.json}}}"
 WORKDIR="$(mktemp -d)"
 MOUNT_POINT=""
 cleanup() {
@@ -47,7 +47,7 @@ else
 		exit 1
 	fi
 
-	DMG_PATH="${WORKDIR}/orbit.dmg"
+	DMG_PATH="${WORKDIR}/aster.dmg"
 	echo "Downloading Aster ${VERSION} (${PLATFORM_KEY}) via curl..."
 	curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 "$URL" -o "$DMG_PATH"
 

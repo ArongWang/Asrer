@@ -2,7 +2,7 @@
 
 ## Overview
 
-Plan Mode is a specialized chat mode in Orbit that enables AI assistants to create comprehensive implementation plans before executing code changes. It follows a structured workflow: **RESEARCH → CLARIFY → DESIGN → DOCUMENT → PRESENT**.
+Plan Mode is a specialized chat mode in Aster that enables AI assistants to create comprehensive implementation plans before executing code changes. It follows a structured workflow: **RESEARCH → CLARIFY → DESIGN → DOCUMENT → PRESENT**.
 
 Plan Mode bridges the gap between Normal mode (chat-only) and Agent mode (full execution), allowing users to review and approve implementation strategies before any code is modified.
 
@@ -24,7 +24,7 @@ Bidirectional sync keeps `planDraft`, thread todos, and saved plan file checklis
 
 ### Mode System
 
-Orbit has three chat modes defined in `orbitSettingsTypes.ts`:
+Aster has three chat modes defined in `orbitSettingsTypes.ts`:
 
 ```typescript
 export type ChatMode = 'agent' | 'plan' | 'normal'
@@ -47,7 +47,7 @@ export type ChatMode = 'agent' | 'plan' | 'normal'
 | `src/vs/workbench/contrib/orbit/common/prompt/prompts.ts` | Tool definitions & system prompts |
 | `src/vs/workbench/contrib/orbit/browser/toolsService.ts` | Plan tool implementations |
 | `src/vs/workbench/contrib/orbit/browser/planDraftActions.ts` | Save / Build command actions |
-| `src/vs/workbench/contrib/orbit/browser/planEditorCommands.ts` | `orbit.plan.*` commands |
+| `src/vs/workbench/contrib/orbit/browser/planEditorCommands.ts` | `aster.plan.*` commands |
 | `src/vs/workbench/contrib/orbit/browser/planTodoSyncService.ts` | Thread ↔ plan file todo sync |
 | `src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/toolResults/PlanCard.tsx` | Chat plan card UI |
 | `src/vs/workbench/contrib/orbit/browser/react/src/plan-editor-tsx/PlanEditor.tsx` | Full plan editor |
@@ -143,9 +143,9 @@ When a plan is saved/linked, `StrReplace` and `Write` on the `.void/plans/*.md` 
 
 | Command | Description |
 |---------|-------------|
-| `orbit.plan.openDraft` | Open virtual draft editor for thread |
-| `orbit.plan.saveToWorkspace` | Write draft to `.void/plans/` and link to thread |
-| `orbit.plan.buildFromDraft` | Save if needed, switch to Agent, stream build message |
+| `aster.plan.openDraft` | Open virtual draft editor for thread |
+| `aster.plan.saveToWorkspace` | Write draft to `.void/plans/` and link to thread |
+| `aster.plan.buildFromDraft` | Save if needed, switch to Agent, stream build message |
 
 ---
 

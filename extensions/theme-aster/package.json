@@ -1,9 +1,9 @@
 {
-  "name": "theme-orbit",
+  "name": "theme-aster",
   "displayName": "%displayName%",
   "description": "%description%",
   "version": "1.0.0",
-  "publisher": "orbiteditor",
+  "publisher": "aster",
   "license": "MIT",
   "engines": {
     "vscode": "*"
@@ -15,13 +15,13 @@
         "id": "Aster Dark",
         "label": "%themeDarkLabel%",
         "uiTheme": "vs-dark",
-        "path": "./themes/orbit-dark-color-theme.json"
+        "path": "./themes/aster-dark-color-theme.json"
       },
       {
         "id": "Aster Light",
         "label": "%themeLightLabel%",
         "uiTheme": "vs",
-        "path": "./themes/orbit-light-color-theme.json"
+        "path": "./themes/aster-light-color-theme.json"
       }
     ]
   },

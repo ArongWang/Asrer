@@ -1,4 +1,4 @@
-# Orbit — Message-Queue Production-Readiness Plan
+# Aster — Message-Queue Production-Readiness Plan
 
 Scope: the "send while the agent runs → queue instead of abort" system (Cursor-style) in
 `src/vs/workbench/contrib/orbit/`. Goal: correct, durable, discoverable, fully-managed queue from
@@ -100,9 +100,9 @@ Primary button while running shows **Stop** (`orbitChatArea.tsx:160-166`), not S
   Q12 a11y, Q13 quick-edit feedback, Q14 metrics.
 
 ## Verification per batch
-- `tsc -p src/tsconfig.json --noEmit --max-old-space-size=8192` exit 0 (0 orbit errors).
+- `tsc -p src/tsconfig.json --noEmit --max-old-space-size=8192` exit 0 (0 aster errors).
 - `npm run buildreact` success.
-- Orbit unit tests via `index.js --runGlob` (1 known pre-existing plan-mode Shell failure).
+- Aster unit tests via `index.js --runGlob` (1 known pre-existing plan-mode Shell failure).
 - New unit tests: enqueue snapshot immutability (Q1), error-path drain/pause (Q2), persist→rehydrate
   round-trip (Q4), cap/validation (Q7).
 - Live drive: stage files + Enter mid-run; force LLM error mid-run; reload with a queue; delete a

@@ -38,7 +38,7 @@ export const IDirectoryStrService = createDecorator<IDirectoryStrService>('voidD
 
 // Check if it's a known filtered type like .git
 const shouldExcludeDirectory = (name: string, opts?: { allowAsterConfig?: boolean }) => {
-	// `.orbit` holds Aster's own config (skills, agents). Keep it visible in the directory
+	// `.aster` holds Aster's own config (skills, agents). Keep it visible in the directory
 	// OVERVIEW so the agent can find and edit those files. It is NOT un-hidden for bulk file
 	// enumeration (getAllUrisInDirectory), where it would compete with real source files in
 	// the result budget.

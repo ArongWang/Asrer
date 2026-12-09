@@ -1,6 +1,6 @@
-# Orbit React UI
+# Aster React UI
 
-The Orbit sidebar, settings, plan editor, and other React surfaces live here. This is a **separate build pipeline** from the main TypeScript compile.
+The Aster sidebar, settings, plan editor, and other React surfaces live here. This is a **separate build pipeline** from the main TypeScript compile.
 
 ## Build
 
@@ -51,10 +51,10 @@ src/  →  src2/  (scope-tailwind)  →  out/  (tsup)
 | Path | Contents |
 |------|----------|
 | `src/sidebar-tsx/` | Chat sidebar, tool result cards, mode selector |
-| `src/orbit-settings-tsx/` | Settings UI |
+| `src/aster-settings-tsx/` | Settings UI |
 | `src/plan-editor-tsx/` | Plan markdown editor |
 | `src/quick-edit-tsx/` | Ctrl+K quick edit overlay |
-| `src/styles.css` | Global Orbit React styles and theme tokens |
+| `src/styles.css` | Global Aster React styles and theme tokens |
 
 ## Troubleshooting
 

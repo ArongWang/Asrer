@@ -28,7 +28,7 @@ import { parseAgentWorkspaceState } from './agentWorkspaceHelpers.js';
 import { IWorkspaceTrustManagementService } from '../../../../platform/workspace/common/workspaceTrust.js';
 
 
-/** Scope of an MCP server: global (user) config or the current workspace's `.orbit/mcp.json`. */
+/** Scope of an MCP server: global (user) config or the current workspace's `.aster/mcp.json`. */
 export type MCPScope = 'user' | 'project';
 
 type MCPServiceState = {
@@ -36,7 +36,7 @@ type MCPServiceState = {
 	// scope of each server by name (user vs project). Project overrides user on name collision.
 	scopeOfName: { [serverName: string]: MCPScope },
 	// For project-scoped servers in a multi-root agent workspace, records the
-	// workspace-folder URI string whose `.orbit/mcp.json` contributed the
+	// workspace-folder URI string whose `.aster/mcp.json` contributed the
 	// winning entry on a name collision. `undefined` for user-scoped servers
 	// and for project servers sourced from the IDE's first workspace folder
 	// (legacy path). Lets the UI attribute a server to its source folder
@@ -90,7 +90,7 @@ const MCP_CONFIG_SAMPLE = {
 const MCP_CONFIG_SAMPLE_STRING = JSON.stringify(MCP_CONFIG_SAMPLE, null, 2);
 
 // Workspace-scoped storage key holding the enable map for project MCP servers,
-// so toggling a `.orbit/mcp.json` server in one folder does not affect another.
+// so toggling a `.aster/mcp.json` server in one folder does not affect another.
 const PROJECT_MCP_APPROVALS_KEY = 'orbit.mcp.projectApprovals.v2';
 const IDE_MCP_CONTEXT = 'ide';
 const PROJECT_RUNTIME_PREFIX = 'orbit-project:';
@@ -173,7 +173,7 @@ class MCPService extends Disposable implements IMCPService {
 		}));
 
 		// Re-merge when the workspace folders change (e.g. opening a project folder
-		// makes its .orbit/mcp.json available). Also rebuild the per-file watchers so the
+		// makes its .aster/mcp.json available). Also rebuild the per-file watchers so the
 		// new project config file is observed for live edits.
 		this._register(this.workspaceContextService.onDidChangeWorkspaceFolders(() => {
 			this._refreshMCPConfigFileWatchers();
@@ -419,7 +419,7 @@ class MCPService extends Disposable implements IMCPService {
 		if (projectFolderUri) {
 			try { return URI.joinPath(URI.parse(projectFolderUri), '.aster', MCP_CONFIG_FILE_NAME); } catch { return undefined; }
 		}
-		// project scope: <first IDE workspace folder>/.orbit/mcp.json
+		// project scope: <first IDE workspace folder>/.aster/mcp.json
 		const folders = this.workspaceContextService.getWorkspace().folders;
 		if (folders.length === 0) return undefined;
 		return URI.joinPath(folders[0].uri, '.aster', MCP_CONFIG_FILE_NAME);
@@ -504,7 +504,7 @@ class MCPService extends Disposable implements IMCPService {
 		projectFolderOfName: { [name: string]: string | undefined },
 	}> {
 		const userConfig = await this._parseMCPConfigFileForScope('user');
-		// Derive each project URI's workspace-folder URI (parent of `.orbit/mcp.json`).
+		// Derive each project URI's workspace-folder URI (parent of `.aster/mcp.json`).
 		const folderOfProjectUri = (mcpUri: URI): string => dirname(dirname(mcpUri)).toString();
 		const projects: Array<{ config: MCPConfigFileJSON | null; folderUri: string }> = [];
 		for (const uri of projectUris) {

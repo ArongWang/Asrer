@@ -3,10 +3,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TARGET_ARCH="${1:-x64}"
-SOURCE_DIR="${2:-$ROOT/../Orbit-linux-$TARGET_ARCH}"
-OUTPUT="${3:-$ROOT/Orbit-$(node -p "require('$ROOT/product.json').orbitVersion")-linux-$TARGET_ARCH.AppImage}"
+SOURCE_DIR="${2:-$ROOT/../Aster-linux-$TARGET_ARCH}"
+OUTPUT="${3:-$ROOT/Aster-$(node -p "require('$ROOT/product.json').orbitVersion")-linux-$TARGET_ARCH.AppImage}"
 WORK_DIR="$(mktemp -d)"
-APP_DIR="$WORK_DIR/Orbit.AppDir"
+APP_DIR="$WORK_DIR/Aster.AppDir"
 TOOL="$WORK_DIR/appimagetool.AppImage"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
@@ -32,53 +32,53 @@ if [[ "$(uname -s)" != Linux ]]; then
 	echo "AppImages must be assembled on Linux." >&2
 	exit 1
 fi
-if [[ ! -x "$SOURCE_DIR/orbit" || ! -x "$SOURCE_DIR/bin/orbit" ]]; then
-	echo "Built Orbit bundle not found at $SOURCE_DIR" >&2
+if [[ ! -x "$SOURCE_DIR/aster" || ! -x "$SOURCE_DIR/bin/aster" ]]; then
+	echo "Built Aster bundle not found at $SOURCE_DIR" >&2
 	exit 1
 fi
 
-mkdir -p "$APP_DIR/usr/share/orbit" "$APP_DIR/usr/bin" "$APP_DIR/usr/share/applications"
-cp -a "$SOURCE_DIR/." "$APP_DIR/usr/share/orbit/"
-ln -s ../share/orbit/bin/orbit "$APP_DIR/usr/bin/orbit"
-install -m 0644 "$ROOT/resources/linux/code.png" "$APP_DIR/orbit.png"
-ln -s orbit.png "$APP_DIR/.DirIcon"
+mkdir -p "$APP_DIR/usr/share/aster" "$APP_DIR/usr/bin" "$APP_DIR/usr/share/applications"
+cp -a "$SOURCE_DIR/." "$APP_DIR/usr/share/aster/"
+ln -s ../share/aster/bin/aster "$APP_DIR/usr/bin/aster"
+install -m 0644 "$ROOT/resources/linux/code.png" "$APP_DIR/aster.png"
+ln -s aster.png "$APP_DIR/.DirIcon"
 
-cat > "$APP_DIR/orbit.desktop" <<'EOF'
+cat > "$APP_DIR/aster.desktop" <<'EOF'
 [Desktop Entry]
-Name=Orbit
+Name=Aster
 Comment=Open-source AI-powered code editor
 GenericName=Text Editor
-Exec=orbit %F
-Icon=orbit
+Exec=aster %F
+Icon=aster
 Type=Application
 StartupNotify=false
-StartupWMClass=Orbit
+StartupWMClass=Aster
 Categories=TextEditor;Development;IDE;
-MimeType=application/x-orbit-workspace;
+MimeType=application/x-aster-workspace;
 Actions=new-empty-window;
-Keywords=orbit;ai;
+Keywords=aster;ai;
 
 [Desktop Action new-empty-window]
 Name=New Empty Window
-Exec=orbit --new-window %F
-Icon=orbit
+Exec=aster --new-window %F
+Icon=aster
 EOF
 
-cat > "$APP_DIR/usr/share/applications/orbit-url-handler.desktop" <<'EOF'
+cat > "$APP_DIR/usr/share/applications/aster-url-handler.desktop" <<'EOF'
 [Desktop Entry]
-Name=Orbit - URL Handler
+Name=Aster - URL Handler
 Comment=Open-source AI-powered code editor
 GenericName=Text Editor
-Exec=orbit --open-url %U
-Icon=orbit
+Exec=aster --open-url %U
+Icon=aster
 Type=Application
 NoDisplay=true
 StartupNotify=true
 Categories=TextEditor;Development;IDE;
-MimeType=x-scheme-handler/orbit;
-Keywords=orbit;ai;
+MimeType=x-scheme-handler/aster;
+Keywords=aster;ai;
 EOF
-cp "$APP_DIR/orbit.desktop" "$APP_DIR/usr/share/applications/orbit.desktop"
+cp "$APP_DIR/aster.desktop" "$APP_DIR/usr/share/applications/aster.desktop"
 
 cat > "$APP_DIR/AppRun" <<'EOF'
 #!/usr/bin/env sh
@@ -92,14 +92,14 @@ export PATH="$HERE/usr/bin:$PATH"
 SANDBOX_ARG=--disable-setuid-sandbox
 if { [ -r /proc/sys/kernel/unprivileged_userns_clone ] && [ "$(cat /proc/sys/kernel/unprivileged_userns_clone)" = 0 ]; } ||
 	{ [ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] && [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1 ]; }; then
-	echo "Orbit: unprivileged user namespaces are unavailable; launching the AppImage without Chromium sandboxing." >&2
+	echo "Aster: unprivileged user namespaces are unavailable; launching the AppImage without Chromium sandboxing." >&2
 	SANDBOX_ARG=--no-sandbox
 fi
 
-exec "$HERE/usr/bin/orbit" "$SANDBOX_ARG" "$@"
+exec "$HERE/usr/bin/aster" "$SANDBOX_ARG" "$@"
 EOF
 chmod 0755 "$APP_DIR/AppRun"
-chmod 0755 "$APP_DIR/usr/share/orbit/chrome-sandbox"
+chmod 0755 "$APP_DIR/usr/share/aster/chrome-sandbox"
 
 APPIMAGETOOL_URL="${APPIMAGETOOL_URL:-https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-${TOOL_ARCH}.AppImage}"
 echo "Downloading appimagetool from $APPIMAGETOOL_URL"

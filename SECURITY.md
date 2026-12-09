@@ -13,7 +13,7 @@ Security fixes are applied to the latest release on the `main` branch. We recomm
 
 **Please do not report security vulnerabilities through public GitHub issues.**
 
-If you discover a security issue in Orbit, report it privately to:
+If you discover a security issue in Aster, report it privately to:
 
 **[ashishp.292007@gmail.com](mailto:ashishp.292007@gmail.com)**
 
@@ -35,7 +35,7 @@ We aim to acknowledge reports within **3 business days** and will keep you infor
 
 ## Scope
 
-This policy covers the **Orbit desktop editor** in this repository (`orbiteditor`).
+This policy covers the **Aster desktop editor** in this repository (`orbiteditor`).
 
 Out of scope:
 
@@ -47,4 +47,4 @@ Out of scope:
 
 We support good-faith security research. Do not access data that is not yours, degrade service for other users, or publicly disclose issues before we have had a reasonable chance to address them.
 
-Thank you for helping keep Orbit and its users safe.
+Thank you for helping keep Aster and its users safe.

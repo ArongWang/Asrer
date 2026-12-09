@@ -5,8 +5,8 @@
 
 /**
  * Discovers skill definitions from disk and registers them:
- *   - ~/.orbit/skills/<name>/SKILL.md  (user-level, lower priority)
- *   - .orbit/skills/<name>/SKILL.md    (project-level, higher priority, overrides user)
+ *   - ~/.aster/skills/<name>/SKILL.md  (user-level, lower priority)
+ *   - .aster/skills/<name>/SKILL.md    (project-level, higher priority, overrides user)
  *
  * SKILL.md frontmatter format:
  * ---
@@ -108,7 +108,7 @@ export async function loadSkillsFromDir(
 	return skills;
 }
 
-/** Returns the user-level skills root: ~/.orbit/skills */
+/** Returns the user-level skills root: ~/.aster/skills */
 export function userSkillsDir(environmentService: INativeEnvironmentService): URI {
 	return URI.joinPath(environmentService.userHome, '.aster', 'skills');
 }
@@ -167,14 +167,14 @@ async function _doReloadAsterSkills(
 	isWorkspaceTrusted: boolean = true,
 ): Promise<void> {
 	// User-level: the global ~/.agents registry first (external), then Aster's own
-	// ~/.orbit/skills, so an Aster-owned skill can intentionally shadow a global one.
+	// ~/.aster/skills, so an Aster-owned skill can intentionally shadow a global one.
 	const userSkills = [
 		...await loadSkillsFromDir(agentsSkillsDir(environmentService), 'user', fileService, { external: true }),
 		...await loadSkillsFromDir(userSkillsDir(environmentService), 'user', fileService, { external: false }),
 	];
 	setUserSkills(userSkills);
 
-	// Project-level (each workspace folder): project .agents/skills then .orbit/skills.
+	// Project-level (each workspace folder): project .agents/skills then .aster/skills.
 	// Gated on workspace trust — project skills inject descriptions into the agent prompt and their
 	// bodies run on invocation, so a cloned/untrusted repo must not silently register them.
 	const projectSkills: SkillDefinition[] = [];

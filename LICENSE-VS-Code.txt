@@ -1,5 +1,5 @@
-Orbit is a fork of VS Code, which is licensed under the MIT License (below).
-Orbit's additions and modifications are licensed under the Apache 2.0 License (see LICENSE.txt).
+Aster is a fork of VS Code, which is licensed under the MIT License (below).
+Aster's additions and modifications are licensed under the Apache 2.0 License (see LICENSE.txt).
 
 --------------------
 

@@ -71,7 +71,7 @@ suite('parseFrontmatter', () => {
 });
 
 suite('loadAgentsFromDir', () => {
-	const dir = URI.file('/home/user/.orbit/agents');
+	const dir = URI.file('/home/user/.aster/agents');
 
 	test('loads a valid agent file', async () => {
 		const fs = new InMemoryFileService();

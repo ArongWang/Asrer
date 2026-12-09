@@ -5,9 +5,9 @@ Depends: @@DEPENDS@@
 Recommends: @@RECOMMENDS@@
 Priority: optional
 Architecture: @@ARCHITECTURE@@
-Maintainer: Orbit Editor <ashishp.292007@gmail.com>
+Maintainer: Aster <ashishp.292007@gmail.com>
 Homepage: https://orbiteditorai.com/
 Installed-Size: @@INSTALLEDSIZE@@
 Description: Open-source AI-powered code editor
- Orbit Editor is an AI-powered code editor with multi-agent workflows,
+ Aster is an AI-powered code editor with multi-agent workflows,
  bring-your-own-model support, checkpoints, and local model integration.

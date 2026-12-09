@@ -1,10 +1,10 @@
-# Orbit Agent Harness Production Review
+# Aster Agent Harness Production Review
 
 Date: 2026-07-15
 
 ## Executive verdict
 
-Orbit already has a credible agent foundation: multi-provider streaming, native and XML tool calling,
+Aster already has a credible agent foundation: multi-provider streaming, native and XML tool calling,
 parallel read tools, checkpoints, plan mode, queued follow-ups, context compaction, MCP, browser
 automation, skills, custom subagents, and an Agents window. It is substantially beyond a prototype.
 
@@ -115,13 +115,13 @@ for ordering, concurrency, and invalid configuration.
 This is a capability comparison, not a request to copy Cursor's UI or proprietary implementation.
 The useful lesson is which control-plane concepts have proven important in a mature agent product.
 
-| Production capability | Cursor public behavior | Orbit status |
+| Production capability | Cursor public behavior | Aster status |
 |---|---|---|
 | Agent tools, diff review, checkpoints | Core documented agent workflow | Present |
 | Queued follow-ups and reorder | Durable ordered queue with reordering | Queue present; durability and integrity improved; steering semantics remain different |
 | Plan mode and todos | Plan workflow and long-running execution | Present |
 | Browser control | Screenshots and direct UI targeting | Strong built-in MCP implementation |
-| Project/user rules | Always, glob-scoped, agent-requested rules | Basic `.orbit` instructions/skills; no equivalent scoped rule engine |
+| Project/user rules | Always, glob-scoped, agent-requested rules | Basic `.aster` instructions/skills; no equivalent scoped rule engine |
 | Memories | Repository-scoped, user-controlled persistent memories | No native memory lifecycle or approval UI |
 | Async subagents | Parallel children and multitask workflows | Foreground/background children exist; state is in-memory and nesting is disabled |
 | Worktree isolation | First-class local worktree agents | SCM view exists; agent runs do not receive isolated worktrees |
@@ -262,12 +262,12 @@ Primary references:
 ## Verification for this pass
 
 - `npm run compile-client`: passed with zero TypeScript errors.
-- `npm run test-node -- --runGlob '**/orbit/test/**/*.test.js'`: 426 passing.
+- `npm run test-node -- --runGlob '**/aster/test/**/*.test.js'`: 426 passing.
 - `npm run buildreact`: passed; the build reported existing unused-import warnings and stale
   Browserslist data, but no build failure.
-- `npm run eslint`: completed with repository-wide pre-existing warnings outside the touched Orbit
+- `npm run eslint`: completed with repository-wide pre-existing warnings outside the touched Aster
   harness files and no new harness lint error.
-- Focused security, queue, and concurrency tests added under `orbit/test/common/`.
+- Focused security, queue, and concurrency tests added under `aster/test/common/`.
 - `git diff --check`: clean.
 
 The existing unrelated/staged React work was preserved and not rewritten by this review.

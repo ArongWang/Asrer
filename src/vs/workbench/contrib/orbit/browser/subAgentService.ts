@@ -51,7 +51,7 @@ export interface ISubAgentService {
 
 export const ISubAgentService = createDecorator<ISubAgentService>('SubAgentService');
 
-// Safety net for custom agents that omit `maxTurns` in their .orbit/agents/*.md frontmatter.
+// Safety net for custom agents that omit `maxTurns` in their .aster/agents/*.md frontmatter.
 // Not used by any built-in agent (explore=40, plan=35, general=50 — see subAgentRegistry.ts).
 const DEFAULT_MAX_TURNS = 40;
 

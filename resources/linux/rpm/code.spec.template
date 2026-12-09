@@ -3,8 +3,8 @@ Version:  @@VERSION@@
 Release:  @@RELEASE@@.el8
 Summary:  Open-source AI-powered code editor
 Group:    Development/Tools
-Vendor:   Orbit Editor
-Packager: Orbit Editor <ashishp.292007@gmail.com>
+Vendor:   Aster
+Packager: Aster <ashishp.292007@gmail.com>
 License:  @@LICENSE@@
 URL:      https://orbiteditorai.com/
 Icon:     @@NAME@@.xpm
@@ -17,7 +17,7 @@ AutoReq:  0
 %global __brp_strip_comment_note %{nil}
 
 %description
-Orbit Editor is an AI-powered code editor with multi-agent workflows,
+Aster is an AI-powered code editor with multi-agent workflows,
 bring-your-own-model support, checkpoints, and local model integration.
 
 # Don't generate build_id links to prevent conflicts when installing multiple

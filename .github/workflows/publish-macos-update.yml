@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Orbit version without a leading v
+        description: Aster version without a leading v
         required: true
         type: string
 
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: orbit-macos-update-manifest
+  group: aster-macos-update-manifest
   cancel-in-progress: false
 
 jobs:
@@ -42,8 +42,8 @@ jobs:
         run: |
           VERSION="${{ steps.version.outputs.value }}"
           gh release download "v$VERSION" \
-            --pattern "Orbit-$VERSION-darwin-arm64.dmg" \
-            --pattern "Orbit-$VERSION-darwin-x64.dmg"
+            --pattern "Aster-$VERSION-darwin-arm64.dmg" \
+            --pattern "Aster-$VERSION-darwin-x64.dmg"
       - name: Sign macOS update manifest entries
         env:
           ORBIT_UPDATE_SIGNING_KEY: ${{ secrets.ORBIT_UPDATE_SIGNING_KEY }}
@@ -55,8 +55,8 @@ jobs:
             --tag "v$VERSION" \
             --commit "$(git rev-list -n 1 "v$VERSION")" \
             --merge \
-            --asset "darwin-arm64=Orbit-$VERSION-darwin-arm64.dmg" \
-            --asset "darwin-x64=Orbit-$VERSION-darwin-x64.dmg"
+            --asset "darwin-arm64=Aster-$VERSION-darwin-arm64.dmg" \
+            --asset "darwin-x64=Aster-$VERSION-darwin-x64.dmg"
       - name: Publish update manifest
         run: |
           git config user.name github-actions[bot]
@@ -65,6 +65,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "update/latest.json is already current"
           else
-            git commit -m "release: publish Orbit ${{ steps.version.outputs.value }} macOS updates"
+            git commit -m "release: publish Aster ${{ steps.version.outputs.value }} macOS updates"
             git push origin main
           fi

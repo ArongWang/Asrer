@@ -4,7 +4,7 @@
 
 ## Overview
 
-The Simple Browser extension is now a **thin launcher** for the integrated native browser that ships with the Orbit workbench.
+The Simple Browser extension is now a **thin launcher** for the integrated native browser that ships with the Aster workbench.
 
 The actual browser — full native Chrome rendering, navigation, and the in-page element picker — is implemented in the workbench as a `WebContentsView`-backed editor pane (see `src/vs/workbench/contrib/browserView/`). This extension exists only so that:
 

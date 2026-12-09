@@ -1,4 +1,4 @@
-# Orbit Agent Harness — Fix & Improve Plan (existing funcs only)
+# Aster Agent Harness — Fix & Improve Plan (existing funcs only)
 
 **Date:** 2026-07-13
 **Scope:** Fix bugs, close fragility, and improve the **functions that already exist** in the agent harness. **No new tools, no new features.** Additive-safe, non-breaking.
@@ -33,7 +33,7 @@ These are the audit's repeatedly-bug-fixed paths. They work in the happy case bu
 ### A4. Compaction: prevent silent lossy fallback + boundary orphaning
 - **Where:** `_maybeCompactThread` (`:1139`), `_summarizeForCompaction` (`:1111`), `selectCompactionBoundary` (`common/compactionHelpers.ts`).
 - **Problem:** if summarization fails it silently drops to deterministic truncation (lossy, no signal); boundary must never split a `tool_use`/`tool_result` pair.
-- **Fix:** on summarizer failure, surface a visible thread notice + retry once before truncation. Add property tests: boundary always snaps forward to a user message; never orphans a `tool_result`. Persist-to-`.orbit/history` path asserted.
+- **Fix:** on summarizer failure, surface a visible thread notice + retry once before truncation. Add property tests: boundary always snaps forward to a user message; never orphans a `tool_result`. Persist-to-`.aster/history` path asserted.
 - **Risk:** Low.
 
 ### A5. MCP interruption best-effort → make cancellation reliable
@@ -65,7 +65,7 @@ These are the audit's repeatedly-bug-fixed paths. They work in the happy case bu
 - **Risk:** Low. High user value.
 
 ### B3. Retry / rate-limit hardening
-- **Where:** agent-loop retry `chatThreadService.ts:2328-2340` (`CHAT_RETRIES=3`, exp backoff, `MAX_RETRY_AFTER_MS=60_000`); per-provider 429 handling scattered (Codex `impl.ts:856`, orbit `orbitProviderChat.ts:170`); 401 messages at `impl.ts:137,287,1429`.
+- **Where:** agent-loop retry `chatThreadService.ts:2328-2340` (`CHAT_RETRIES=3`, exp backoff, `MAX_RETRY_AFTER_MS=60_000`); per-provider 429 handling scattered (Codex `impl.ts:856`, aster `orbitProviderChat.ts:170`); 401 messages at `impl.ts:137,287,1429`.
 - **Problem:** coarse — fixed exponential backoff, single global cap, inconsistent `Retry-After` honoring and 401/429 messaging across providers.
 - **Fix:** centralize retry/backoff policy; honor `Retry-After` uniformly across all providers; consistent 401 ("invalid key") / 429 ("rate limited, retrying") surfacing. No new providers — just make the existing paths uniform.
 - **Risk:** Med.
@@ -153,6 +153,6 @@ These are the audit's repeatedly-bug-fixed paths. They work in the happy case bu
 ## Non-breaking guardrails (every item)
 - No tool schema/semantics changes; no new tools. Existing `builtinTools` contract untouched.
 - Behavior changes (C1, C2, D1, B2, B4) ship behind settings flags defaulting to **current** behavior.
-- Per item: `npm run buildreact` (edit `src/`, never `src2/`/`out/`), typecheck `--max-old-space-size=8192`, orbit unit tests via `index.js --runGlob` (one known pre-existing plan-mode Shell failure expected).
+- Per item: `npm run buildreact` (edit `src/`, never `src2/`/`out/`), typecheck `--max-old-space-size=8192`, aster unit tests via `index.js --runGlob` (one known pre-existing plan-mode Shell failure expected).
 - Tool schemas that change must round-trip all 4 serializers (Anthropic/OpenAI/Gemini/Codex) + XML fallback.
 - Prompt-cache byte-identity (A6) is a merge gate for any harness-context change.

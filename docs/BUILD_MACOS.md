@@ -1,4 +1,4 @@
-# Building Orbit for macOS
+# Building Aster for macOS
 
 Guide for building a distributable `.app` and `.dmg` on macOS (Apple Silicon and Intel).
 
@@ -28,7 +28,7 @@ One command builds, creates a DMG, uploads to GitHub Releases, and updates `upda
 
 This also pushes the updated `update/latest.json` to `origin main` itself — that's the file every client reads, so there's no separate manual push step to forget. Pass `SKIP_MANIFEST_PUSH=1` to commit the manifest locally without pushing (e.g. to review the diff first).
 
-Users on older builds get an in-app notification within seconds to a few hours. They click **Install update** — Orbit verifies the downloaded DMG actually mounts and the install location is writable, then copies itself to `/Applications` and relaunches. If that verification fails (corrupt download, no write permission), Orbit now shows an error notification and stays running instead of quitting into a broken state.
+Users on older builds get an in-app notification within seconds to a few hours. They click **Install update** — Aster verifies the downloaded DMG actually mounts and the install location is writable, then copies itself to `/Applications` and relaunches. If that verification fails (corrupt download, no write permission), Aster now shows an error notification and stays running instead of quitting into a broken state.
 
 Requirements: `brew install create-dmg gh` (GitHub CLI authenticated).
 
@@ -45,8 +45,8 @@ Builds Apple Silicon (`arm64`) by default. Add `--dmg` to create a disk image. U
 
 | Artifact | Location |
 |----------|----------|
-| `.app` bundle | `../Orbit-darwin-arm64/` (one folder above the repo) |
-| `.dmg` | `Orbit-<version>-darwin-arm64.dmg` in the repo root |
+| `.app` bundle | `../Aster-darwin-arm64/` (one folder above the repo) |
+| `.dmg` | `Aster-<version>-darwin-arm64.dmg` in the repo root |
 
 Version comes from `product.json` → `orbitVersion`.
 
@@ -79,17 +79,17 @@ NODE_OPTIONS="--max-old-space-size=6144" npm run gulp -- vscode-darwin-arm64-min
 Replace `arm64` with `x64` for Intel. Sign the app, then create the DMG:
 
 ```bash
-./scripts/codesign-macos.sh "../Orbit-darwin-arm64/Orbit.app"
+./scripts/codesign-macos.sh "../Aster-darwin-arm64/Aster.app"
 
 VERSION=$(node -p "require('./product.json').orbitVersion")
 create-dmg \
-  --volname "Orbit" \
+  --volname "Aster" \
   --window-pos 200 120 \
   --window-size 800 400 \
   --icon-size 100 \
   --app-drop-link 600 185 \
-  "Orbit-${VERSION}-darwin-arm64.dmg" \
-  "../Orbit-darwin-arm64"
+  "Aster-${VERSION}-darwin-arm64.dmg" \
+  "../Aster-darwin-arm64"
 ```
 
 **Tips before building:**
@@ -135,7 +135,7 @@ For day-to-day development, do **not** run a full production build. Use watch mo
 
 ```bash
 npm run watch          # or Cmd+Shift+B in VS Code
-./scripts/code.sh      # launch Orbit dev window
+./scripts/code.sh      # launch Aster dev window
 ```
 
 First compile takes ~5 minutes. Reload with Cmd+R after code changes.
@@ -172,7 +172,7 @@ sudo chmod 4755 .build/electron/chrome-sandbox
 
 Install GNU libtool (`brew install libtool`) and ensure it is ahead of the system one in `PATH`.
 
-### "Orbit is damaged and can't be opened" / Gatekeeper blocks the app
+### "Aster is damaged and can't be opened" / Gatekeeper blocks the app
 
 Every build path (`build-macos-local.sh`, `build-macos-lowmem.sh`, `release-local.sh`, `publish-release.sh`, and both GitHub Actions workflows) runs `scripts/codesign-macos.sh` automatically. Without a real Apple Developer ID (see below), this **ad-hoc signs** the app. The script signs the Electron bundle **inner → outer** (nested `.dylib`/`.node`, then the Helper `.app`s, then frameworks, then the outer app) rather than relying on `codesign --deep`, which is unreliable on Electron bundles and can produce a seal that breaks when the DMG is copied to another Mac — the usual cause of "is damaged" reappearing on someone else's machine. A valid ad-hoc seal is enough to stop the fatal "is damaged" dialog on Apple Silicon, but Gatekeeper will still show "Apple could not verify this app is free of malware" on first launch, since ad-hoc signing has no verifiable publisher identity. This is expected until real signing + notarization is configured.
 
@@ -180,7 +180,7 @@ Every build path (`build-macos-local.sh`, `build-macos-lowmem.sh`, `release-loca
 
 To open a browser-downloaded DMG build anyway:
 
-- Right-click (or Control-click) `Orbit.app` → **Open** → **Open Anyway**, or
+- Right-click (or Control-click) `Aster.app` → **Open** → **Open Anyway**, or
 - System Settings → Privacy & Security → scroll to the blocked-app notice → **Open Anyway**, or
 
 If you instead see the old **"is damaged and can't be opened. You should move it to the Bin."** message, the DMG was built before signing was wired in — rebuild it.
@@ -204,7 +204,7 @@ Entitlements are scoped per Electron process under `build/azure-pipelines/darwin
 
 Note: real Developer ID signing alone still isn't enough to fully clear Gatekeeper — Apple also requires notarization (`xcrun notarytool` + `xcrun stapler`) for a download to open with zero prompts. That's not wired in currently; ad-hoc signing is the fix in place today (see Troubleshooting above for what that means for end users).
 
-The upstream VS Code Azure/ESRP signing pipeline under `build/azure-pipelines/**` and `build/darwin/sign.js` is Microsoft-internal tooling, not used by Orbit's release process — ignore it.
+The upstream VS Code Azure/ESRP signing pipeline under `build/azure-pipelines/**` and `build/darwin/sign.js` is Microsoft-internal tooling, not used by Aster's release process — ignore it.
 
 ## Architecture reference
 
@@ -226,4 +226,4 @@ All Apple Silicon chips share one `arm64` binary — no separate M1/M2/M4 builds
 
 **Flow:** App checks manifest → downloads DMG if newer → shows notification → user clicks Install → macOS copies to `/Applications` and relaunches.
 
-**Manual check:** Command Palette → `Orbit: Check for Updates`
+**Manual check:** Command Palette → `Aster: Check for Updates`

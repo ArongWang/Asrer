@@ -8,7 +8,7 @@ import * as vscode from 'vscode';
 /**
  * Thin launcher for the integrated native browser.
  *
- * The actual browser is implemented in the Orbit workbench as a `WebContentsView`-backed
+ * The actual browser is implemented in the Aster workbench as a `WebContentsView`-backed
  * editor pane (see `src/vs/workbench/contrib/browserView/`). This extension only forwards
  * the two public commands (`simpleBrowser.show` and `simpleBrowser.api.open`) and the
  * external-URI-opener registration to the workbench-internal `_browserView.openEditor`

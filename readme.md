@@ -2,7 +2,7 @@
 
 <div align="center">
 
-# Orbit Editor
+# Aster Editor
 
 **An open-source AI-powered code editor. Like Cursor. Any provider you want.**
 
@@ -18,9 +18,9 @@ https://github.com/user-attachments/assets/01c51dec-f037-43d9-b68b-2e3bdc582270
 
 </div>
 
-Orbit Editor is an open-source AI code editor forked from [Void Editor](https://github.com/voideditor/void) and [VS Code](https://github.com/microsoft/vscode). Run AI agents on your codebase, checkpoint and visualize changes, and bring any model or host locally — messages go directly to providers without retaining your data.
+Aster Editor is an open-source AI code editor forked from [Void Editor](https://github.com/voideditor/void) and [VS Code](https://github.com/microsoft/vscode). Run AI agents on your codebase, checkpoint and visualize changes, and bring any model or host locally — messages go directly to providers without retaining your data.
 
-This repo contains the full source code for Orbit Editor's desktop app. If you're new, welcome!
+This repo contains the full source code for Aster Editor's desktop app. If you're new, welcome!
 
 ## Features
 
@@ -33,7 +33,7 @@ This repo contains the full source code for Orbit Editor's desktop app. If you'r
 
 ## Download
 
-Orbit Editor is currently in **beta** and available for **macOS** (Apple Silicon and Intel). Windows and Linux support is coming soon.
+Aster Editor is currently in **beta** and available for **macOS** (Apple Silicon and Intel). Windows and Linux support is coming soon.
 
 **Recommended — verified one-line install:**
 
@@ -42,16 +42,16 @@ curl -fsSL https://raw.githubusercontent.com/ashish200729/orbiteditor/main/insta
 ```
 
 This verifies the signed update manifest, DMG checksum, and app code signature
-before installing Orbit into `/Applications`.
+before installing Aster into `/Applications`.
 
 **Alternative — download the `.dmg`** from
 [Releases](https://github.com/ashish200729/orbiteditor/releases) or
-[orbiteditorai.com](https://orbiteditorai.com), then drag Orbit to Applications.
-Because Orbit is not (yet) notarized by Apple, a DMG downloaded through a browser
-is quarantined and macOS shows *"Apple could not verify Orbit is free of
+[orbiteditorai.com](https://orbiteditorai.com), then drag Aster to Applications.
+Because Aster is not (yet) notarized by Apple, a DMG downloaded through a browser
+is quarantined and macOS shows *"Apple could not verify Aster is free of
 malware."* You can approve it once using either supported macOS flow:
 
-- Right-click `Orbit.app` → **Open** → **Open Anyway**, or
+- Right-click `Aster.app` → **Open** → **Open Anyway**, or
 - System Settings → Privacy & Security → **Open Anyway**
 
 ## Demo
@@ -62,28 +62,28 @@ malware."* You can approve it once using either supported macOS flow:
 
 ## About
 
-Orbit Editor is a fork of [Void Editor](https://github.com/voideditor/void), which itself is a fork of [VS Code](https://github.com/microsoft/vscode). We are grateful to both projects for their excellent foundation.
+Aster Editor is a fork of [Void Editor](https://github.com/voideditor/void), which itself is a fork of [VS Code](https://github.com/microsoft/vscode). We are grateful to both projects for their excellent foundation.
 
 ## Reference
 
-Orbit Editor is a fork of the [vscode](https://github.com/microsoft/vscode) repository. For a guide to our codebase, see [ORBIT_CODEBASE_GUIDE](./ORBIT_CODEBASE_GUIDE.md).
+Aster Editor is a fork of the [vscode](https://github.com/microsoft/vscode) repository. For a guide to our codebase, see [ASTER_CODEBASE_GUIDE](./ASTER_CODEBASE_GUIDE.md).
 
-For a guide on how to develop your own version of Orbit, see [HOW_TO_CONTRIBUTE](./HOW_TO_CONTRIBUTE.md).
+For a guide on how to develop your own version of Aster, see [HOW_TO_CONTRIBUTE](./HOW_TO_CONTRIBUTE.md).
 
 Additional feature docs:
 
 - [Plan mode](./docs/plan-mode.md)
-- [Subagents](./docs/orbit-subagents.md)
+- [Subagents](./docs/aster-subagents.md)
 
 ## Contributing
 
-1. To get started working on Orbit, check out our [Project Board](https://github.com/ashish200729/orbiteditor/projects)! You can also see [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md).
+1. To get started working on Aster, check out our [Project Board](https://github.com/ashish200729/orbiteditor/projects)! You can also see [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md).
 2. Feel free to open issues and pull requests!
 3. Please read our [Code of Conduct](./CODE_OF_CONDUCT.md) before participating.
 
 ## License
 
-Orbit Editor's additions and modifications are licensed under the Apache License 2.0.
+Aster Editor's additions and modifications are licensed under the Apache License 2.0.
 
 The VS Code base is licensed under the MIT License.
 
@@ -99,6 +99,6 @@ To report a security vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## Sample Notes
 
-Orbit around ideas.
+Aster around ideas.
 Explore new possibilities.
 Create with confidence.

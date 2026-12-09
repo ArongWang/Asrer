@@ -5,7 +5,7 @@
 
 /**
  * Service for managing custom sub-agent definitions stored as `.md` files under
- * ~/.orbit/agents (user) and <workspace>/.orbit/agents (project). Mirrors
+ * ~/.aster/agents (user) and <workspace>/.aster/agents (project). Mirrors
  * skillImportService: scaffold a new agent, delete an Aster-owned agent, and force
  * a registry reload so the Customize UI reflects changes without a restart.
  */
@@ -124,10 +124,10 @@ class SubAgentImportService implements ISubAgentImportService {
 	async deleteAgent(agentFilePath: string): Promise<boolean> {
 		if (!agentFilePath) return false;
 		const agentFile = URI.file(agentFilePath);
-		const agentsDir = dirname(agentFile);   // <root>/.orbit/agents
-		const orbitDir = dirname(agentsDir);    // <root>/.orbit
+		const agentsDir = dirname(agentFile);   // <root>/.aster/agents
+		const orbitDir = dirname(agentsDir);    // <root>/.aster
 
-		// Safety guard: only ever delete a `.md` directly inside a `.orbit/agents` directory.
+		// Safety guard: only ever delete a `.md` directly inside a `.aster/agents` directory.
 		if (basename(agentsDir) !== 'agents' || basename(orbitDir) !== '.aster' || !agentFilePath.endsWith('.md')) {
 			this._logService.error(`[SubAgentImportService] Refusing to delete unexpected path: ${agentFilePath}`);
 			return false;

@@ -1,5 +1,5 @@
 /*--------------------------------------------------------------------------------------
- *  Copyright 2025 Orbit Editor. All rights reserved.
+ *  Copyright 2025 Aster Editor. All rights reserved.
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
@@ -153,7 +153,7 @@
 }
 
 /* Keyboard-only focus indicator. Uses VS Code's --vscode-focusBorder token,
-   falling back to the Orbit link color, with a 2px outline for visibility
+   falling back to the Aster link color, with a 2px outline for visibility
    (above the WCAG 2.1 1.4.11 minimum). */
 *:focus-visible {
 	outline: 2px solid var(--vscode-focusBorder, var(--void-link-color)) !important;
@@ -1245,7 +1245,7 @@ select:-webkit-autofill:focus {
 }
 
 /*
- * Orbit activity animations.
+ * Aster activity animations.
  * These are pure CSS so the browser interpolates them natively (off the JS main thread for
  * transform/opacity), instead of framer-motion driving a per-frame rAF loop for every instance.
  * Many of these run continuously and simultaneously during an agent run, so keeping them off the
@@ -1508,7 +1508,7 @@ select:-webkit-autofill:focus {
 }
 
 /* ============================================
-   Orbit Settings Page
+   Aster Settings Page
    ============================================ */
 
 .settings-shell {
