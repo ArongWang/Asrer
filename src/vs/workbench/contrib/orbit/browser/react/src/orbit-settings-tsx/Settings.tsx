@@ -29,6 +29,7 @@ import { StorageScope, StorageTarget } from '../../../../../../../platform/stora
 import { consumePendingAsterSettingsTab } from '../../../orbitSettingsNavigation.js';
 import { ProvidersSection } from './ProvidersSection.js';
 import { RunnersSection } from './RunnersSection.js';
+import { SUPPORTED_UI_LOCALES, setActiveUiLocale, t, toUiLocale } from '../../../../common/orbitI18n.js';
 
 type Tab =
 	| 'models'
@@ -103,9 +104,9 @@ const RefreshModelButton = ({ providerName }: { providerName: RefreshableProvide
 			</button>
 		}
 
-		text={justFinished === 'finished' ? `${providerTitle} Models are up-to-date!`
-			: justFinished === 'error' ? `${providerTitle} not found!`
-				: `Manually refresh ${providerTitle} models.`}
+		text={justFinished === 'finished' ? t('settings.models.refresh.upToDate', { provider: providerTitle })
+			: justFinished === 'error' ? t('settings.models.refresh.notFound', { provider: providerTitle })
+				: t('settings.models.refresh.manual', { provider: providerTitle })}
 	/>
 }
 
@@ -137,7 +138,7 @@ export const CheckmarkButton = ({ text, className }: { text?: string, className?
 }
 
 
-const AddButton = ({ disabled, text = 'Add', ...props }: { disabled?: boolean, text?: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) => {
+const AddButton = ({ disabled, text = t('settings.models.add.submit'), ...props }: { disabled?: boolean, text?: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) => {
 	return <button
 		disabled={disabled}
 		className={`bg-void-bg-1 border border-void-border-2 px-3 py-1 text-void-fg-1 rounded-sm ${!disabled ? 'hover:bg-void-bg-2 cursor-pointer' : 'opacity-50 cursor-not-allowed'}`}
@@ -169,7 +170,7 @@ const ConfirmButton = ({ children, onConfirm, className }: { children: React.Rea
 					setConfirm(false);
 				}
 			}}>
-				{confirm ? `Confirm Reset` : children}
+				{confirm ? t('settings.general.confirmReset') : children}
 			</VoidButtonBgDarken>
 		</div>
 	);
@@ -243,11 +244,11 @@ const SimpleModelSettingsDialog = ({
 			try {
 				parsedInput = JSON.parse(textAreaRef.current.value);
 			} catch (e) {
-				setErrorMsg('Invalid JSON');
+				setErrorMsg(t('settings.models.dialog.invalidJson'));
 				return;
 			}
 		} else {
-			setErrorMsg('Invalid JSON');
+			setErrorMsg(t('settings.models.dialog.invalidJson'));
 			return;
 		}
 
@@ -290,7 +291,7 @@ const SimpleModelSettingsDialog = ({
 			>
 				<div className="flex justify-between items-center mb-4">
 					<h3 className="text-lg font-medium">
-						Change Defaults for {modelName} ({displayInfoOfProviderName(providerName).title})
+						{t('settings.models.dialog.title', { model: modelName, provider: displayInfoOfProviderName(providerName).title })}
 					</h3>
 					<button
 						onClick={onClose}
@@ -302,22 +303,22 @@ const SimpleModelSettingsDialog = ({
 
 				{/* Display model recognition status */}
 				<div className="text-sm text-void-fg-3 mb-4">
-					{type === 'default' ? `${modelName} comes packaged with Aster, so you shouldn't need to change these settings.`
+					{type === 'default' ? t('settings.models.dialog.packaged', { model: modelName })
 						: isUnrecognizedModel
-							? `Model not recognized by Aster.`
-							: `Aster recognizes ${modelName} ("${recognizedModelName}").`}
+							? t('settings.models.dialog.unrecognized')
+							: t('settings.models.dialog.recognized', { model: modelName, recognized: recognizedModelName ?? '' })}
 				</div>
 
 
 				{/* override toggle */}
 				<div className="flex items-center gap-2 mb-4">
 					<VoidSwitch size='xs' value={overrideEnabled} onChange={setOverrideEnabled} />
-					<span className="text-void-fg-3 text-sm">Override model defaults</span>
+					<span className="text-void-fg-3 text-sm">{t('settings.models.dialog.overrideLabel')}</span>
 				</div>
 
 				{/* Informational link */}
 				{overrideEnabled && <div className="text-sm text-void-fg-3 mb-4">
-					<ChatMarkdownRender string={`See the [source code](${sourcecodeOverridesLink}) for a reference on how to set this JSON (advanced).`} chatMessageLocation={undefined} />
+					<ChatMarkdownRender string={t('settings.models.dialog.sourceHint', { link: sourcecodeOverridesLink })} chatMessageLocation={undefined} />
 				</div>}
 
 				<textarea
@@ -335,13 +336,13 @@ const SimpleModelSettingsDialog = ({
 
 				<div className="flex justify-end gap-2 mt-4">
 					<VoidButtonBgDarken onClick={onClose} className="px-3 py-1">
-						Cancel
+						{t('settings.models.dialog.cancel')}
 					</VoidButtonBgDarken>
 					<VoidButtonBgDarken
 						onClick={onSave}
 						className="px-3 py-1"
 					>
-						Save
+						{t('settings.models.dialog.save')}
 					</VoidButtonBgDarken>
 				</div>
 			</div>
@@ -417,17 +418,17 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 	// Add model handler
 	const handleAddModel = () => {
 		if (!userChosenProviderName) {
-			setErrorString('Please select a provider.');
+			setErrorString(t('settings.models.add.error.noProvider'));
 			return;
 		}
 		if (!modelName) {
-			setErrorString('Please enter a model name.');
+			setErrorString(t('settings.models.add.error.noName'));
 			return;
 		}
 
 		// Check if model already exists
 		if (settingsState.settingsOfProvider[userChosenProviderName].models.find(m => m.modelName === modelName)) {
-			setErrorString(`This model already exists.`);
+			setErrorString(t('settings.models.add.error.exists'));
 			return;
 		}
 
@@ -450,7 +451,7 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 				type='text'
 				value={searchQuery}
 				onChange={e => setSearchQuery(e.target.value)}
-				placeholder='Search models…'
+				placeholder={t('settings.models.search.placeholder')}
 				className='@@settings-model-search-input'
 			/>
 			{searchQuery && (
@@ -460,7 +461,7 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 					className='@@settings-model-search-clear'
 					data-tooltip-id='void-tooltip'
 					data-tooltip-place='top'
-					data-tooltip-content='Clear search'
+					data-tooltip-content={t('settings.models.search.clear')}
 				>
 					<X size={13} />
 				</button>
@@ -469,8 +470,8 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 
 		{filteredModelDump.length === 0 && trimmedQuery ? (
 			<div className='@@settings-model-empty'>
-				No models match &ldquo;{searchQuery.trim()}&rdquo;.{' '}
-				<button type='button' className='@@settings-model-empty-clear' onClick={() => setSearchQuery('')}>Clear search</button>
+				{t('settings.models.empty', { q: searchQuery.trim() })}{' '}
+				<button type='button' className='@@settings-model-empty-clear' onClick={() => setSearchQuery('')}>{t('settings.models.search.clear')}</button>
 			</div>
 		) : null}
 
@@ -486,16 +487,16 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 			const value = disabled ? false : !isHidden
 
 			const tooltipName = (
-				disabled ? `Add ${providerTitle} to enable`
-					: value === true ? 'Show in Dropdown'
-						: 'Hide from Dropdown'
+				disabled ? t('settings.models.row.addProviderToEnable', { provider: providerTitle })
+					: value === true ? t('settings.models.row.showInDropdown')
+						: t('settings.models.row.hideFromDropdown')
 			)
 
 
 			const detailAboutModel = type === 'autodetected' ?
-				<Asterisk size={14} className="inline-block align-text-top text-void-fg-3" data-tooltip-id='void-tooltip' data-tooltip-place='right' data-tooltip-content='Detected locally' />
+				<Asterisk size={14} className="inline-block align-text-top text-void-fg-3" data-tooltip-id='void-tooltip' data-tooltip-place='right' data-tooltip-content={t('settings.models.row.detectedLocally')} />
 				: type === 'custom' ?
-					<Asterisk size={14} className="inline-block align-text-top text-void-fg-3" data-tooltip-id='void-tooltip' data-tooltip-place='right' data-tooltip-content='Custom model' />
+					<Asterisk size={14} className="inline-block align-text-top text-void-fg-3" data-tooltip-id='void-tooltip' data-tooltip-place='right' data-tooltip-content={t('settings.models.row.customModel')} />
 					: undefined
 
 			const hasOverrides = !!settingsState.overridesOfModel?.[providerName]?.[modelName]
@@ -526,7 +527,7 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 								onClick={() => { setOpenSettingsModel({ modelName, providerName, type }) }}
 								data-tooltip-id='void-tooltip'
 								data-tooltip-place='right'
-								data-tooltip-content='Advanced Settings'
+								data-tooltip-content={t('settings.models.row.advancedSettings')}
 								className={`${hasOverrides ? '' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}
 							>
 								<Plus size={12} className="text-void-fg-3 opacity-50" />
@@ -556,7 +557,7 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 							onClick={() => { settingsStateService.deleteModel(providerName, modelName); }}
 							data-tooltip-id='void-tooltip'
 							data-tooltip-place='right'
-							data-tooltip-content='Delete'
+							data-tooltip-content={t('settings.models.row.delete')}
 							className={`${hasOverrides ? '' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}
 						>
 							<X size={12} className="text-void-fg-3 opacity-50" />
@@ -569,7 +570,7 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 		{/* Add Model Section */}
 		{showCheckmark ? (
 			<div className="mt-4">
-				<CheckmarkButton text='Added' className="bg-void-bg-2 text-void-fg-1 px-3 py-1 rounded-sm" />
+				<CheckmarkButton text={t('settings.models.add.added')} className="bg-void-bg-2 text-void-fg-1 px-3 py-1 rounded-sm" />
 			</div>
 		) : isAddModelOpen ? (
 			<div className="mt-4">
@@ -581,8 +582,8 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 							options={providersToShow}
 							selectedOption={userChosenProviderName}
 							onChangeOption={(pn) => setUserChosenProviderName(pn)}
-							getOptionDisplayName={(pn) => pn ? displayInfoOfProviderName(pn).title : 'Provider Name'}
-							getOptionDropdownName={(pn) => pn ? displayInfoOfProviderName(pn).title : 'Provider Name'}
+							getOptionDisplayName={(pn) => pn ? displayInfoOfProviderName(pn).title : t('settings.models.add.providerPlaceholder')}
+							getOptionDropdownName={(pn) => pn ? displayInfoOfProviderName(pn).title : t('settings.models.add.providerPlaceholder')}
 							getOptionsEqual={(a, b) => a === b}
 							className="max-w-32 mx-2 w-full resize-none bg-void-bg-1 text-void-fg-1 placeholder:text-void-fg-3 border border-void-border-2 focus:border-void-border-1 py-1 px-2 rounded"
 							arrowTouchesText={false}
@@ -595,7 +596,7 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 							value={modelName}
 							compact={true}
 							onChangeValue={setModelName}
-							placeholder='Model Name'
+							placeholder={t('settings.models.add.modelPlaceholder')}
 							className='max-w-32'
 						/>
 					</ErrorBoundary>
@@ -637,7 +638,7 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 			>
 				<div className="flex items-center gap-1">
 					<Plus size={16} />
-					<span>Add a model</span>
+					<span>{t('settings.models.add.cta')}</span>
 				</div>
 			</div>
 		)}
@@ -681,7 +682,7 @@ export const AutoDetectLocalModelsToggle = () => {
 				metricsService.capture('Click', { action: 'Autorefresh Toggle', settingName, enabled: newVal })
 			}}
 		/>}
-		text={`Automatically detect local providers and models (${refreshableProviderNames.map(providerName => displayInfoOfProviderName(providerName).title).join(', ')}).`}
+		text={t('settings.models.autoDetect', { providers: refreshableProviderNames.map(providerName => displayInfoOfProviderName(providerName).title).join(', ') })}
 	/>
 
 
@@ -694,7 +695,7 @@ export const AIInstructionsBox = () => {
 	return <VoidInputBox2
 		className='min-h-[81px] p-3 rounded-sm'
 		initValue={voidSettingsState.globalSettings.aiInstructions}
-		placeholder={`Do not change my indentation or delete my comments. When writing TS or JS, do not add ;'s. Write new code using Rust if possible. `}
+		placeholder={t('settings.general.aiInstructions.placeholder')}
 		multiline
 		onChangeText={(newText) => {
 			voidSettingsService.setGlobalSetting('aiInstructions', newText)
@@ -717,9 +718,9 @@ const FastApplyMethodDropdown = () => {
 		options={options}
 		selectedOption={voidSettingsService.state.globalSettings.enableFastApply}
 		onChangeOption={onChangeOption}
-		getOptionDisplayName={(val) => val ? 'Fast Apply' : 'Slow Apply'}
-		getOptionDropdownName={(val) => val ? 'Fast Apply' : 'Slow Apply'}
-		getOptionDropdownDetail={(val) => val ? 'Output Search/Replace blocks' : 'Rewrite whole files'}
+		getOptionDisplayName={(val) => val ? t('settings.features.fastApply.fast') : t('settings.features.fastApply.slow')}
+		getOptionDropdownName={(val) => val ? t('settings.features.fastApply.fast') : t('settings.features.fastApply.slow')}
+		getOptionDropdownDetail={(val) => val ? t('settings.features.fastApply.fastDetail') : t('settings.features.fastApply.slowDetail')}
 		getOptionsEqual={(a, b) => a === b}
 	/>
 
@@ -741,35 +742,35 @@ const SemanticSearchSettings = () => {
 	const isIndexing = status.state === 'indexing'
 	const progress = status.progress === undefined ? undefined : Math.max(0, Math.min(100, status.progress))
 	const progressRounded = progress === undefined ? undefined : Math.round(progress)
-	const phaseLabel = status.phase === 'loading' ? 'Loading saved index'
-		: status.phase === 'scanning' ? 'Scanning workspace'
-			: status.phase === 'saving' ? 'Saving local index'
-				: status.operation === 'incremental' ? 'Updating changed files' : 'Embedding codebase'
-	const stateLabel = status.state === 'ready' ? (status.error ? 'Index ready · update failed' : 'Index ready')
-		: status.state === 'error' ? 'Indexing failed'
-			: status.state === 'paused' ? 'Indexing paused'
-				: status.state === 'empty' ? 'No index built'
-					: status.state === 'loading' ? 'Loading index'
-						: isIndexing ? phaseLabel : 'Semantic search disabled'
+	const phaseLabel = status.phase === 'loading' ? t('settings.semantic.phase.loadingSaved')
+		: status.phase === 'scanning' ? t('settings.semantic.phase.scanning')
+			: status.phase === 'saving' ? t('settings.semantic.phase.saving')
+				: status.operation === 'incremental' ? t('settings.semantic.phase.updating') : t('settings.semantic.phase.embedding')
+	const stateLabel = status.state === 'ready' ? (status.error ? t('settings.semantic.state.readyUpdateFailed') : t('settings.semantic.state.ready'))
+		: status.state === 'error' ? t('settings.semantic.state.failed')
+			: status.state === 'paused' ? t('settings.semantic.state.paused')
+				: status.state === 'empty' ? t('settings.semantic.state.empty')
+					: status.state === 'loading' ? t('settings.semantic.state.loading')
+						: isIndexing ? phaseLabel : t('settings.semantic.state.disabled')
 	const errorGuidance = status.error
 		? /context length|context window|too many tokens|input length/i.test(status.error)
-			? 'Aster automatically retries oversized chunks. If this remains, choose an embedding model with a larger context window.'
+			? t('settings.semantic.guidance.context')
 			: /401|403|authentication|API key|permission/i.test(status.error)
-				? 'Check the API key and confirm that it can use the configured embedding model.'
+				? t('settings.semantic.guidance.auth')
 				: /404|not found/i.test(status.error)
-					? 'Check both the endpoint URL and embedding model name.'
+					? t('settings.semantic.guidance.notFound')
 					: /ECONNREFUSED|Failed to fetch|timed? out|network|socket/i.test(status.error)
-						? 'Confirm the provider is running and reachable from this computer, then retry.'
-						: 'Review the provider settings, then retry. Your last successful local index is preserved when available.'
+						? t('settings.semantic.guidance.network')
+						: t('settings.semantic.guidance.generic')
 		: undefined
 	const canDelete = status.indexedChunks > 0 || status.lastIndexedAt !== undefined || status.state === 'paused' || status.state === 'error'
 
 	const deleteIndex = useCallback(async () => {
 		const result = await dialogService.confirm({
 			type: 'warning',
-			message: 'Delete the semantic codebase index?',
-			detail: 'This removes locally stored embeddings and metadata. Your source files are not changed.',
-			primaryButton: 'Delete Index',
+			message: t('settings.semantic.delete.title'),
+			detail: t('settings.semantic.delete.detail'),
+			primaryButton: t('settings.semantic.delete.confirm'),
 		})
 		if (!result.confirmed) return
 		setDeleting(true)
@@ -780,40 +781,40 @@ const SemanticSearchSettings = () => {
 
 	return <>
 		<SettingsCell
-			label="Semantic Codebase Search"
-			description="Build a private local workspace index so agents can find code by meaning. Disabled by default."
+			label={t('settings.semantic.search.label')}
+			description={t('settings.semantic.search.description')}
 			showDivider
 		>
 			<VoidSwitch size='xs' value={settings.semanticSearchEnabled} onChange={value => settingsService.setGlobalSetting('semanticSearchEnabled', value)} />
 		</SettingsCell>
 		{settings.semanticSearchEnabled && <div className='@@settings-nested flex flex-col gap-2'>
 			<div className='@@settings-nested-row'>
-				<span className='@@settings-nested-label'>Embedding provider</span>
+				<span className='@@settings-nested-label'>{t('settings.semantic.embeddingProvider')}</span>
 				<VoidCustomDropdownBox
 					options={providers}
 					selectedOption={settings.semanticEmbeddingProvider}
 					onChangeOption={provider => settingsService.setGlobalSetting('semanticEmbeddingProvider', provider)}
-					getOptionDisplayName={provider => provider === 'ollama' ? 'Ollama' : 'OpenAI-compatible'}
-					getOptionDropdownName={provider => provider === 'ollama' ? 'Ollama (local or remote)' : 'OpenAI-compatible'}
+					getOptionDisplayName={provider => provider === 'ollama' ? 'Ollama' : t('settings.semantic.provider.openAICompatible')}
+					getOptionDropdownName={provider => provider === 'ollama' ? t('settings.semantic.provider.ollama') : t('settings.semantic.provider.openAICompatible')}
 					getOptionsEqual={(a, b) => a === b}
 					className='text-xs text-void-fg-3 bg-void-bg-1 border border-void-border-1 rounded px-1'
 				/>
 			</div>
 			<label className='@@semantic-index-field'>
-				<span>Endpoint</span>
-				<VoidSimpleInputBox value={settings.semanticEmbeddingEndpoint} onChangeValue={value => settingsService.setGlobalSetting('semanticEmbeddingEndpoint', value)} placeholder='http://localhost:11434' aria-label='Embedding endpoint' spellCheck={false} autoCapitalize='none' compact />
+				<span>{t('settings.semantic.endpoint')}</span>
+				<VoidSimpleInputBox value={settings.semanticEmbeddingEndpoint} onChangeValue={value => settingsService.setGlobalSetting('semanticEmbeddingEndpoint', value)} placeholder='http://localhost:11434' aria-label={t('settings.semantic.aria.endpoint')} spellCheck={false} autoCapitalize='none' compact />
 			</label>
 			<label className='@@semantic-index-field'>
-				<span>Model</span>
-				<VoidSimpleInputBox value={settings.semanticEmbeddingModel} onChangeValue={value => settingsService.setGlobalSetting('semanticEmbeddingModel', value)} placeholder='nomic-embed-text' aria-label='Embedding model' spellCheck={false} autoCapitalize='none' compact />
+				<span>{t('settings.semantic.model')}</span>
+				<VoidSimpleInputBox value={settings.semanticEmbeddingModel} onChangeValue={value => settingsService.setGlobalSetting('semanticEmbeddingModel', value)} placeholder='nomic-embed-text' aria-label={t('settings.semantic.aria.model')} spellCheck={false} autoCapitalize='none' compact />
 			</label>
 			{settings.semanticEmbeddingProvider === 'openAICompatible' && <label className='@@semantic-index-field'>
-				<span>API key <span className='@@semantic-index-optional'>(optional)</span></span>
-				<VoidSimpleInputBox value={settings.semanticEmbeddingApiKey} onChangeValue={value => settingsService.setGlobalSetting('semanticEmbeddingApiKey', value)} placeholder='API key' aria-label='Embedding API key' passwordBlur compact />
+				<span>{t('settings.semantic.apiKey')} <span className='@@semantic-index-optional'>{t('settings.semantic.optional')}</span></span>
+				<VoidSimpleInputBox value={settings.semanticEmbeddingApiKey} onChangeValue={value => settingsService.setGlobalSetting('semanticEmbeddingApiKey', value)} placeholder='API key' aria-label={t('settings.semantic.aria.apiKey')} passwordBlur compact />
 			</label>}
-			<div className='text-xs text-void-warning'>Source chunks and search queries are sent to this endpoint. Only use a provider you trust.</div>
+			<div className='text-xs text-void-warning'>{t('settings.semantic.privacyNote')}</div>
 
-			<section className={`@@semantic-index-status @@semantic-index-status--${status.state}`} aria-label='Semantic index status'>
+			<section className={`@@semantic-index-status @@semantic-index-status--${status.state}`} aria-label={t('settings.semantic.aria.status')}>
 				<div className='@@semantic-index-status-header'>
 					<div className='@@semantic-index-status-title' role='status' aria-live='polite'>
 						<span className='@@semantic-index-state-icon' aria-hidden='true'>
@@ -837,11 +838,11 @@ const SemanticSearchSettings = () => {
 
 				{isIndexing && <div className='@@semantic-index-phase'>
 					<span>{phaseLabel}</span>
-					{status.processedFiles !== undefined && status.totalFiles !== undefined ? <span>{status.processedFiles.toLocaleString()} of {status.totalFiles.toLocaleString()} files{status.indexedChunks ? ` · ${status.indexedChunks.toLocaleString()} chunks` : ''}</span> : null}
+					{status.processedFiles !== undefined && status.totalFiles !== undefined ? <span>{t('settings.semantic.progress.counts', { processed: status.processedFiles.toLocaleString(), total: status.totalFiles.toLocaleString() })}{status.indexedChunks ? t('settings.semantic.progress.chunks', { count: status.indexedChunks.toLocaleString() }) : ''}</span> : null}
 				</div>}
 
 				{status.currentFile && isIndexing ? <div className='@@semantic-index-current' title={status.currentFile}>{status.currentFile}</div> : null}
-				{isIndexing && status.recentFiles?.length ? <div className='@@semantic-index-recent' aria-label='Recently processed files'>
+				{isIndexing && status.recentFiles?.length ? <div className='@@semantic-index-recent' aria-label={t('settings.semantic.aria.recent')}>
 					{status.recentFiles.map((file, index) => <div key={`${file}:${index}`} title={file}><span aria-hidden='true'>·</span><span>{file}</span></div>)}
 				</div> : null}
 
@@ -851,16 +852,16 @@ const SemanticSearchSettings = () => {
 				</div> : null}
 
 				{status.state === 'ready' && !status.error ? <div className='@@semantic-index-summary'>
-					<span>{status.indexedFiles.toLocaleString()} files</span>
-					<span>{status.indexedChunks.toLocaleString()} chunks</span>
-					{status.lastIndexedAt ? <span>Updated {formatLastIndexed(status.lastIndexedAt)}</span> : null}
+					<span>{t('settings.semantic.summary.files', { count: status.indexedFiles.toLocaleString() })}</span>
+					<span>{t('settings.semantic.summary.chunks', { count: status.indexedChunks.toLocaleString() })}</span>
+					{status.lastIndexedAt ? <span>{t('settings.semantic.summary.updated', { time: formatLastIndexed(status.lastIndexedAt) })}</span> : null}
 				</div> : null}
 
 				<div className='@@semantic-index-actions'>
-					{isIndexing ? <button type='button' className='@@semantic-index-action' onClick={() => semanticService.pause()}><Pause size={13} aria-hidden='true' /> Pause</button>
-						: status.state === 'paused' ? <button type='button' className='@@semantic-index-action @@semantic-index-action--primary' onClick={() => void semanticService.rebuild()}><Play size={13} aria-hidden='true' /> Resume</button>
-							: status.state !== 'loading' ? <button type='button' className='@@semantic-index-action @@semantic-index-action--primary' disabled={!settings.semanticEmbeddingEndpoint.trim() || !settings.semanticEmbeddingModel.trim()} onClick={() => void semanticService.rebuild()}><RefreshCw size={13} aria-hidden='true' /> {status.state === 'empty' ? 'Build index' : status.state === 'error' || status.error ? 'Retry' : 'Rebuild'}</button> : null}
-					<button type='button' className='@@semantic-index-action @@semantic-index-action--danger' disabled={isIndexing || deleting || !canDelete} onClick={() => void deleteIndex()}><Trash2 size={13} aria-hidden='true' /> {deleting ? 'Deleting…' : 'Delete index'}</button>
+					{isIndexing ? <button type='button' className='@@semantic-index-action' onClick={() => semanticService.pause()}><Pause size={13} aria-hidden='true' /> {t('settings.semantic.action.pause')}</button>
+						: status.state === 'paused' ? <button type='button' className='@@semantic-index-action @@semantic-index-action--primary' onClick={() => void semanticService.rebuild()}><Play size={13} aria-hidden='true' /> {t('settings.semantic.action.resume')}</button>
+							: status.state !== 'loading' ? <button type='button' className='@@semantic-index-action @@semantic-index-action--primary' disabled={!settings.semanticEmbeddingEndpoint.trim() || !settings.semanticEmbeddingModel.trim()} onClick={() => void semanticService.rebuild()}><RefreshCw size={13} aria-hidden='true' /> {status.state === 'empty' ? t('settings.semantic.action.build') : status.state === 'error' || status.error ? t('settings.semantic.action.retry') : t('settings.semantic.action.rebuild')}</button> : null}
+					<button type='button' className='@@semantic-index-action @@semantic-index-action--danger' disabled={isIndexing || deleting || !canDelete} onClick={() => void deleteIndex()}><Trash2 size={13} aria-hidden='true' /> {deleting ? t('settings.semantic.action.deleting') : t('settings.semantic.action.deleteIndex')}</button>
 				</div>
 			</section>
 		</div>}
@@ -891,7 +892,7 @@ const RedoOnboardingButton = ({ className }: { className?: string }) => {
 		className={`text-void-fg-4 flex flex-nowrap text-nowrap items-center hover:brightness-110 cursor-pointer ${className}`}
 		onClick={() => { voidSettingsService.setGlobalSetting('isOnboardingComplete', false) }}
 	>
-		See onboarding screen?
+		{t('settings.general.redoOnboarding')}
 	</div>
 
 }
@@ -934,9 +935,9 @@ export const OneClickSwitchButton = ({ fromEditor = 'VS Code', className = '' }:
 
 	return <>
 		<VoidButtonBgDarken className={`max-w-48 p-4 ${className}`} disabled={transferState.type !== 'done'} onClick={onClick}>
-			{transferState.type === 'done' ? `Transfer from ${fromEditor}`
-				: transferState.type === 'loading' ? <span className='text-nowrap flex flex-nowrap'>Transferring<IconLoading /></span>
-					: transferState.type === 'justfinished' ? <CheckmarkButton text='Settings Transferred' className='bg-void-bg-2 text-void-fg-1' />
+			{transferState.type === 'done' ? t('settings.general.transfer.from', { editor: fromEditor })
+				: transferState.type === 'loading' ? <span className='text-nowrap flex flex-nowrap'>{t('settings.general.transfer.transferring')}<IconLoading /></span>
+					: transferState.type === 'justfinished' ? <CheckmarkButton text={t('settings.general.transfer.done')} className='bg-void-bg-2 text-void-fg-1' />
 						: null
 			}
 		</VoidButtonBgDarken>
@@ -991,7 +992,7 @@ const MCPServerComponent = ({ name, server }: { name: string, server: MCPServer 
 									</span>
 								))
 							) : (
-								<span className="text-xs text-void-fg-3">No tools available</span>
+								<span className="text-xs text-void-fg-3">{t('settings.mcp.noTools')}</span>
 							)}
 						</div>
 					</div>
@@ -999,7 +1000,7 @@ const MCPServerComponent = ({ name, server }: { name: string, server: MCPServer 
 
 				{isOn && server.command && (
 					<div className="mt-3">
-						<div className="@@settings-stat-label mb-1">Command</div>
+						<div className="@@settings-stat-label mb-1">{t('settings.mcp.command')}</div>
 						<div className="px-2 py-1 text-xs font-mono overflow-x-auto whitespace-nowrap text-void-fg-2 rounded"
 							style={{ background: 'color-mix(in srgb, var(--void-fg-1) 5%, transparent)' }}>
 							{server.command}
@@ -1031,7 +1032,7 @@ const MCPServersList = () => {
 		const entries = Object.entries(mcpServiceState.mcpServerOfName)
 		if (entries.length === 0) {
 			content = <div className="text-void-fg-3 text-sm mt-2">
-				No servers found
+				{t('settings.mcp.noServers')}
 			</div>
 		}
 		else {
@@ -1105,24 +1106,24 @@ const SkillRow = ({ skill, onOpen, onToggle, onDelete }: {
 			className={`group flex items-start gap-3 px-4 py-3 border-t border-void-border-3 first:border-t-0 transition-colors ${canOpen ? 'cursor-pointer hover:bg-[color-mix(in_srgb,var(--void-fg-1)_4%,transparent)]' : ''} ${skill.enabled ? '' : 'opacity-55'}`}
 			onClick={canOpen ? () => onOpen(skill) : undefined}
 			role={canOpen ? 'button' : undefined}
-			title={canOpen ? 'Open SKILL.md' : undefined}
+			title={canOpen ? t('settings.skills.openFile') : undefined}
 		>
 			<div className='min-w-0 flex-1'>
 				<div className='flex items-center gap-2'>
 					<span className='text-void-fg-1 text-sm font-medium truncate'>{skill.name}</span>
 					{isBuiltIn && (
 						<span className='text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded text-void-fg-3' style={{ background: 'color-mix(in srgb, var(--void-fg-1) 8%, transparent)' }}>
-							built-in
+							{t('settings.skills.badge.builtIn')}
 						</span>
 					)}
 					{skill.external && (
 						<span className='text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded text-void-fg-3' style={{ background: 'color-mix(in srgb, var(--void-fg-1) 8%, transparent)' }}>
-							global
+							{t('settings.skills.badge.global')}
 						</span>
 					)}
 					{skill.disableModelInvocation && (
 						<span className='text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded text-void-fg-3' style={{ background: 'color-mix(in srgb, var(--void-fg-1) 8%, transparent)' }}>
-							manual
+							{t('settings.skills.badge.manual')}
 						</span>
 					)}
 				</div>
@@ -1138,7 +1139,7 @@ const SkillRow = ({ skill, onOpen, onToggle, onDelete }: {
 					<button
 						className='p-1 rounded text-void-fg-4 opacity-0 group-hover:opacity-100 hover:text-void-fg-1 transition-opacity'
 						onClick={() => onDelete(skill)}
-						title='Delete skill'
+						title={t('settings.skills.delete')}
 					>
 						<Trash2 className='w-3.5 h-3.5' />
 					</button>
@@ -1162,8 +1163,8 @@ const SkillsListView = ({ skills, onOpen, onToggle, onDelete }: {
 	if (skills.length === 0) {
 		return (
 			<div className='rounded-lg border border-void-border-3 bg-void-bg-2 px-4 py-8 text-center'>
-				<p className='text-void-fg-2 text-sm'>No skills yet.</p>
-				<p className='text-void-fg-3 text-xs mt-1'>Import your skills from Cursor, or create a new one.</p>
+				<p className='text-void-fg-2 text-sm'>{t('settings.skills.empty.title')}</p>
+				<p className='text-void-fg-3 text-xs mt-1'>{t('settings.skills.empty.hint')}</p>
 			</div>
 		)
 	}
@@ -1181,18 +1182,17 @@ const SkillsListView = ({ skills, onOpen, onToggle, onDelete }: {
 					className='w-full text-left px-4 py-2.5 border-t border-void-border-3 text-void-fg-3 text-xs hover:bg-[color-mix(in_srgb,var(--void-fg-1)_4%,transparent)] transition-colors'
 					onClick={() => setExpanded(v => !v)}
 				>
-					{expanded ? 'Show less' : `Show all (${skills.length - SKILLS_COLLAPSED_COUNT} more)`}
+					{expanded ? t('settings.skills.showLess') : t('settings.skills.showAll', { count: skills.length - SKILLS_COLLAPSED_COUNT })}
 				</button>
 			)}
 		</div>
 	)
 }
 
-const AGENT_SOURCE_LABEL: Record<ResolvedSubAgentDefinition['source'], string> = {
-	'built-in': 'built-in',
-	'user': 'user',
-	'project': 'project',
-}
+const agentSourceLabel = (source: ResolvedSubAgentDefinition['source']): string =>
+	source === 'built-in' ? t('settings.agents.source.builtIn')
+		: source === 'user' ? t('settings.agents.source.user')
+			: t('settings.agents.source.project')
 
 const AGENT_SOURCE_ORDER: Record<ResolvedSubAgentDefinition['source'], number> = {
 	'built-in': 0,
@@ -1214,7 +1214,7 @@ const AgentRow = ({ agent, onToggle }: {
 						className='text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded text-void-fg-3'
 						style={{ background: 'color-mix(in srgb, var(--void-fg-1) 8%, transparent)' }}
 					>
-						{AGENT_SOURCE_LABEL[agent.source]}
+						{agentSourceLabel(agent.source)}
 					</span>
 					{agent.permissionMode && (
 						<span
@@ -1224,7 +1224,7 @@ const AgentRow = ({ agent, onToggle }: {
 							{agent.permissionMode}
 						</span>
 					)}
-					<span className='text-[10px] text-void-fg-4'>max {agent.maxTurns ?? 40} turns</span>
+					<span className='text-[10px] text-void-fg-4'>{t('settings.agents.maxTurns', { count: agent.maxTurns ?? 40 })}</span>
 				</div>
 				<p className='text-void-fg-3 text-xs leading-relaxed mt-0.5 line-clamp-2'>{agent.whenToUse}</p>
 			</div>
@@ -1248,7 +1248,7 @@ const AgentsListView = ({ agents, onToggle }: {
 	if (agents.length === 0) {
 		return (
 			<div className='rounded-lg border border-void-border-3 bg-void-bg-2 px-4 py-8 text-center'>
-				<p className='text-void-fg-2 text-sm'>No agents yet.</p>
+				<p className='text-void-fg-2 text-sm'>{t('settings.agents.empty')}</p>
 			</div>
 		)
 	}
@@ -1269,6 +1269,24 @@ const AgentsListView = ({ agents, onToggle }: {
 	)
 }
 
+const SettingsLanguageDropdown = () => {
+	const accessor = useAccessor()
+	const voidSettingsService = accessor.get('IVoidSettingsService')
+	const settingsState = useSettingsState()
+	const current = toUiLocale(settingsState.globalSettings.settingsLanguage)
+	const options = SUPPORTED_UI_LOCALES.map(locale => locale.value)
+	const labelOf = (value: typeof options[number]) => SUPPORTED_UI_LOCALES.find(locale => locale.value === value)?.label ?? value
+	return <VoidCustomDropdownBox
+		options={options}
+		selectedOption={current}
+		onChangeOption={(value) => voidSettingsService.setGlobalSetting('settingsLanguage', value)}
+		getOptionDisplayName={labelOf}
+		getOptionDropdownName={labelOf}
+		getOptionsEqual={(a, b) => a === b}
+		className='text-xs text-void-fg-3 bg-void-bg-1 border border-void-border-1 rounded p-0.5 px-1'
+	/>
+}
+
 export const Settings = () => {
 	const isDark = useIsDark()
 	// ─── sidebar nav ──────────────────────────
@@ -1276,15 +1294,15 @@ export const Settings = () => {
 		useState<Tab>(() => consumePendingAsterSettingsTab() ?? 'models');
 
 	const navItems: { tab: Tab; label: string; icon: React.ReactNode; category?: string }[] = [
-		{ tab: 'models', label: 'Models', icon: <SettingsNavIcon icon={Boxes} /> },
-		{ tab: 'providers', label: 'Providers', icon: <SettingsNavIcon icon={Cloud} /> },
-		{ tab: 'featureOptions', label: 'Feature Options', icon: <SettingsNavIcon icon={Sparkles} /> },
-		{ tab: 'general', label: 'General', icon: <SettingsNavIcon icon={Settings2} /> },
-		{ tab: 'runners', label: 'Self-hosted Runners', icon: <SettingsNavIcon icon={Server} /> },
+		{ tab: 'models', label: t('nav.models'), icon: <SettingsNavIcon icon={Boxes} /> },
+		{ tab: 'providers', label: t('nav.providers'), icon: <SettingsNavIcon icon={Cloud} /> },
+		{ tab: 'featureOptions', label: t('nav.featureOptions'), icon: <SettingsNavIcon icon={Sparkles} /> },
+		{ tab: 'general', label: t('nav.general'), icon: <SettingsNavIcon icon={Settings2} /> },
+		{ tab: 'runners', label: t('nav.runners'), icon: <SettingsNavIcon icon={Server} /> },
 		{ tab: 'mcp', label: 'MCP', icon: <SettingsNavIcon icon={Puzzle} /> },
 		{ tab: 'skills', label: 'Skills', icon: <SettingsNavIcon icon={BookOpen} /> },
 		{ tab: 'agents', label: 'Agents', icon: <SettingsNavIcon icon={Bot} /> },
-		{ tab: 'all', label: 'All Settings', icon: <SettingsNavIcon icon={LayoutList} /> },
+		{ tab: 'all', label: t('nav.all'), icon: <SettingsNavIcon icon={LayoutList} /> },
 	];
 	const shouldShowTab = (tab: Tab) => selectedSection === 'all' || selectedSection === tab;
 	const accessor = useAccessor()
@@ -1299,6 +1317,10 @@ export const Settings = () => {
 	const storageService = accessor.get('IStorageService')
 	const metricsService = accessor.get('IMetricsService')
 	const isOptedOut = useIsOptedOut()
+	const settingsPageLocale = toUiLocale(settingsState.globalSettings.settingsLanguage)
+	// Push the persisted choice into the i18n module so every `t()` call site — including
+	// helpers that are not components — renders with the same language in this pass.
+	setActiveUiLocale(settingsPageLocale)
 
 	// --- Skills ---
 	const skillImportService = accessor.get('ISkillImportService')
@@ -1317,32 +1339,32 @@ export const Settings = () => {
 		try {
 			const result = await skillImportService.importFromCursor()
 			if (result.imported > 0) {
-				notificationService.info(`Imported ${result.imported} skill${result.imported !== 1 ? 's' : ''} from Cursor${result.skipped ? `, ${result.skipped} skipped (already installed)` : ''}.`)
+				notificationService.info(t('settings.skills.imported', { count: result.imported }) + (result.skipped ? t('settings.skills.importedSkipped', { count: result.skipped }) : ''))
 			} else if (result.skipped > 0) {
-				notificationService.info(`All ${result.skipped} Cursor skill${result.skipped !== 1 ? 's' : ''} are already installed.`)
+				notificationService.info(t('settings.skills.allInstalled', { count: result.skipped }))
 			} else {
-				notificationService.info(result.errors[0] ?? 'No Cursor skills found to import.')
+				notificationService.info(result.errors[0] ?? t('settings.skills.noneFound'))
 			}
 		} catch (err) {
-			notificationService.notify({ message: 'Failed to import skills from Cursor', source: err + '', severity: Severity.Error })
+			notificationService.notify({ message: t('settings.skills.importFailed'), source: err + '', severity: Severity.Error })
 		}
 	}
 
 	const handleCreateNewSkill = async () => {
 		try {
 			const name = await skillImportService.createNewSkill()
-			if (name) notificationService.info(`Created skill "${name}". Edit its SKILL.md to fill it in.`)
+			if (name) notificationService.info(t('settings.skills.created', { name }))
 		} catch (err) {
-			notificationService.notify({ message: 'Failed to create skill', source: err + '', severity: Severity.Error })
+			notificationService.notify({ message: t('settings.skills.createFailed'), source: err + '', severity: Severity.Error })
 		}
 	}
 
 	const handleDeleteSkill = async (skill: SkillDefinition) => {
 		try {
 			const ok = await skillImportService.deleteSkill(skill.filePath)
-			if (!ok) notificationService.info(`Could not delete "${skill.name}".`)
+			if (!ok) notificationService.info(t('settings.skills.deleteFailed', { name: skill.name }))
 		} catch (err) {
-			notificationService.notify({ message: `Failed to delete skill "${skill.name}"`, source: err + '', severity: Severity.Error })
+			notificationService.notify({ message: t('settings.skills.deleteFailedWithReason', { name: skill.name }), source: err + '', severity: Severity.Error })
 		}
 	}
 
@@ -1360,15 +1382,15 @@ export const Settings = () => {
 		voidSettingsService.setGlobalSetting('disabledSkills', disabled)
 	}
 
-	const onDownload = (t: 'Chats' | 'Settings') => {
+	const onDownload = (kind: 'Chats' | 'Settings') => {
 		let dataStr: string
 		let downloadName: string
-		if (t === 'Chats') {
+		if (kind === 'Chats') {
 			// Export chat threads
 			dataStr = JSON.stringify(chatThreadsService.state, null, 2)
 			downloadName = 'void-chats.json'
 		}
-		else if (t === 'Settings') {
+		else if (kind === 'Settings') {
 			// Export user settings
 			dataStr = JSON.stringify(voidSettingsService.state, null, 2)
 			downloadName = 'void-settings.json'
@@ -1394,7 +1416,7 @@ export const Settings = () => {
 
 	const [s, ss] = useState(0)
 
-	const handleUpload = (t: 'Chats' | 'Settings') => (e: React.ChangeEvent<HTMLInputElement>,) => {
+	const handleUpload = (kind: 'Chats' | 'Settings') => (e: React.ChangeEvent<HTMLInputElement>,) => {
 		const files = e.target.files
 		if (!files) return;
 		const file = files[0]
@@ -1405,16 +1427,16 @@ export const Settings = () => {
 			try {
 				const json = JSON.parse(reader.result as string);
 
-				if (t === 'Chats') {
+				if (kind === 'Chats') {
 					await chatThreadsService.dangerousSetState(json as any)
 				}
-				else if (t === 'Settings') {
+				else if (kind === 'Settings') {
 					await voidSettingsService.dangerousSetState(json as any)
 				}
 
-				notificationService.info(`${t} imported successfully!`)
+				notificationService.info(t('settings.general.imported', { kind: kind === 'Chats' ? t('settings.general.kind.chats') : t('settings.general.kind.settings') }))
 			} catch (err) {
-				notificationService.notify({ message: `Failed to import ${t}`, source: err + '', severity: Severity.Error, })
+				notificationService.notify({ message: t('settings.general.importFailed', { kind: kind === 'Chats' ? t('settings.general.kind.chats') : t('settings.general.kind.settings') }), source: err + '', severity: Severity.Error, })
 			}
 		};
 		reader.readAsText(file);
@@ -1458,7 +1480,7 @@ export const Settings = () => {
 					{/* Models section (formerly FeaturesTab) */}
 					<div className={shouldShowTab('models') ? `` : 'hidden'}>
 						<ErrorBoundary>
-							<SettingsPageHeader title='Models' />
+							<SettingsPageHeader title={t('settings.models.title')} />
 							<ModelDump />
 							<hr className='@@settings-divider my-5' />
 							<AutoDetectLocalModelsToggle />
@@ -1476,7 +1498,7 @@ export const Settings = () => {
 					{/* Self-hosted Runners */}
 					<div className={shouldShowTab('runners') ? `` : 'hidden'}>
 						<ErrorBoundary>
-							<SettingsPageHeader title='Self-hosted Runners' />
+							<SettingsPageHeader title={t('settings.runners.title')} />
 							<RunnersSection />
 						</ErrorBoundary>
 					</div>
@@ -1484,28 +1506,28 @@ export const Settings = () => {
 					{/* Feature Options section */}
 					<div className={shouldShowTab('featureOptions') ? `` : 'hidden'}>
 						<ErrorBoundary>
-							<SettingsPageHeader title='Feature Options' />
+							<SettingsPageHeader title={t('settings.features.title')} />
 
 									<div className='my-4'>
 										{/* AI Features Section */}
 										<ErrorBoundary>
-											<SettingsSection title="AI Features">
+										<SettingsSection title={t('settings.features.section.ai')}>
 												<SettingsCell
 													label={displayInfoOfFeatureName('Autocomplete')}
 													description={
 														<>
-															<span>Experimental. </span>
+											<span>{t('settings.features.autocomplete.experimental')}</span>
 															<span
 																className='hover:brightness-110'
 																data-tooltip-id='void-tooltip'
-																data-tooltip-content='We recommend using the largest qwen2.5-coder model you can with Ollama (try qwen2.5-coder:3b).'
+												data-tooltip-content={t('settings.features.autocomplete.fimTooltip')}
 																data-tooltip-class-name='void-max-w-[20px]'
 															>
-																Only works with FIM models.*
+												{t('settings.features.autocomplete.fimOnly')}
 															</span>
 														</>
 													}
-													badge="Experimental"
+											badge={t('settings.features.autocomplete.badge')}
 												>
 													<VoidSwitch
 														size='xs'
@@ -1517,7 +1539,7 @@ export const Settings = () => {
 												{settingsState.globalSettings.enableAutocomplete && (
 													<div className='@@settings-nested'>
 														<div className='@@settings-nested-row'>
-															<span className='@@settings-nested-label'>Model</span>
+											<span className='@@settings-nested-label'>{t('settings.shared.model')}</span>
 															<ModelDropdown featureName={'Autocomplete'} className='text-xs text-void-fg-3 bg-void-bg-1 border border-void-border-1 rounded p-0.5 px-1' />
 														</div>
 													</div>
@@ -1525,7 +1547,7 @@ export const Settings = () => {
 
 												<SettingsCell
 													label={displayInfoOfFeatureName('Apply')}
-													description="Sync Apply feature to use the same model as Chat"
+											description={t('settings.features.apply.syncDescription')}
 													showDivider
 												>
 													<VoidSwitch
@@ -1538,15 +1560,15 @@ export const Settings = () => {
 												{!settingsState.globalSettings.syncApplyToChat && (
 													<div className='@@settings-nested'>
 														<div className='@@settings-nested-row'>
-															<span className='@@settings-nested-label'>Model</span>
+											<span className='@@settings-nested-label'>{t('settings.shared.model')}</span>
 															<ModelDropdown featureName={'Apply'} className='text-xs text-void-fg-3 bg-void-bg-1 border border-void-border-1 rounded p-0.5 px-1' />
 														</div>
 													</div>
 												)}
 
 												<SettingsCell
-													label="Fast Apply Method"
-													description="Choose how the Fast Apply feature works"
+											label={t('settings.features.fastApply.label')}
+											description={t('settings.features.fastApply.description')}
 													showDivider
 												>
 													<FastApplyMethodDropdown />
@@ -1556,23 +1578,23 @@ export const Settings = () => {
 
 										{/* Tools Section */}
 										<ErrorBoundary>
-											<SettingsSection title="Tools">
+										<SettingsSection title={t('settings.features.section.tools')}>
 												{[...toolApprovalTypes].map((approvalType, index) => {
 													const getApprovalLabel = (type: ToolApprovalType) => {
 														switch(type) {
-															case 'edits': return 'Auto-approve Code Edits';
-															case 'terminal': return 'Auto-approve Terminal Commands';
-															case 'MCP tools': return 'Auto-approve MCP Tools';
-															default: return `Auto-approve ${type}`;
+											case 'edits': return t('settings.features.approve.edits');
+											case 'terminal': return t('settings.features.approve.terminal');
+											case 'MCP tools': return t('settings.features.approve.mcpTools');
+											default: return t('settings.features.approve.other', { type });
 														}
 													};
 
 													const getApprovalDescription = (type: ToolApprovalType) => {
 														switch(type) {
-															case 'edits': return 'Allow the AI to make code changes without confirmation';
-															case 'terminal': return 'Allow the AI to run terminal commands without confirmation';
-															case 'MCP tools': return 'Allow the AI to use MCP tools without confirmation';
-															default: return `Automatically approve ${type} actions`;
+											case 'edits': return t('settings.features.approve.editsDesc');
+											case 'terminal': return t('settings.features.approve.terminalDesc');
+											case 'MCP tools': return t('settings.features.approve.mcpToolsDesc');
+											default: return t('settings.features.approve.otherDesc', { type });
 														}
 													};
 
@@ -1599,8 +1621,8 @@ export const Settings = () => {
 												})}
 
 												<SettingsCell
-													label="Fix Lint Errors"
-													description="Automatically fix lint errors in tool outputs"
+											label={t('settings.features.fixLint.label')}
+											description={t('settings.features.fixLint.description')}
 													showDivider
 												>
 													<VoidSwitch
@@ -1611,8 +1633,8 @@ export const Settings = () => {
 												</SettingsCell>
 
 					<SettingsCell
-						label="Auto-accept LLM Changes"
-						description="Automatically accept changes made by the LLM without confirmation"
+						label={t('settings.features.autoAccept.label')}
+						description={t('settings.features.autoAccept.description')}
 						showDivider
 					>
 						<VoidSwitch
@@ -1623,8 +1645,8 @@ export const Settings = () => {
 					</SettingsCell>
 
 					<SettingsCell
-						label="Browser Automation"
-						description="Give agents Cursor-parity browser tools (navigate, snapshot, click, type, CDP) over the integrated browser. Built-in server — not configured in mcp.json."
+						label={t('settings.features.browserAutomation.label')}
+						description={t('settings.features.browserAutomation.description')}
 						showDivider
 					>
 						<VoidSwitch
@@ -1641,10 +1663,10 @@ export const Settings = () => {
 
 										{/* Editor Section */}
 										<ErrorBoundary>
-											<SettingsSection title="Editor">
+										<SettingsSection title={t('settings.features.section.editor')}>
 												<SettingsCell
-													label="Show Inline Suggestions"
-													description="Display Aster suggestions in the code editor when text is selected"
+											label={t('settings.features.inlineSuggestions.label')}
+											description={t('settings.features.inlineSuggestions.description')}
 												>
 													<VoidSwitch
 														size='xs'
@@ -1657,10 +1679,10 @@ export const Settings = () => {
 
 										{/* Notifications Section */}
 										<ErrorBoundary>
-											<SettingsSection title="Notifications">
+										<SettingsSection title={t('settings.features.section.notifications')}>
 												<SettingsCell
-													label="Agent Completion Sound"
-													description="Play sound when agent completes task"
+											label={t('settings.features.agentSound.label')}
+											description={t('settings.features.agentSound.description')}
 												>
 													<VoidSwitch
 														size='xs'
@@ -1670,8 +1692,8 @@ export const Settings = () => {
 												</SettingsCell>
 
 												<SettingsCell
-													label="Agent Completion Notification"
-													description="Show notification when agent completes task"
+											label={t('settings.features.agentNotification.label')}
+											description={t('settings.features.agentNotification.description')}
 													showDivider
 												>
 													<VoidSwitch
@@ -1685,10 +1707,10 @@ export const Settings = () => {
 
 										{/* Version Control Section */}
 										<ErrorBoundary>
-											<SettingsSection title="Version Control">
+										<SettingsSection title={t('settings.features.section.versionControl')}>
 												<SettingsCell
 													label={displayInfoOfFeatureName('SCM')}
-													description="Sync commit message generator to use the same model as Chat"
+											description={t('settings.features.scm.syncDescription')}
 												>
 													<VoidSwitch
 														size='xs'
@@ -1700,7 +1722,7 @@ export const Settings = () => {
 												{!settingsState.globalSettings.syncSCMToChat && (
 													<div className='@@settings-nested'>
 														<div className='@@settings-nested-row'>
-															<span className='@@settings-nested-label'>Model</span>
+											<span className='@@settings-nested-label'>{t('settings.shared.model')}</span>
 															<ModelDropdown featureName={'SCM'} className='text-xs text-void-fg-3 bg-void-bg-1 border border-void-border-1 rounded p-0.5 px-1' />
 														</div>
 													</div>
@@ -1715,16 +1737,24 @@ export const Settings = () => {
 						<div className={shouldShowTab('general') ? '' : 'hidden'}>
 							<div className='@@settings-section-gap'>
 								<ErrorBoundary>
-									<SettingsPageHeader title='General' />
+									<SettingsPageHeader title={t('settings.general.title')} />
 									<RedoOnboardingButton className='mb-2' />
+								</ErrorBoundary>
+								<ErrorBoundary>
+									<SettingsCell
+										label={t('settings.general.language.label')}
+										description={t('settings.general.language.description')}
+									>
+										<SettingsLanguageDropdown />
+									</SettingsCell>
 								</ErrorBoundary>
 
 							{/* One-Click Switch section */}
 							<div>
 								<ErrorBoundary>
 									<SettingsPageHeader
-										title='One-Click Switch'
-										description='Transfer your editor settings into Aster.'
+									title={t('settings.general.oneClick.title')}
+									description={t('settings.general.oneClick.description')}
 									/>
 
 									<div className='flex flex-col gap-2'>
@@ -1738,21 +1768,21 @@ export const Settings = () => {
 							{/* Import/Export section */}
 							<div>
 								<SettingsPageHeader
-									title='Import/Export'
-									description="Transfer Aster's settings and chats in and out of Aster."
+									title={t('settings.general.importExport.title')}
+									description={t('settings.general.importExport.description')}
 								/>
 									<div className='flex flex-col gap-8'>
 										{/* Settings Subcategory */}
 										<div className='flex flex-col gap-2 max-w-48 w-full'>
 											<input key={2 * s} ref={fileInputSettingsRef} type='file' accept='.json' className='hidden' onChange={handleUpload('Settings')} />
 											<VoidButtonBgDarken className='px-4 py-1 w-full' onClick={() => { fileInputSettingsRef.current?.click() }}>
-												Import Settings
+											{t('settings.general.importSettings')}
 											</VoidButtonBgDarken>
 											<VoidButtonBgDarken className='px-4 py-1 w-full' onClick={() => onDownload('Settings')}>
-												Export Settings
+											{t('settings.general.exportSettings')}
 											</VoidButtonBgDarken>
 											<ConfirmButton className='px-4 py-1 w-full' onConfirm={() => { voidSettingsService.resetState(); }}>
-												Reset Settings
+											{t('settings.general.resetSettings')}
 											</ConfirmButton>
 										</div>
 
@@ -1760,13 +1790,13 @@ export const Settings = () => {
 										<div className='flex flex-col gap-2 max-w-48 w-full'>
 											<input key={2 * s + 1} ref={fileInputChatsRef} type='file' accept='.json' className='hidden' onChange={handleUpload('Chats')} />
 											<VoidButtonBgDarken className='px-4 py-1 w-full' onClick={() => { fileInputChatsRef.current?.click() }}>
-												Import Chats
+											{t('settings.general.importChats')}
 											</VoidButtonBgDarken>
 											<VoidButtonBgDarken className='px-4 py-1 w-full' onClick={() => onDownload('Chats')}>
-												Export Chats
+											{t('settings.general.exportChats')}
 											</VoidButtonBgDarken>
 											<ConfirmButton className='px-4 py-1 w-full' onConfirm={() => { chatThreadsService.resetState(); }}>
-												Reset Chats
+											{t('settings.general.resetChats')}
 											</ConfirmButton>
 										</div>
 									</div>
@@ -1777,23 +1807,23 @@ export const Settings = () => {
 							{/* Built-in Settings section */}
 							<div>
 								<SettingsPageHeader
-									title='Built-in Settings'
-									description='IDE settings, keyboard settings, and theme customization.'
+									title={t('settings.general.builtIn.title')}
+									description={t('settings.general.builtIn.description')}
 								/>
 
 									<ErrorBoundary>
 										<div className='flex flex-col gap-2 justify-center max-w-48 w-full'>
 											<VoidButtonBgDarken className='px-4 py-1' onClick={() => { commandService.executeCommand('workbench.action.openSettings') }}>
-												General Settings
+											{t('settings.general.builtIn.generalSettings')}
 											</VoidButtonBgDarken>
 											<VoidButtonBgDarken className='px-4 py-1' onClick={() => { commandService.executeCommand('workbench.action.openGlobalKeybindings') }}>
-												Keyboard Settings
+											{t('settings.general.builtIn.keyboardSettings')}
 											</VoidButtonBgDarken>
 											<VoidButtonBgDarken className='px-4 py-1' onClick={() => { commandService.executeCommand('workbench.action.selectTheme') }}>
-												Theme Settings
+											{t('settings.general.builtIn.themeSettings')}
 											</VoidButtonBgDarken>
 											<VoidButtonBgDarken className='px-4 py-1' onClick={() => { nativeHostService.showItemInFolder(environmentService.logsHome.fsPath) }}>
-												Open Logs
+											{t('settings.general.builtIn.openLogs')}
 											</VoidButtonBgDarken>
 										</div>
 									</ErrorBoundary>
@@ -1803,8 +1833,8 @@ export const Settings = () => {
 							{/* Metrics section */}
 							<div className='max-w-[600px]'>
 								<SettingsPageHeader
-									title='Metrics'
-									description='Very basic anonymous usage tracking helps us keep Aster running smoothly. You may opt out below. Regardless of this setting, Aster never sees your code, messages, or API keys.'
+									title={t('settings.general.metrics.title')}
+									description={t('settings.general.metrics.description')}
 								/>
 
 									<div className='my-2'>
@@ -1819,7 +1849,7 @@ export const Settings = () => {
 														metricsService.capture(`Set metrics opt-out to ${newVal}`, {}) // this only fires if it's enabled, so it's fine to have here
 													}}
 												/>
-												<span className='text-void-fg-3 text-xs pointer-events-none'>{'Opt-out (requires restart)'}</span>
+										<span className='text-void-fg-3 text-xs pointer-events-none'>{t('settings.general.metrics.optOut')}</span>
 											</div>
 										</ErrorBoundary>
 									</div>
@@ -1828,12 +1858,9 @@ export const Settings = () => {
 							{/* AI Instructions section */}
 							<div className='max-w-[600px]'>
 								<SettingsPageHeader
-									title='AI Instructions'
+									title={t('settings.general.aiInstructions.title')}
 									description={
-										<ChatMarkdownRender inPTag={true} string={`
-System instructions to include with all AI requests.
-Alternatively, place a \`.asterrules\` file in the root of your workspace.
-					`} chatMessageLocation={undefined} />
+										<ChatMarkdownRender inPTag={true} string={t('settings.general.aiInstructions.description')} chatMessageLocation={undefined} />
 									}
 								/>
 									<ErrorBoundary>
@@ -1851,12 +1878,12 @@ Alternatively, place a \`.asterrules\` file in the root of your workspace.
 													}}
 												/>
 												<span className='text-void-fg-3 text-xs pointer-events-none'>
-													{'Disable system message'}
+											{t('settings.general.disableSystemMessage.label')}
 												</span>
 											</div>
 										</ErrorBoundary>
 										<div className='text-void-fg-3 text-xs mt-1'>
-											{`When disabled, Aster will not include anything in the system message except for content you specified above.`}
+										{t('settings.general.disableSystemMessage.description')}
 										</div>
 									</div>
 								</div>
@@ -1870,14 +1897,12 @@ Alternatively, place a \`.asterrules\` file in the root of your workspace.
 							<SettingsPageHeader
 								title='MCP'
 								description={
-									<ChatMarkdownRender inPTag={true} string={`
-Use Model Context Protocol to provide Agent mode with more tools.
-					`} chatMessageLocation={undefined} />
+									<ChatMarkdownRender inPTag={true} string={t('settings.mcp.description')} chatMessageLocation={undefined} />
 								}
 							/>
 									<div className='my-2'>
 										<VoidButtonBgDarken className='px-4 py-1 w-full max-w-48' onClick={async () => { await mcpService.revealMCPConfigFile() }}>
-											Add MCP Server
+										{t('settings.mcp.addServer')}
 										</VoidButtonBgDarken>
 									</div>
 
@@ -1894,15 +1919,15 @@ Use Model Context Protocol to provide Agent mode with more tools.
 										<div className='min-w-0 flex-1 basis-64'>
 											<h2 className='text-void-fg-1 text-base font-semibold'>Skills</h2>
 											<p className='text-void-fg-2 text-xs leading-relaxed mt-1 max-w-xl'>
-												Skills give the agent reusable, on-demand knowledge. The agent loads a skill when a task matches its description, or you can trigger it manually. Import your own skills from Cursor, or create a new one.
+											{t('settings.skills.description')}
 											</p>
 										</div>
 										<div className='flex items-center gap-2 flex-shrink-0'>
 											<VoidButtonBgDarken className='px-3 py-1 whitespace-nowrap' onClick={handleImportFromCursor}>
-												<Download className='w-3.5 h-3.5 mr-1 inline' /> Import from Cursor
+											<Download className='w-3.5 h-3.5 mr-1 inline' /> {t('settings.skills.importFromCursor')}
 											</VoidButtonBgDarken>
 											<VoidButtonBgDarken className='px-3 py-1 whitespace-nowrap' onClick={handleCreateNewSkill}>
-												<Plus className='w-3.5 h-3.5 mr-1 inline' /> New
+											<Plus className='w-3.5 h-3.5 mr-1 inline' /> {t('settings.skills.new')}
 											</VoidButtonBgDarken>
 										</div>
 									</div>
@@ -1918,7 +1943,7 @@ Use Model Context Protocol to provide Agent mode with more tools.
 										<div className='min-w-0 flex-1 basis-64'>
 											<h2 className='text-void-fg-1 text-base font-semibold'>Agents</h2>
 											<p className='text-void-fg-2 text-xs leading-relaxed mt-1 max-w-xl'>
-												Agents the LLM can delegate focused sub-tasks to via the task tool. Built-in agents can't be disabled. Add custom agents by creating a <code>.orbit/agents/*.md</code> file in your project or home directory.
+											{t('settings.agents.description')}
 											</p>
 										</div>
 									</div>

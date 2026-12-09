@@ -14,7 +14,8 @@ import { VOID_OPENAI_CODEX_SIGN_IN_ACTION_ID, VOID_XAI_GROK_SIGN_IN_ACTION_ID } 
 import { modelFilterOfFeatureName, ModelOption } from '../../../../common/orbitSettingsService.js'
 import { WarningBox } from './WarningBox.js'
 import ErrorBoundary from '../sidebar-tsx/ErrorBoundary.js'
-import { getModelCapabilities } from '../../../../common/modelCapabilities.js'
+import { getModelCapabilities } from '../../../../common/modelCapabilities.js';
+import { t } from '../../../../common/orbitI18n.js';
 
 const optionsEqual = (m1: ModelOption[], m2: ModelOption[]) => {
 	if (m1.length !== m2.length) return false
@@ -60,46 +61,46 @@ const ModelSelectBox = ({ options, featureName, className }: { options: ModelOpt
 		const capabilities = getModelCapabilities(providerName, modelName, overrides)
 
 		const details: string[] = []
-		details.push(`Provider: ${displayInfoOfProviderName(providerName).title}`)
-		details.push(`\nContext Window: ${capabilities.contextWindow.toLocaleString()} tokens`)
+		details.push(t('settings.modelDropdown.detail.provider', { provider: displayInfoOfProviderName(providerName).title }))
+		details.push('\n' + t('settings.modelDropdown.detail.contextWindow', { tokens: capabilities.contextWindow.toLocaleString() }))
 
 		if (capabilities.reservedOutputTokenSpace !== null) {
-			details.push(`Output Space: ${capabilities.reservedOutputTokenSpace.toLocaleString()} tokens`)
+			details.push('\n' + t('settings.modelDropdown.detail.outputSpace', { tokens: capabilities.reservedOutputTokenSpace.toLocaleString() }))
 		}
 
 		if (capabilities.reasoningCapabilities) {
-			details.push('\nReasoning: Supported')
+			details.push('\n' + t('settings.modelDropdown.detail.reasoning'))
 			if (capabilities.reasoningCapabilities.canTurnOffReasoning) {
-				details.push('  • Can toggle reasoning on/off')
+				details.push('  ' + t('settings.modelDropdown.detail.canToggleReasoning'))
 			}
 			if (capabilities.reasoningCapabilities.canIOReasoning) {
-				details.push('  • Outputs reasoning process')
+				details.push('  ' + t('settings.modelDropdown.detail.outputsReasoning'))
 			}
 		}
 
 		if (capabilities.specialToolFormat) {
-			details.push('\nTools: Supported')
+			details.push('\n' + t('settings.modelDropdown.detail.tools'))
 		}
 
 		if (capabilities.cost && (capabilities.cost.input > 0 || capabilities.cost.output > 0)) {
-			details.push('\nCost (per 1M tokens):')
-			details.push(`  • Input: ${formatUsdPerMillion(capabilities.cost.input)}`)
-			details.push(`  • Output: ${formatUsdPerMillion(capabilities.cost.output)}`)
+			details.push('\n' + t('settings.modelDropdown.detail.cost'))
+			details.push('  ' + t('settings.modelDropdown.detail.costInput', { price: formatUsdPerMillion(capabilities.cost.input) }))
+			details.push('  ' + t('settings.modelDropdown.detail.costOutput', { price: formatUsdPerMillion(capabilities.cost.output) }))
 			if (capabilities.cost.cache_read) {
-				details.push(`  • Cache Read: ${formatUsdPerMillion(capabilities.cost.cache_read)}`)
+				details.push('  ' + t('settings.modelDropdown.detail.costCacheRead', { price: formatUsdPerMillion(capabilities.cost.cache_read) }))
 			}
 			if (capabilities.cost.cache_write) {
-				details.push(`  • Cache Write: ${formatUsdPerMillion(capabilities.cost.cache_write)}`)
+				details.push('  ' + t('settings.modelDropdown.detail.costCacheWrite', { price: formatUsdPerMillion(capabilities.cost.cache_write) }))
 			}
 		}
 
 		if (capabilities.supportsFIM) {
-			details.push('\nFill-in-Middle: Supported')
+			details.push('\n' + t('settings.modelDropdown.detail.fim'))
 		}
 
 		if (capabilities.downloadable) {
-			const size = capabilities.downloadable.sizeGb === 'not-known' ? 'Unknown' : `${capabilities.downloadable.sizeGb}GB`
-			details.push(`\nDownloadable: ${size}`)
+			const size = capabilities.downloadable.sizeGb === 'not-known' ? t('settings.modelDropdown.detail.unknown') : `${capabilities.downloadable.sizeGb}GB`
+			details.push('\n' + t('settings.modelDropdown.detail.downloadable', { size }))
 		}
 
 		return details.join('\n')
@@ -117,8 +118,8 @@ const ModelSelectBox = ({ options, featureName, className }: { options: ModelOpt
 		matchInputWidth={false}
 		opacity={75}
 		searchable
-		searchPlaceholder='Search models…'
-		searchEmptyLabel='No models found'
+		searchPlaceholder={t('settings.modelDropdown.searchPlaceholder')}
+		searchEmptyLabel={t('settings.modelDropdown.searchEmpty')}
 		showCheckmarkOnSelected
 		highlightSelectedBg={false}
 	/>
@@ -158,22 +159,22 @@ const MemoizedModelDropdown = ({ featureName, className }: { featureName: Featur
 		if (!authState.isAuthenticated && hasCodexModels) {
 			return <WarningBox
 				onClick={() => commandService.executeCommand(VOID_OPENAI_CODEX_SIGN_IN_ACTION_ID)}
-				text='Sign in to use OpenAI Codex'
+				text={t('settings.modelDropdown.signInCodex')}
 			/>
 		}
 		if (!xAiAuthState.isAuthenticated && hasXAiModels) {
 			return <WarningBox
 				onClick={() => commandService.executeCommand(VOID_XAI_GROK_SIGN_IN_ACTION_ID)}
-				text='Sign in with SuperGrok to use Grok models'
+				text={t('settings.modelDropdown.signInSuperGrok')}
 			/>
 		}
 		if (!clinePassAuth.isAuthenticated && hasClinePassModels) {
 			return <WarningBox
 				onClick={() => commandService.executeCommand(VOID_CLINE_PASS_SIGN_IN_ACTION_ID)}
-				text='Sign in to use ClinePass models'
+				text={t('settings.modelDropdown.signInClinePass')}
 			/>
 		}
-		return <WarningBox text={emptyMessage?.message || 'No models available'} />
+		return <WarningBox text={emptyMessage?.message || t('settings.modelDropdown.noModels')} />
 	}
 
 	return <ModelSelectBox featureName={featureName} options={memoizedOptions} className={className} />
@@ -236,10 +237,10 @@ export const ModelDropdown = ({ featureName, className }: { featureName: Feature
 	if (isDisabled)
 		return <WarningBox onClick={openSettings} text={
 			emptyMessage && emptyMessage.priority === 'always' ? emptyMessage.message :
-				isDisabled === 'needToEnableModel' ? 'Enable a model'
-					: isDisabled === 'addModel' ? 'Add a model'
-						: (isDisabled === 'addProvider' || isDisabled === 'notFilledIn' || isDisabled === 'providerNotAutoDetected') ? 'Provider required'
-							: 'Provider required'
+				isDisabled === 'needToEnableModel' ? t('settings.modelDropdown.enableModel')
+					: isDisabled === 'addModel' ? t('settings.modelDropdown.addModel')
+						: (isDisabled === 'addProvider' || isDisabled === 'notFilledIn' || isDisabled === 'providerNotAutoDetected') ? t('settings.modelDropdown.providerRequired')
+							: t('settings.modelDropdown.providerRequired')
 		} />
 
 	return <ErrorBoundary>

@@ -476,6 +476,12 @@ export const isFeatureNameDisabled = (featureName: FeatureName, settingsState: V
 
 export type ChatMode = 'agent' | 'plan' | 'normal'
 
+/**
+ * Language used by the Aster Settings page. A user choice persisted in
+ * `globalSettings.settingsLanguage`; it never follows the OS locale and never changes the
+ * editor UI language.
+ */
+export type SettingsPageLanguage = 'en' | 'zh'
 
 export type GlobalSettings = {
 	autoRefreshModels: boolean;
@@ -485,6 +491,8 @@ export type GlobalSettings = {
 	syncSCMToChat: boolean;
 	enableFastApply: boolean;
 	chatMode: ChatMode;
+	/** Language of the Aster Settings page only (Settings → General → Language). */
+	settingsLanguage: SettingsPageLanguage;
 	autoApprove: { [approvalType in ToolApprovalType]?: boolean };
 	showInlineSuggestions: boolean;
 	includeToolLintErrors: boolean;
@@ -527,6 +535,7 @@ export const defaultGlobalSettings: GlobalSettings = {
 	syncSCMToChat: true,
 	enableFastApply: true,
 	chatMode: 'agent',
+	settingsLanguage: 'en',
 	autoApprove: {},
 	showInlineSuggestions: true,
 	includeToolLintErrors: true,

@@ -11,15 +11,16 @@ import type { RunnerConnectionStatus, RunnerInfo } from '../../../../common/runn
 import { RUNNER_DEFAULT_WS_PATH, RUNNER_DEFAULT_WS_PORT } from '../../../../common/runner/runnerProtocol.js'
 import { buildProviderProvisionPayload, computeProviderSyncStatuses, listCopyableProviders, type EnsureChatProviderResult, type ProviderSyncStatus, type SyncResult } from '../../../../common/runner/runnerProviderIntegration.js'
 import type { ProviderName } from '../../../../common/orbitSettingsTypes.js'
+import { t } from '../../../../common/orbitI18n.js'
 
 const statusLabel = (status: RunnerConnectionStatus): string => {
 	switch (status) {
-		case 'online': return 'Online'
-		case 'busy': return 'Busy'
-		case 'offline': return 'Offline'
-		case 'connecting': return 'Connecting'
-		case 'error': return 'Error'
-		default: return 'Unknown'
+		case 'online': return t('settings.runners.status.online')
+		case 'busy': return t('settings.runners.status.busy')
+		case 'offline': return t('settings.runners.status.offline')
+		case 'connecting': return t('settings.runners.status.connecting')
+		case 'error': return t('settings.runners.status.error')
+		default: return t('settings.runners.status.unknown')
 	}
 }
 
@@ -96,14 +97,14 @@ const RunnerRow = ({
 			)}
 			{revokeFailed && (
 				<div className='text-xs text-amber-400 pl-4'>
-					Could not revoke on the runner. Use Forget to remove local credentials.
+					{t('settings.runners.revoke.failed')}
 				</div>
 			)}
 			<div className='flex items-center gap-1 pl-4 pt-1'>
 				<button
 					type='button'
 					className='p-1 rounded hover:bg-void-bg-1 text-void-fg-3 hover:text-void-fg-1 disabled:opacity-50'
-					title='Test connection'
+					title={t('settings.runners.action.test')}
 					disabled={isBusy}
 					onClick={() => onTest(runner.id)}
 				>
@@ -112,7 +113,7 @@ const RunnerRow = ({
 				<button
 					type='button'
 					className='p-1 rounded hover:bg-void-bg-1 text-void-fg-3 hover:text-void-fg-1'
-					title='Rename'
+					title={t('settings.runners.action.rename')}
 					onClick={() => { setName(runner.name); setEditing(true) }}
 				>
 					<Pencil className='size-3.5' />
@@ -120,7 +121,7 @@ const RunnerRow = ({
 				<button
 					type='button'
 					className='p-1 rounded hover:bg-void-bg-1 text-void-fg-3 hover:text-red-400'
-					title='Revoke pairing'
+					title={t('settings.runners.action.revoke')}
 					onClick={async () => {
 						setRevokeFailed(false)
 						try {
@@ -136,10 +137,10 @@ const RunnerRow = ({
 					<button
 						type='button'
 						className='px-1.5 py-0.5 rounded text-xs text-amber-400 hover:bg-void-bg-1'
-						title='Forget locally without contacting the runner'
+						title={t('settings.runners.action.forgetHint')}
 						onClick={() => void onForget(runner.id)}
 					>
-						Forget
+						{t('settings.runners.action.forget')}
 					</button>
 				)}
 			</div>
@@ -239,8 +240,8 @@ export const RunnersSection = () => {
 				setCopyErr(null)
 				setCatalogText(
 					cat.providers.length === 0
-						? 'No providers on runner yet.'
-						: cat.providers.map(p => `${p.displayName} (${p.providerId}) · ${p.models.length} models · credential=${p.hasCredential ? 'yes' : 'no'}`).join('\n'),
+						? t('settings.runners.providers.empty')
+						: cat.providers.map(p => t('settings.runners.providers.entry', { name: p.displayName, id: p.providerId, count: p.models.length, credential: p.hasCredential ? 'yes' : 'no' })).join('\n'),
 				)
 				const statuses = await computeProviderSyncStatuses(settingsState.settingsOfProvider, cat.providers)
 				if (cancelled) {
@@ -268,7 +269,7 @@ export const RunnersSection = () => {
 		try {
 			const result = await runnerService.pairRunner({ code, hostUrl })
 			if (result.ok) {
-				setPairOk(`Paired “${result.runner.name}”.`)
+				setPairOk(t('settings.runners.pair.paired', { name: result.runner.name }))
 				setCode('')
 				setCopyRunnerId(result.runner.id)
 				const sync = await runnerService.syncProvidersToRunner(result.runner.id, { mode: 'all_copyable' })
@@ -344,8 +345,8 @@ export const RunnersSection = () => {
 		}
 		setCatalogText(
 			cat.providers.length === 0
-				? 'No providers on runner yet.'
-				: cat.providers.map(p => `${p.displayName} (${p.providerId}) · ${p.models.length} models · credential=${p.hasCredential ? 'yes' : 'no'}`).join('\n'),
+				? t('settings.runners.providers.empty')
+				: cat.providers.map(p => t('settings.runners.providers.entry', { name: p.displayName, id: p.providerId, count: p.models.length, credential: p.hasCredential ? 'yes' : 'no' })).join('\n'),
 		)
 		const statuses = await computeProviderSyncStatuses(settingsState.settingsOfProvider, cat.providers)
 		setSyncStatuses(statuses)
@@ -368,11 +369,11 @@ export const RunnersSection = () => {
 		setCopyErr(null)
 		setCopyMsg(null)
 		if (!copyRunnerId || !copyProviderId) {
-			setCopyErr('Select a runner and a provider.')
+			setCopyErr(t('settings.runners.copy.selectFirst'))
 			return
 		}
 		if (!copyConfirm) {
-			setCopyErr('Confirm the transfer checkbox first.')
+			setCopyErr(t('settings.runners.copy.confirmFirst'))
 			return
 		}
 		const built = buildProviderProvisionPayload(
@@ -390,7 +391,7 @@ export const RunnersSection = () => {
 				setCopyErr(result.error)
 				return
 			}
-			setCopyMsg(`Copied “${built.payload.displayName}” to the runner (fingerprint ${result.fingerprint || 'ok'}). Future remote tasks only send providerId + modelId.`)
+			setCopyMsg(t('settings.runners.copy.done', { name: built.payload.displayName, fingerprint: result.fingerprint || 'ok' }))
 			setCopyConfirm(false)
 			await onFetchCatalog()
 		} finally {
@@ -401,25 +402,22 @@ export const RunnersSection = () => {
 	return (
 		<div className='flex flex-col gap-4'>
 			<p className='text-void-fg-3 text-sm leading-relaxed'>
-				Pair a self-hosted Aster Runner. All configured BYOK providers
-				sync automatically when the runner connects — you do not need the form below for normal use.
-				Remote tasks send only providerId + modelId (never API keys).
-				OAuth / native Anthropic / Google Vertex models cannot run on the runner — switch Chat to a BYOK or OpenAI-Compatible model.
+				{t('settings.runners.intro')}
 			</p>
 
 			<div className='rounded-lg border border-void-border-3 bg-void-bg-2 p-3 flex flex-col gap-2.5'>
 				<div className='text-sm font-medium text-void-fg-1 flex items-center gap-1.5'>
 					<Plus className='size-3.5' />
-					Pair runner
+					{t('settings.runners.pair.title')}
 				</div>
-				<label className='text-xs text-void-fg-3'>Pairing code</label>
+				<label className='text-xs text-void-fg-3'>{t('settings.runners.pair.code')}</label>
 				<VoidSimpleInputBox
 					value={code}
 					onChangeValue={setCode}
 					placeholder='ABCD1234'
 					className='font-mono tracking-wider uppercase'
 				/>
-				<label className='text-xs text-void-fg-3'>Runner WebSocket URL</label>
+				<label className='text-xs text-void-fg-3'>{t('settings.runners.pair.url')}</label>
 				<VoidSimpleInputBox
 					value={hostUrl}
 					onChangeValue={setHostUrl}
@@ -431,7 +429,7 @@ export const RunnersSection = () => {
 						disabled={pairing || !code.trim()}
 						onClick={() => void onPair()}
 					>
-						{pairing ? 'Pairing…' : 'Pair'}
+						{pairing ? t('settings.runners.pair.pairing') : t('settings.runners.pair.action')}
 					</VoidButtonBgDarken>
 				</div>
 				{pairError && <div className='text-xs text-red-400'>{pairError}</div>}
@@ -441,17 +439,17 @@ export const RunnersSection = () => {
 			<div className='rounded-lg border border-void-border-3 bg-void-bg-2 p-3 flex flex-col gap-2.5'>
 				<div className='text-sm font-medium text-void-fg-1 flex items-center gap-1.5'>
 					<Copy className='size-3.5' />
-					Providers on this runner
+					{t('settings.runners.providers.title')}
 				</div>
 				<p className='text-xs text-void-fg-3 leading-relaxed'>
-					Providers sync automatically on pair / connect and when you change API keys or models in Aster Settings.
+					{t('settings.runners.providers.description')}
 				</p>
 				{runners.length > 0 && (
 					<select
 						className='bg-void-bg-1 border border-void-border-2 rounded px-2 py-1.5 text-sm text-void-fg-1'
 						value={copyRunnerId}
 						onChange={e => setCopyRunnerId(e.target.value)}
-						aria-label='Runner for provider catalog'
+						aria-label={t('settings.runners.catalog.ariaRunner')}
 					>
 						{runners.map(r => (
 							<option key={r.id} value={r.id}>{r.name} ({statusLabel(r.status)})</option>
@@ -460,14 +458,14 @@ export const RunnersSection = () => {
 				)}
 				{lastSyncResult && (
 					<div className={`text-xs ${lastSyncResult.ok ? 'text-green-400' : 'text-amber-400'}`}>
-						Last sync: {lastSyncResult.synced.length} updated
-						{lastSyncResult.failed.length > 0 ? ` · ${lastSyncResult.failed.length} failed` : ''}
-						{lastSyncResult.skipped.length > 0 ? ` · ${lastSyncResult.skipped.length} unchanged` : ''}
+						{t('settings.runners.catalog.lastSync', { updated: lastSyncResult.synced.length })}
+						{lastSyncResult.failed.length > 0 ? t('settings.runners.catalog.lastSyncFailed', { count: lastSyncResult.failed.length }) : ''}
+						{lastSyncResult.skipped.length > 0 ? t('settings.runners.catalog.lastSyncSkipped', { count: lastSyncResult.skipped.length }) : ''}
 					</div>
 				)}
 				{autoCopyResult && (
 					<div className={`text-xs ${syncStatusClass(autoCopyResult.status === 'failed' ? 'stale' : autoCopyResult.status === 'copied' || autoCopyResult.status === 'already_present' ? 'synced' : 'missing')}`}>
-						Chat provider: {autoCopyResult.message}
+						{t('settings.runners.catalog.chatProvider', { message: autoCopyResult.message })}
 					</div>
 				)}
 				{syncStatuses.length > 0 && (
@@ -488,7 +486,7 @@ export const RunnersSection = () => {
 						disabled={syncBusy || !copyRunnerId}
 						onClick={() => void onSyncAll()}
 					>
-						{syncBusy ? 'Syncing…' : 'Sync all providers now'}
+						{syncBusy ? t('settings.runners.catalog.syncing') : t('settings.runners.catalog.syncAll')}
 					</VoidButtonBgDarken>
 					<button
 						type='button'
@@ -496,28 +494,28 @@ export const RunnersSection = () => {
 						disabled={!copyRunnerId}
 						onClick={() => void onFetchCatalog()}
 					>
-						Refresh runner catalog
+						{t('settings.runners.catalog.refresh')}
 					</button>
 				</div>
 
 				<details className='pt-1 border-t border-void-border-3'>
 					<summary className='text-xs text-void-fg-3 cursor-pointer select-none py-2 hover:text-void-fg-1'>
-						Copy another provider (advanced)
+						{t('settings.runners.copy.summary')}
 					</summary>
 					<div className='flex flex-col gap-2.5 pb-1'>
 						<p className='text-xs text-void-fg-3 leading-relaxed'>
-							Only needed for a second provider or a forced re-copy. Local endpoints (Ollama / LM Studio) mean the <em>runner</em> machine’s localhost.
+							{t('settings.runners.copy.description')}
 						</p>
-						<label className='text-xs text-void-fg-3'>Provider from Aster Settings</label>
+						<label className='text-xs text-void-fg-3'>{t('settings.runners.copy.providerLabel')}</label>
 						<select
 							className='bg-void-bg-1 border border-void-border-2 rounded px-2 py-1.5 text-sm text-void-fg-1'
 							value={copyProviderId}
 							onChange={e => { setCopyProviderId(e.target.value); setCopyConfirm(false) }}
 						>
-							<option value=''>Select provider…</option>
+							<option value=''>{t('settings.runners.copy.select')}</option>
 							{copyable.map(c => (
 								<option key={c.providerId} value={c.providerId} disabled={!!c.reasonUnavailable}>
-									{c.displayName}{c.reasonUnavailable ? ' (unavailable)' : ''}
+									{c.displayName}{c.reasonUnavailable ? ' ' + t('settings.runners.copy.unavailable') : ''}
 								</option>
 							))}
 						</select>
@@ -535,8 +533,7 @@ export const RunnersSection = () => {
 								disabled={!selectedCopyable || !!selectedCopyable.reasonUnavailable}
 							/>
 							<span>
-								I confirm copying this provider’s credentials to the selected runner.
-								Keys will not appear in task payloads or logs.
+								{t('settings.runners.copy.confirm')}
 							</span>
 						</label>
 						<div className='flex items-center gap-2 flex-wrap'>
@@ -545,7 +542,7 @@ export const RunnersSection = () => {
 								disabled={copyBusy || !copyRunnerId || !copyProviderId || !copyConfirm || !!selectedCopyable?.reasonUnavailable}
 								onClick={() => void onCopyProvider()}
 							>
-								{copyBusy ? 'Copying…' : 'Copy provider'}
+								{copyBusy ? t('settings.runners.copy.copying') : t('settings.runners.copy.action')}
 							</VoidButtonBgDarken>
 						</div>
 						{copyErr && <div className='text-xs text-red-400'>{copyErr}</div>}
@@ -555,7 +552,7 @@ export const RunnersSection = () => {
 			</div>
 
 			<div className='flex items-center justify-between'>
-				<div className='text-sm font-medium text-void-fg-1'>Paired runners</div>
+				<div className='text-sm font-medium text-void-fg-1'>{t('settings.runners.list.title')}</div>
 				<button
 					type='button'
 					className='flex items-center gap-1 text-xs text-void-fg-3 hover:text-void-fg-1 disabled:opacity-50'
@@ -563,13 +560,13 @@ export const RunnersSection = () => {
 					onClick={() => void onRefreshAll()}
 				>
 					<RefreshCw className={`size-3 ${refreshing ? 'animate-spin' : ''}`} />
-					Refresh
+					{t('settings.runners.list.refresh')}
 				</button>
 			</div>
 
 			{runners.length === 0 ? (
 				<div className='text-sm text-void-fg-3 rounded-lg border border-dashed border-void-border-3 px-3 py-4'>
-					No runners paired yet. Start the Aster Runner, open its dashboard, generate a pairing code, then pair above.
+					{t('settings.runners.list.empty')}
 				</div>
 			) : (
 				<div className='rounded-lg border border-void-border-3 bg-void-bg-2 overflow-hidden'>

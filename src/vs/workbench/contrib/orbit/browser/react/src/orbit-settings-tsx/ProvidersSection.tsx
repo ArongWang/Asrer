@@ -31,7 +31,8 @@ import {
 	VOID_XAI_GROK_DEVICE_SIGN_IN_ACTION_ID,
 	VOID_XAI_GROK_SIGN_IN_ACTION_ID,
 	VOID_XAI_GROK_SIGN_OUT_ACTION_ID,
-} from '../../../actionIDs.js'
+} from '../../../actionIDs.js';
+import { t } from '../../../../common/orbitI18n.js';
 
 const cloudProviderNames: ProviderName[] = [...nonlocalProviderNames]
 
@@ -51,46 +52,46 @@ const providerStatusLabel = (
 	clinePassAuthenticated: boolean,
 ): string => {
 	if (providerName === 'openAICodex') {
-		return codexAuthenticated ? 'Connected' : 'Not connected'
+		return codexAuthenticated ? t('settings.providers.status.connected') : t('settings.providers.status.notConnected')
 	}
 	if (providerName === 'xAISuperGrok') {
-		return xAiAuthenticated ? 'Connected' : 'Not connected'
+		return xAiAuthenticated ? t('settings.providers.status.connected') : t('settings.providers.status.notConnected')
 	}
 	if (providerName === 'clinePass') {
-		return clinePassAuthenticated ? 'Connected' : 'Not connected'
+		return clinePassAuthenticated ? t('settings.providers.status.connected') : t('settings.providers.status.notConnected')
 	}
-	return isConfigured ? 'Configured' : 'Not configured'
+	return isConfigured ? t('settings.providers.status.configured') : t('settings.providers.status.notConfigured')
 }
 
 const providerSubtitle = (providerName: ProviderName): string => {
 	if (providerName === 'openAICodex') {
-		return 'ChatGPT Plus or Pro subscription'
+		return t('settings.providers.subtitle.codex')
 	}
 	if (providerName === 'xAISuperGrok') {
-		return 'SuperGrok or eligible X Premium subscription'
+		return t('settings.providers.subtitle.superGrok')
 	}
 	if (providerName === 'clinePass') {
-		return 'Cline subscription · open-weight models · $9.99/mo'
+		return t('settings.providers.subtitle.clinePass')
 	}
 	if ((localProviderNames as readonly string[]).includes(providerName)) {
-		return 'Local endpoint · auto-detected models'
+		return t('settings.providers.subtitle.local')
 	}
 	if (providerName === 'openAICompatible') {
-		return 'Any OpenAI-compatible API'
+		return t('settings.providers.subtitle.openAICompatible')
 	}
 	if (providerName === 'openRouter') {
-		return 'Multi-model API gateway'
+		return t('settings.providers.subtitle.openRouter')
 	}
 	if (providerName === 'awsBedrock') {
-		return 'AWS models via proxy or gateway'
+		return t('settings.providers.subtitle.awsBedrock')
 	}
 	if (providerName === 'googleVertex') {
-		return 'Google Cloud Vertex AI'
+		return t('settings.providers.subtitle.googleVertex')
 	}
 	if (providerName === 'microsoftAzure') {
-		return 'Azure OpenAI Service'
+		return t('settings.providers.subtitle.microsoftAzure')
 	}
-	return 'API key authentication'
+	return t('settings.providers.subtitle.apiKey')
 }
 
 const ProviderSetting = ({ providerName, settingName, subTextMd }: { providerName: ProviderName, settingName: SettingName, subTextMd: React.ReactNode }) => {
@@ -162,12 +163,12 @@ const ProviderSetting = ({ providerName, settingName, subTextMd }: { providerNam
 				</div>
 				{hasInteriorWhitespace ? (
 					<div className='@@provider-field-hint' style={{ color: 'var(--vscode-editorWarning-foreground, #cca700)' }}>
-						This value contains spaces — double-check it was pasted correctly.
+						{t('settings.providers.field.spacesWarning')}
 					</div>
 				) : null}
 				{hasInvalidHeadersJson ? (
 					<div className='@@provider-field-hint' style={{ color: 'var(--vscode-editorError-foreground, #f14c4c)' }}>
-						Custom Headers must be a JSON object, e.g. {`{ "X-Request-Id": "..." }`}
+						{t('settings.providers.field.headersWarning')}
 					</div>
 				) : null}
 				{subTextMd ? (
@@ -188,16 +189,16 @@ const OpenAICodexProviderPanel = () => {
 	return (
 		<div className='@@provider-auth-panel'>
 			<p className='@@provider-auth-desc'>
-				Use your ChatGPT Plus or Pro subscription. No API key needed.
+				{t('settings.providers.codex.desc')}
 			</p>
 			{authState.isAuthenticated ? (
 				<div className='@@provider-auth-row'>
-					<span className='@@settings-profile-name'>{authState.email ?? 'Signed in'}</span>
+					<span className='@@settings-profile-name'>{authState.email ?? t('settings.providers.codex.signedIn')}</span>
 					<VoidButtonBgDarken
 						className='px-3 py-1 text-xs shrink-0'
 						onClick={() => commandService.executeCommand(VOID_OPENAI_CODEX_SIGN_OUT_ACTION_ID)}
 					>
-						Sign out
+						{t('settings.providers.codex.signOut')}
 					</VoidButtonBgDarken>
 				</div>
 			) : (
@@ -205,7 +206,7 @@ const OpenAICodexProviderPanel = () => {
 					className='w-full px-3 py-1.5 text-xs'
 					onClick={() => commandService.executeCommand(VOID_OPENAI_CODEX_SIGN_IN_ACTION_ID)}
 				>
-					Sign in
+					{t('settings.providers.codex.signIn')}
 				</VoidButtonBgDarken>
 			)}
 		</div>
@@ -220,16 +221,16 @@ const ClinePassAuthPanel = () => {
 	return (
 		<div className='@@provider-auth-panel'>
 			<p className='@@provider-auth-desc'>
-				Use your ClinePass subscription for open-weight models with 2–5x rate limits. $9.99/mo (first month $4.99).
+				{t('settings.providers.clinePass.desc')}
 			</p>
 			{authState.isAuthenticated ? (
 				<div className='@@provider-auth-row'>
-					<span className='@@settings-profile-name'>{authState.email ?? authState.displayName ?? 'Signed in'}</span>
+					<span className='@@settings-profile-name'>{authState.email ?? authState.displayName ?? t('settings.providers.codex.signedIn')}</span>
 					<VoidButtonBgDarken
 						className='px-3 py-1 text-xs shrink-0'
 						onClick={() => commandService.executeCommand(VOID_CLINE_PASS_SIGN_OUT_ACTION_ID)}
 					>
-						Sign out
+						{t('settings.providers.codex.signOut')}
 					</VoidButtonBgDarken>
 				</div>
 			) : (
@@ -237,13 +238,13 @@ const ClinePassAuthPanel = () => {
 					className='w-full px-3 py-1.5 text-xs'
 					onClick={() => commandService.executeCommand(VOID_CLINE_PASS_SIGN_IN_ACTION_ID)}
 				>
-					Sign in with Cline
+					{t('settings.providers.clinePass.signIn')}
 				</VoidButtonBgDarken>
 			)}
 			<div className='@@provider-field-hint' style={{ marginTop: 8 }}>
 				{authState.isAuthenticated
-					? 'Visit your Cline dashboard to manage subscription and view quota usage.'
-					: <a href="https://app.cline.bot/dashboard/subscription?personal=true" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--void-accent, #4a90d9)' }}>Subscribe to ClinePass</a>
+					? t('settings.providers.clinePass.manage')
+					: <a href="https://app.cline.bot/dashboard/subscription?personal=true" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--void-accent, #4a90d9)' }}>{t('settings.providers.clinePass.subscribe')}</a>
 				}
 			</div>
 		</div>
@@ -270,7 +271,7 @@ const XAiSuperGrokProviderPanel = () => {
 		} catch (error) {
 			if (request === usageRequest.current) {
 				setUsage(undefined)
-				setUsageError(error instanceof Error ? error.message : 'Subscription usage is unavailable.')
+				setUsageError(error instanceof Error ? error.message : t('settings.providers.superGrok.errorFallback'))
 			}
 		} finally {
 			if (request === usageRequest.current) setIsLoadingUsage(false)
@@ -307,30 +308,30 @@ const XAiSuperGrokProviderPanel = () => {
 	return (
 		<div className='@@provider-auth-panel'>
 			<p className='@@provider-auth-desc'>
-				Use Composer 2.5 and Grok 4.5 through your SuperGrok or X Premium subscription. No xAI API key needed.
+				{t('settings.providers.superGrok.desc')}
 			</p>
 			{authState.isAuthenticated ? (
 				<div className='flex flex-col gap-3'>
 					<div className='@@provider-auth-row'>
-						<span className='@@settings-profile-name'>{authState.email ?? 'SuperGrok connected'}</span>
+						<span className='@@settings-profile-name'>{authState.email ?? t('settings.providers.superGrok.connected')}</span>
 						<VoidButtonBgDarken
 							className='px-3 py-1 text-xs shrink-0'
 							disabled={authState.isAuthorizing}
 							onClick={() => commandService.executeCommand(VOID_XAI_GROK_SIGN_OUT_ACTION_ID)}
 						>
-							Sign out
+							{t('settings.providers.codex.signOut')}
 						</VoidButtonBgDarken>
 					</div>
 					<div className='@@provider-usage' aria-live='polite'>
 						<div className='@@provider-usage-heading'>
-							<span>Subscription usage</span>
+							<span>{t('settings.providers.superGrok.usage')}</span>
 							<button
 								type='button'
 								className='@@provider-usage-refresh'
 								disabled={isLoadingUsage}
 								onClick={() => void loadUsage(true)}
-								aria-label='Refresh SuperGrok usage'
-								title='Refresh usage'
+								aria-label={t('settings.providers.superGrok.refreshLabel')}
+								title={t('settings.providers.superGrok.refreshUsage')}
 							>
 								<RefreshCw size={13} className={isLoadingUsage ? 'animate-spin' : undefined} />
 							</button>
@@ -338,23 +339,23 @@ const XAiSuperGrokProviderPanel = () => {
 						{usage ? (
 							<>
 								<div className='@@provider-usage-row'>
-									<span>Monthly credits</span>
+									<span>{t('settings.providers.superGrok.monthlyCredits')}</span>
 									<strong>{usage.monthly.used.toLocaleString()} / {usage.monthly.limit.toLocaleString()} · {monthlyPercent}%</strong>
 								</div>
 								<div className='@@provider-usage-track' aria-hidden='true'>
 									<span style={{ width: `${monthlyPercent}%` }} />
 								</div>
-								<div className='@@provider-usage-reset'>{monthlyReset ? `Resets ${monthlyReset}` : 'Reset time unavailable'}</div>
+								<div className='@@provider-usage-reset'>{monthlyReset ? t('settings.providers.superGrok.resets', { time: monthlyReset }) : t('settings.providers.superGrok.resetUnavailable')}</div>
 								{usage.weekly && (
 									<div className='@@provider-usage-row @@provider-usage-row--weekly'>
-										<span>Weekly limit</span>
-										<strong>{weeklyPercent}% used · {weeklyReset ? `resets ${weeklyReset}` : 'reset time unavailable'}</strong>
+										<span>{t('settings.providers.superGrok.weeklyLimit')}</span>
+										<strong>{weeklyReset ? t('settings.providers.superGrok.weeklyUsed', { percent: weeklyPercent, time: weeklyReset }) : t('settings.providers.superGrok.weeklyUsedNoReset', { percent: weeklyPercent })}</strong>
 									</div>
 								)}
 							</>
 						) : (
 							<div className='@@provider-usage-status'>
-								{isLoadingUsage ? 'Loading usage…' : usageError ?? 'Usage data is unavailable for this plan.'}
+								{isLoadingUsage ? t('settings.providers.superGrok.loading') : usageError ?? t('settings.providers.superGrok.unavailable')}
 							</div>
 						)}
 					</div>
@@ -363,7 +364,7 @@ const XAiSuperGrokProviderPanel = () => {
 			<div className='flex flex-col gap-2'>
 				{isWindows && (
 					<p className='@@provider-auth-desc'>
-						On Windows, browser sign-in can be blocked by Windows Firewall or a port reserved by Hyper-V / WSL. If it doesn't complete, use the device-code option below.
+						{t('settings.providers.superGrok.windowsWarning')}
 					</p>
 				)}
 				<VoidButtonBgDarken
@@ -371,14 +372,14 @@ const XAiSuperGrokProviderPanel = () => {
 					disabled={authState.isAuthorizing}
 					onClick={() => commandService.executeCommand(VOID_XAI_GROK_SIGN_IN_ACTION_ID)}
 				>
-					{authState.isAuthorizing ? 'Waiting for xAI…' : 'Sign in with browser'}
+					{authState.isAuthorizing ? t('settings.providers.superGrok.waiting') : t('settings.providers.superGrok.signInBrowser')}
 				</VoidButtonBgDarken>
 				<VoidButtonBgDarken
 					className='w-full px-3 py-1.5 text-xs'
 					disabled={authState.isAuthorizing}
 					onClick={() => commandService.executeCommand(VOID_XAI_GROK_DEVICE_SIGN_IN_ACTION_ID)}
 				>
-					Use a device code {isWindows ? '(recommended on Windows)' : ''}
+					{isWindows ? t('settings.providers.superGrok.deviceCodeRecommended') : t('settings.providers.superGrok.deviceCode')}
 				</VoidButtonBgDarken>
 			</div>
 		)}
@@ -416,9 +417,9 @@ const ProviderAccordionPanel = ({ providerName }: { providerName: ProviderName }
 			{needsModel && (
 				<div className="mt-2">
 					{providerName === 'ollama' ? (
-						<WarningBox className="pl-0" text={`Please install an Ollama model. We'll auto-detect it.`} />
+						<WarningBox className="pl-0" text={t('settings.providers.warning.installOllama')} />
 					) : (
-						<WarningBox className="pl-0" text={`Please add a model for ${providerTitle} (Models section).`} />
+						<WarningBox className="pl-0" text={t('settings.providers.warning.addModel', { provider: providerTitle })} />
 					)}
 				</div>
 			)}
@@ -511,17 +512,17 @@ const LocalSetupCollapsible = () => {
 				onClick={() => setOpen((v) => !v)}
 				aria-expanded={open}
 			>
-				<span>Local setup guide</span>
+				<span>{t('settings.providers.localSetup.title')}</span>
 				<ChevronDown className={`@@provider-local-setup-chevron${open ? ' @@provider-local-setup-chevron--open' : ''}`} size={14} />
 			</button>
 			{open && (
 				<div className="@@provider-local-setup-panel">
 					<div className='prose-p:my-0 prose-ol:list-decimal prose-p:py-0 prose-ol:my-0 prose-ol:py-0 prose-span:my-0 prose-span:py-0 text-void-fg-3 text-sm list-decimal select-text'>
-						<div><ChatMarkdownRender string={`Ollama Setup Instructions`} chatMessageLocation={undefined} /></div>
-						<div className='pl-6'><ChatMarkdownRender string={`1. Download [Ollama](https://ollama.com/download).`} chatMessageLocation={undefined} /></div>
-						<div className='pl-6'><ChatMarkdownRender string={`2. Open your terminal.`} chatMessageLocation={undefined} /></div>
-						<div className='pl-6'><ChatMarkdownRender string={`3. Run \`ollama pull your_model\` to install a model.`} chatMessageLocation={undefined} /></div>
-						<div className='pl-6'><ChatMarkdownRender string={`Aster automatically detects locally running models and enables them.`} chatMessageLocation={undefined} /></div>
+						<div><ChatMarkdownRender string={t('settings.providers.localSetup.heading')} chatMessageLocation={undefined} /></div>
+						<div className='pl-6'><ChatMarkdownRender string={t('settings.providers.localSetup.step1')} chatMessageLocation={undefined} /></div>
+						<div className='pl-6'><ChatMarkdownRender string={t('settings.providers.localSetup.step2')} chatMessageLocation={undefined} /></div>
+						<div className='pl-6'><ChatMarkdownRender string={t('settings.providers.localSetup.step3')} chatMessageLocation={undefined} /></div>
+						<div className='pl-6'><ChatMarkdownRender string={t('settings.providers.localSetup.autoDetect')} chatMessageLocation={undefined} /></div>
 					</div>
 				</div>
 			)}
@@ -554,14 +555,14 @@ export const ProvidersSection = () => {
 	const sections = useMemo<ProviderSectionGroup[]>(() => [
 		{
 			id: 'cloud',
-			title: 'Bring your own provider',
-			description: 'Connect ChatGPT, SuperGrok, and API keys from Anthropic, OpenAI, OpenRouter, and other hosted providers.',
+			title: t('settings.providers.section.cloud.title'),
+			description: t('settings.providers.section.cloud.description'),
 			providerNames: cloudProviderNames,
 		},
 		{
 			id: 'local',
-			title: 'Local',
-			description: 'Host models on your machine. Aster auto-detects Ollama, vLLM, and LM Studio when running.',
+			title: t('settings.providers.section.local.title'),
+			description: t('settings.providers.section.local.description'),
 			providerNames: localProviderNames,
 			footer: <LocalSetupCollapsible />,
 		},
@@ -584,9 +585,9 @@ export const ProvidersSection = () => {
 	return (
 		<>
 			<div className='@@settings-page-header'>
-				<h2 className='@@settings-page-title'>Providers</h2>
+				<h2 className='@@settings-page-title'>{t('settings.providers.title')}</h2>
 				<div className='@@settings-page-desc'>
-					Bring your own API keys or run models locally. Configure credentials here, then choose models on the Models tab.
+					{t('settings.providers.description')}
 				</div>
 			</div>
 
