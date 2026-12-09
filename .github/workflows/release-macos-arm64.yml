@@ -109,8 +109,9 @@ jobs:
           TAG="v$VERSION"
           ASSET="Aster-$VERSION-darwin-arm64.dmg"
           test -f "$ASSET"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ASSET" --clobber
+          # The publish job has no checkout, so gh must be told the repo explicitly.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$TAG" "$ASSET" --title "Aster $VERSION" --notes "Aster $VERSION"
+            gh release create "$TAG" "$ASSET" --repo "$GITHUB_REPOSITORY" --title "Aster $VERSION" --notes "Aster $VERSION"
           fi
