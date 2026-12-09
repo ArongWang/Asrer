@@ -34,9 +34,9 @@ suite('orbitUpdateManifest', () => {
 		assert.strictEqual(isValidAsterVersion('v0.5.2'), true);
 		assert.strictEqual(isValidAsterVersion('0.5'), false);
 		assert.strictEqual(isValidAsterVersion('0.5.2-beta'), false);
-		assert.strictEqual(isTrustedAsterUpdateAssetUrl('https://github.com/ashish200729/orbiteditor/releases/download/v0.5.2/Aster-0.5.2-darwin-arm64.dmg', '0.5.2'), true);
+		assert.strictEqual(isTrustedAsterUpdateAssetUrl('https://github.com/ArongWang/Asrer/releases/download/v0.5.2/Aster-0.5.2-darwin-arm64.dmg', '0.5.2'), true);
 		assert.strictEqual(isTrustedAsterUpdateAssetUrl('https://example.com/Aster-0.5.2.dmg', '0.5.2'), false);
-		assert.strictEqual(isTrustedAsterUpdateAssetUrl('https://github.com/ashish200729/orbiteditor/releases/download/v0.5.1/Aster-0.5.1-darwin-arm64.dmg', '0.5.2'), false);
+		assert.strictEqual(isTrustedAsterUpdateAssetUrl('https://github.com/ArongWang/Asrer/releases/download/v0.5.1/Aster-0.5.1-darwin-arm64.dmg', '0.5.2'), false);
 	});
 
 	test('uses package-specific Linux asset keys', () => {

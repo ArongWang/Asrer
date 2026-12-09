@@ -6,7 +6,8 @@ Aster Editor follows the same documentation layout as [Void Editor](https://gith
 
 | Document | Description |
 |----------|-------------|
-| [../readme.md](../readme.md) | Project overview, download, demo, license |
+| [../README.md](../README.md) | Project overview, features, download, build, license (English) |
+| [../README.zh-CN.md](../README.zh-CN.md) | 项目概览、功能、下载、构建、许可证（简体中文） |
 | [../ASTER_CODEBASE_GUIDE.md](../ASTER_CODEBASE_GUIDE.md) | Codebase architecture and internals |
 | [../HOW_TO_CONTRIBUTE.md](../HOW_TO_CONTRIBUTE.md) | Developer setup, build, and PR guidelines |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Quick contribution index |
@@ -28,5 +29,6 @@ Aster Editor follows the same documentation layout as [Void Editor](https://gith
 |----------|-------------|
 | [BUILD_MACOS.md](./BUILD_MACOS.md) | macOS `.app` / `.dmg` builds, signing, auto-update, CI |
 | [UPGRADE_VSCODE_KERNEL.md](./UPGRADE_VSCODE_KERNEL.md) | VS Code kernel upgrade plan (1.99.0 → 1.149.1): patch inventory, staged rollout, guards |
+| [UPGRADE_KERNEL_NO_AGENT.md](./UPGRADE_KERNEL_NO_AGENT.md) | Options for upgrading the kernel while shipping no Copilot / chat / sessions / agentHost |
 
 **Download:** [orbiteditorai.com](https://orbiteditorai.com)

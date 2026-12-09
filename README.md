@@ -1,104 +1,184 @@
-
+**English** · [简体中文](./README.zh-CN.md)
 
 <div align="center">
 
 # Aster Editor
 
-**An open-source AI-powered code editor. Like Cursor. Any provider you want.**
+**An open-source, local-first AI code editor. Your machine, your keys, your code.**
 
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg?style=flat-square)](./LICENSE.txt)
-[![Latest release](https://img.shields.io/github/v/release/ashish200729/orbiteditor?include_prereleases&style=flat-square)](https://github.com/ashish200729/orbiteditor/releases)
-[![GitHub stars](https://img.shields.io/github/stars/ashish200729/orbiteditor?style=flat-square)](https://github.com/ashish200729/orbiteditor)
-[![Discord](https://img.shields.io/discord/1352543919468953720?label=Discord&logo=discord&style=flat-square)](https://discord.gg/ZPYkjPCDj8)
-[![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg?style=flat-square)](https://github.com/ashish200729/orbiteditor/releases)
-
-https://github.com/user-attachments/assets/01c51dec-f037-43d9-b68b-2e3bdc582270
-
-[Website](https://orbiteditorai.com) · [Download](#download) · [Features](#features) · [Docs](#reference) · [Discord](https://discord.gg/ZPYkjPCDj8)
+[Download](#download) · [Features](#features) · [Models](#models--providers) · [Build from source](#build-from-source) · [Docs](#documentation) · [Discord](https://discord.gg/ZPYkjPCDj8)
 
 </div>
 
-Aster Editor is an open-source AI code editor forked from [Void Editor](https://github.com/voideditor/void) and [VS Code](https://github.com/microsoft/vscode). Run AI agents on your codebase, checkpoint and visualize changes, and bring any model or host locally — messages go directly to providers without retaining your data.
+Aster Editor is an open-source AI code editor built on [VS Code](https://github.com/microsoft/vscode) by way of [Void Editor](https://github.com/voideditor/void). Agents read your codebase, call tools through visible and approvable steps, and stream every edit as a reviewable change — while your messages travel from your machine directly to the provider you picked.
 
-This repo contains the full source code for Aster Editor's desktop app. If you're new, welcome!
+There is no Aster account, no hosted backend, and no proxy in the path. Provider keys, chat history, and indexes stay on your disk.
+
+This repository holds the full desktop app: the Electron main process, the `orbit` workbench contribution where Aster's logic lives, the React chat UI, and the packaging/release pipeline.
 
 ## Features
 
-- **AI agents** — Run agents that understand your codebase, with support for subagents and configurable tool policies.
-- **Bring your own model** — Connect any provider (OpenAI, Anthropic, Google, local) or run models locally. Messages go directly to the provider without retaining your data.
-- **Checkpoints & change visualization** — Inspect, revert, and replay edits as you work, with a clear view of what changed and why.
-- **Plan mode** — Collaboratively design an implementation approach before any code is written.
-- **MCP integration** — Extend agent capabilities with Model Context Protocol servers.
-- **Skills** — Reusable, scoped workflows that encode project-specific knowledge and best practices.
+| Capability | What you get |
+|---|---|
+| **Agent mode** | Full agent loop over your workspace — read, search, edit, and run commands, with per-tool approval policies. |
+| **Plan mode** | A research → clarify → design → document workflow that drafts a plan before touching code, then hands off to a one-click **Build**. |
+| **Subagents** | Parent agents delegate bounded tasks to isolated child agents with restricted tool policies and structured summaries back. |
+| **Agents window** | A standalone agent window that shares threads, changes, and workspaces with the IDE, so both stay usable at once. |
+| **Checkpoints & change review** | Inspect, revert, and replay edits; the **Changes** tab and file explorer update live while an agent works. |
+| **Customize hub** | One place to manage MCP servers, Skills, Subagents, and Rules at **User** or **Workspace** scope — plus a **Marketplace** for one-click installs. |
+| **MCP** | Connect external Model Context Protocol servers, or use the built-in ones. |
+| **Semantic codebase search** | A private per-workspace embedding index exposed to Chat, Plan, Agent, and read-only subagents as the `CodebaseSearch` tool. |
+| **Browser automation** | Built-in `orbit-ide-browser` MCP server: 16 tools driving the integrated browser over CDP, no separate Chrome to launch. |
+| **Self-hosted runner** | Route agent tasks to a runner process on your own machine or server; the editor stays the control surface. |
+| **Image annotation** | Mark up attached screenshots in a full-size drawing editor before sending them to a model. |
+| **Bring your own model** | 19 providers — hosted APIs, OpenAI-compatible endpoints, and fully local runtimes. |
+
+Familiar VS Code editing, extensions, terminal, debugging, and keybindings are all still there. Aster's own code lives in `src/vs/workbench/contrib/orbit/`.
 
 ## Download
 
-Aster Editor is currently in **beta** and available for **macOS** (Apple Silicon and Intel). Windows and Linux support is coming soon.
+Aster is in **beta**. Prebuilt installers:
 
-**Recommended — verified one-line install:**
+| Platform | Asset |
+|---|---|
+| macOS (Apple Silicon) | `Aster-<version>-darwin-arm64.dmg` |
+| Windows (x64) | `Aster-<version>-win32-x64-setup.exe` |
+
+Grab them from [Releases](https://github.com/ArongWang/Asrer/releases).
+
+**Verified one-line install (macOS and Linux):**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ashish200729/orbiteditor/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ArongWang/Asrer/main/install.sh | bash
 ```
 
-This verifies the signed update manifest, DMG checksum, and app code signature
-before installing Aster into `/Applications`.
+The installer verifies the signed update manifest, the package checksum, and the app signature before writing to disk.
 
-**Alternative — download the `.dmg`** from
-[Releases](https://github.com/ashish200729/orbiteditor/releases) or
-[orbiteditorai.com](https://orbiteditorai.com), then drag Aster to Applications.
-Because Aster is not (yet) notarized by Apple, a DMG downloaded through a browser
-is quarantined and macOS shows *"Apple could not verify Aster is free of
-malware."* You can approve it once using either supported macOS flow:
+**macOS Gatekeeper note.** Aster is code-signed but not Apple-notarized yet, so a `.dmg` downloaded through a browser is quarantined and macOS reports *"Apple could not verify Aster is free of malware."* Approve it once with either flow:
 
 - Right-click `Aster.app` → **Open** → **Open Anyway**, or
 - System Settings → Privacy & Security → **Open Anyway**
 
-## Demo
+Linux has no published release artifact today; build from source with the steps below.
 
-<p align="center">
-	<a href="https://orbiteditorai.com"><strong>▶ Watch the full demo on orbiteditorai.com</strong></a>
-</p>
+## First run
 
-## About
+1. Open a folder in Aster.
+2. Open **Settings → Models**, pick a provider, and paste your API key — or point a local runtime at Ollama / vLLM / LM Studio. No sign-in needed.
+3. Choose a mode in the composer: **Normal** for questions, **Plan** to design first, **Agent** to implement.
+4. Use <kbd>⌘L</kbd> (Add Selection to Chat) and <kbd>⌘⇧L</kbd> (New Chat) to route context into the agent.
 
-Aster Editor is a fork of [Void Editor](https://github.com/voideditor/void), which itself is a fork of [VS Code](https://github.com/microsoft/vscode). We are grateful to both projects for their excellent foundation.
+## Models & providers
 
-## Reference
+Hosted: Anthropic · OpenAI · OpenAI Codex · xAI · xAI SuperGrok · Google Gemini · Google Vertex AI · Microsoft Azure · AWS Bedrock · OpenRouter · Groq · Mistral · DeepSeek · ClinePass · LiteLLM
 
-Aster Editor is a fork of the [vscode](https://github.com/microsoft/vscode) repository. For a guide to our codebase, see [ASTER_CODEBASE_GUIDE](./ASTER_CODEBASE_GUIDE.md).
+Local and self-hosted: Ollama · vLLM · LM Studio · any OpenAI-compatible endpoint (custom base URL, key, and headers)
 
-For a guide on how to develop your own version of Aster, see [HOW_TO_CONTRIBUTE](./HOW_TO_CONTRIBUTE.md).
+Any model name can be added manually, so a new release from a provider does not require an editor update.
 
-Additional feature docs:
+## Build from source
 
-- [Plan mode](./docs/plan-mode.md)
-- [Subagents](./docs/aster-subagents.md)
+Node **20.18.2** (`.nvmrc`) is required — run `nvm use` first.
+
+```bash
+git clone https://github.com/ArongWang/Asrer
+cd Asrer
+npm install
+./scripts/code.sh        # launch the dev app (macOS / Linux)
+```
+
+| Command | When to use |
+|---|---|
+| `npm run watch` | Day-to-day development |
+| `npm run compile-client` | Fastest compile check |
+| `npm run compile` | Full compile (slow) |
+| `npm run buildreact` | **Required** after any change under `browser/react/` |
+| `npm run test-node` | Aster + VS Code unit tests |
+| `npm run eslint` / `npm run stylelint` | Lint touched files |
+
+Platform prerequisites (Xcode, VS 2022 build tools, `build-essential`, `libsecret`, …) are listed in [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md).
+
+## Project layout
+
+```
+src/vs/workbench/contrib/orbit/   All Aster-specific code
+├── common/                       Types, settings, prompts, registries
+├── browser/                      Workbench services, tools, React host
+│   └── react/                    React UI (separate build pipeline)
+├── electron-main/                LLM transport, OAuth, MCP, updates
+└── test/                         Aster unit tests
+extensions/                       Built-in VS Code extensions
+build/                            Gulp tasks and CI configuration
+scripts/                          Dev launcher, install, release
+docs/                             Feature and build documentation
+product.json                      App identity, version, API URLs
+```
+
+Generated output in `out/` and `.build/` is never edited by hand.
+
+## Documentation
+
+| Document | Description |
+|---|---|
+| [ASTER_CODEBASE_GUIDE.md](./ASTER_CODEBASE_GUIDE.md) | How the codebase works: processes, services, the LLM pipeline, chat modes, Apply |
+| [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md) | Developer setup, build, and PR guidelines |
+| [AGENTS.md](./AGENTS.md) | Repository conventions for contributors and AI agents |
+| [docs/README.md](./docs/README.md) | Full documentation index |
+| [docs/plan-mode.md](./docs/plan-mode.md) | Plan mode workflow, tools, and plan file format |
+| [docs/aster-subagents.md](./docs/aster-subagents.md) | Subagent architecture and usage |
+| [docs/customize-marketplace.md](./docs/customize-marketplace.md) | Customize hub, scopes, and the Marketplace |
+| [docs/SEMANTIC_CODEBASE_SEARCH.md](./docs/SEMANTIC_CODEBASE_SEARCH.md) | Local embedding index with Ollama |
+| [docs/browser-automation.md](./docs/browser-automation.md) | The built-in `orbit-ide-browser` MCP server |
+| [docs/self-hosted-runner.md](./docs/self-hosted-runner.md) | Pairing and running agent tasks on your own runner |
+| [docs/BUILD_MACOS.md](./docs/BUILD_MACOS.md) | macOS packaging, signing, and auto-update |
+| [CHANGELOG.md](./CHANGELOG.md) | Release notes |
+
+## Where Aster code lives
+
+| Concern | Path |
+|---|---|
+| Chat modes and tool policies | `common/prompt/prompts.ts` |
+| Provider settings and model catalog | `common/orbitSettingsTypes.ts`, `common/modelCapabilities.ts` |
+| Chat threads, streaming, checkpoints | `browser/chatThreadService.ts` |
+| Tool execution | `browser/toolsService.ts` |
+| Per-provider HTTP implementations | `electron-main/llmMessage/sendLLMMessage.impl.ts` |
+| Sidebar and chat UI (React) | `browser/react/src/sidebar-tsx/` |
+| Subagents | `common/subAgentRegistry.ts`, `browser/subAgentService.ts` |
+| MCP | `common/mcpService.ts`, `electron-main/mcpChannel.ts` |
+| Self-hosted runner | `browser/runnerService.ts`, `common/runner/` |
+
+## Privacy
+
+- **No Aster account or backend.** Sign-in, usage pages, and the hosted provider are gone as of 0.5.4; leftover credentials are removed on startup.
+- **Keys and history are local.** Provider keys live in Aster's settings, and chats are stored in Aster's workspace storage, not in your repository.
+- **Direct transport.** Messages go from the editor to the provider endpoint you configured. Tools are limited to the workspace, with path, symlink, URI-scheme, and SSRF guards.
+- **Verified updates.** Release manifests are Ed25519-signed and packages are SHA-256 verified before an update is applied.
 
 ## Contributing
 
-1. To get started working on Aster, check out our [Project Board](https://github.com/ashish200729/orbiteditor/projects)! You can also see [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md).
-2. Feel free to open issues and pull requests!
-3. Please read our [Code of Conduct](./CODE_OF_CONDUCT.md) before participating.
+Contributions are welcome — bug reports, feature ideas, docs, and code.
+
+1. Read [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md) and [AGENTS.md](./AGENTS.md).
+2. Check open [issues](https://github.com/ArongWang/Asrer/issues) before starting larger work.
+3. Run the targeted tests and lint for the areas you touched.
+4. Run `npm run check-secrets` before pushing — it scans the working tree, the staged index, and history.
+5. Read the [Code of Conduct](./CODE_OF_CONDUCT.md) before participating.
 
 ## License
 
-Aster Editor's additions and modifications are licensed under the Apache License 2.0.
-
-The VS Code base is licensed under the MIT License.
-
-The Void Editor base contains both Apache 2.0 and MIT licensed components.
+Aster's additions and modifications are licensed under the **Apache License 2.0**. The VS Code base is **MIT** licensed, and the Void base contains both Apache-2.0 and MIT components.
 
 See [LICENSE.txt](./LICENSE.txt), [LICENSE-VS-Code.txt](./LICENSE-VS-Code.txt), and [NOTICE](./NOTICE) for full details.
 
 ## Support
 
-You can reach us via [GitHub issues](https://github.com/ashish200729/orbiteditor/issues), join our [Discord server](https://discord.gg/ZPYkjPCDj8) for community support and discussions, or email us at [ashishp.292007@gmail.com](mailto:ashishp.292007@gmail.com).
+- [GitHub issues](https://github.com/ArongWang/Asrer/issues) — bugs and feature requests
+- [Discord](https://discord.gg/ZPYkjPCDj8) — community help and discussion
+- [ashishp.292007@gmail.com](mailto:ashishp.292007@gmail.com) — direct contact
+- [SECURITY.md](./SECURITY.md) — private vulnerability reporting
 
-To report a security vulnerability, see [SECURITY.md](./SECURITY.md).
+<div align="center">
 
-## Sample Notes
+Thanks to [Void](https://github.com/voideditor/void) and [VS Code](https://github.com/microsoft/vscode) for the foundation this project stands on.
 
-Aster around ideas.
-Explore new possibilities.
-Create with confidence.
+</div>

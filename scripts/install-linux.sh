@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="${ASTER_UPDATE_REPO:-${ORBIT_UPDATE_REPO:-ashish200729/orbiteditor}}"
+REPO="${ASTER_UPDATE_REPO:-${ORBIT_UPDATE_REPO:-ArongWang/Asrer}}"
 MANIFEST_URL="${ASTER_UPDATE_MANIFEST_URL:-${ORBIT_UPDATE_MANIFEST_URL:-https://raw.githubusercontent.com/$REPO/main/update/latest.json}}"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT

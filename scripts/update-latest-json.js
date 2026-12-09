@@ -26,7 +26,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const REPO = 'ashish200729/orbiteditor';
+const REPO = 'ArongWang/Asrer';
 const VALID_KEYS = new Set([
 	'darwin-arm64',
 	'darwin-x64',

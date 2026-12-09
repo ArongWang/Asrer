@@ -1,0 +1,184 @@
+[English](./README.md) · **简体中文**
+
+<div align="center">
+
+# Aster Editor
+
+**开源的本地优先 AI 代码编辑器。你的机器、你的密钥、你的代码。**
+
+[下载](#下载) · [功能](#功能) · [模型](#模型与服务商) · [从源码构建](#从源码构建) · [文档](#文档) · [Discord](https://discord.gg/ZPYkjPCDj8)
+
+</div>
+
+Aster Editor 是一款开源 AI 代码编辑器，基于 [VS Code](https://github.com/microsoft/vscode) 构建，并经由 [Void Editor](https://github.com/voideditor/void) 延续而来。Agent 会阅读你的代码库，通过可见且可审批的步骤调用工具，并把每次改动作为可审查的变更流式呈现；与此同时，你的消息从本机直接发往你所选择的服务商。
+
+没有 Aster 账号，没有托管后端，路径中间也没有代理。服务商密钥、聊天历史和索引都保存在你自己的磁盘上。
+
+本仓库包含完整桌面端程序：Electron 主进程、承载 Aster 全部逻辑的 `orbit` workbench contribution、React 聊天界面，以及打包与发布流水线。
+
+## 功能
+
+| 能力 | 说明 |
+|---|---|
+| **Agent 模式** | 面向工作区的完整 Agent 循环：读取、搜索、编辑、执行命令，并支持逐工具审批策略。 |
+| **Plan 模式** | 「调研 → 澄清 → 设计 → 成文」的流程，在动代码之前先产出方案，随后一键 **Build** 交给 Agent 实施。 |
+| **子代理** | 主 Agent 可把边界清晰的任务委派给隔离的子 Agent，工具权限受限，结果以结构化摘要返回。 |
+| **Agents 窗口** | 独立的 Agent 窗口，与 IDE 共享会话、变更与工作区，两者可同时使用。 |
+| **检查点与变更审查** | 检查、回滚、重放编辑；Agent 工作时 **Changes** 面板与文件树实时刷新。 |
+| **Customize 中心** | 统一管理 MCP 服务、Skills、子代理与 Rules，支持 **用户级** 与 **工作区级** 两种作用域，并内置一键安装的 **Marketplace**。 |
+| **MCP** | 接入外部 Model Context Protocol 服务，或直接使用内置服务。 |
+| **语义代码库检索** | 每个工作区独享的私有向量索引，以 `CodebaseSearch` 工具形式开放给 Chat、Plan、Agent 与只读子代理。 |
+| **浏览器自动化** | 内置 `orbit-ide-browser` MCP 服务：16 个工具通过 CDP 驱动集成浏览器，无需另外启动 Chrome。 |
+| **自托管 Runner** | 把 Agent 任务派发到你自己机器或服务器上的 runner 进程，编辑器仅作为控制端。 |
+| **图片标注** | 在发送给模型之前，于全尺寸绘图界面中标注附件截图。 |
+| **自带模型** | 19 个服务商，涵盖托管 API、OpenAI 兼容端点以及完全本地的运行时。 |
+
+熟悉的 VS Code 编辑体验、扩展、终端、调试与快捷键全部保留。Aster 自身的代码位于 `src/vs/workbench/contrib/orbit/`。
+
+## 下载
+
+Aster 目前处于 **beta** 阶段。预构建安装包：
+
+| 平台 | 产物 |
+|---|---|
+| macOS（Apple Silicon） | `Aster-<version>-darwin-arm64.dmg` |
+| Windows（x64） | `Aster-<version>-win32-x64-setup.exe` |
+
+请在 [Releases](https://github.com/ArongWang/Asrer/releases) 页面获取。
+
+**校验式一行安装（macOS 与 Linux）：**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ArongWang/Asrer/main/install.sh | bash
+```
+
+安装脚本会在写入磁盘前校验签名过的更新清单、安装包校验和以及应用签名。
+
+**macOS Gatekeeper 提示。** Aster 已完成代码签名，但尚未通过 Apple 公证，因此通过浏览器下载的 `.dmg` 会被隔离，macOS 会提示 *“Apple 无法验证 Aster 是否包含恶意软件”*。用以下任一种流程批准一次即可：
+
+- 右键 `Aster.app` → **打开** → **仍要打开**，或
+- 系统设置 → 隐私与安全性 → **仍要打开**
+
+Linux 目前没有发布产物，请按下文步骤从源码构建。
+
+## 首次运行
+
+1. 在 Aster 中打开一个文件夹。
+2. 进入 **Settings → Models**，选择服务商并粘贴 API key；也可以把本地运行时指向 Ollama / vLLM / LM Studio。无需登录。
+3. 在输入框选择模式：**Normal** 用于提问，**Plan** 先做设计，**Agent** 直接实施。
+4. 用 <kbd>⌘L</kbd>（Add Selection to Chat）和 <kbd>⌘⇧L</kbd>（New Chat）把上下文送入 Agent。
+
+## 模型与服务商
+
+托管服务：Anthropic · OpenAI · OpenAI Codex · xAI · xAI SuperGrok · Google Gemini · Google Vertex AI · Microsoft Azure · AWS Bedrock · OpenRouter · Groq · Mistral · DeepSeek · ClinePass · LiteLLM
+
+本地与自托管：Ollama · vLLM · LM Studio · 任意 OpenAI 兼容端点（自定义 base URL、key 与请求头）
+
+模型名称可手动添加，因此服务商发布新模型时无需等待编辑器更新。
+
+## 从源码构建
+
+需要 Node **20.18.2**（见 `.nvmrc`），先执行 `nvm use`。
+
+```bash
+git clone https://github.com/ArongWang/Asrer
+cd Asrer
+npm install
+./scripts/code.sh        # 启动开发版应用（macOS / Linux）
+```
+
+| 命令 | 使用场景 |
+|---|---|
+| `npm run watch` | 日常开发 |
+| `npm run compile-client` | 最快的编译检查 |
+| `npm run compile` | 完整编译（较慢） |
+| `npm run buildreact` | 改动 `browser/react/` 后 **必须** 执行 |
+| `npm run test-node` | Aster + VS Code 单元测试 |
+| `npm run eslint` / `npm run stylelint` | 对改动文件做 lint |
+
+各平台的前置依赖（Xcode、VS 2022 build tools、`build-essential`、`libsecret` 等）见 [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md)。
+
+## 项目结构
+
+```
+src/vs/workbench/contrib/orbit/   Aster 专有代码
+├── common/                       类型、设置、提示词、注册表
+├── browser/                      Workbench 服务、工具、React 宿主
+│   └── react/                    React 界面（独立构建流水线）
+├── electron-main/                LLM 传输、OAuth、MCP、更新
+└── test/                         Aster 单元测试
+extensions/                       内置 VS Code 扩展
+build/                            Gulp 任务与 CI 配置
+scripts/                          开发启动器、安装、发布
+docs/                             功能与构建文档
+product.json                      应用标识、版本、API 地址
+```
+
+`out/` 与 `.build/` 中的生成产物永远不要手工修改。
+
+## 文档
+
+| 文档 | 说明 |
+|---|---|
+| [ASTER_CODEBASE_GUIDE.md](./ASTER_CODEBASE_GUIDE.md) | 代码库运作方式：进程、服务、LLM 链路、聊天模式、Apply |
+| [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md) | 开发环境搭建、构建与 PR 规范 |
+| [AGENTS.md](./AGENTS.md) | 面向贡献者与 AI Agent 的仓库约定 |
+| [docs/README.md](./docs/README.md) | 完整文档索引 |
+| [docs/plan-mode.md](./docs/plan-mode.md) | Plan 模式流程、工具与方案文件格式 |
+| [docs/aster-subagents.md](./docs/aster-subagents.md) | 子代理架构与用法 |
+| [docs/customize-marketplace.md](./docs/customize-marketplace.md) | Customize 中心、作用域与 Marketplace |
+| [docs/SEMANTIC_CODEBASE_SEARCH.md](./docs/SEMANTIC_CODEBASE_SEARCH.md) | 基于 Ollama 的本地向量索引 |
+| [docs/browser-automation.md](./docs/browser-automation.md) | 内置 `orbit-ide-browser` MCP 服务 |
+| [docs/self-hosted-runner.md](./docs/self-hosted-runner.md) | 配对流程与在自有 runner 上执行任务 |
+| [docs/BUILD_MACOS.md](./docs/BUILD_MACOS.md) | macOS 打包、签名与自动更新 |
+| [CHANGELOG.md](./CHANGELOG.md) | 版本发布说明 |
+
+## Aster 代码分布
+
+| 关注点 | 路径 |
+|---|---|
+| 聊天模式与工具策略 | `common/prompt/prompts.ts` |
+| 服务商设置与模型目录 | `common/orbitSettingsTypes.ts`、`common/modelCapabilities.ts` |
+| 会话、流式输出、检查点 | `browser/chatThreadService.ts` |
+| 工具执行 | `browser/toolsService.ts` |
+| 各服务商 HTTP 实现 | `electron-main/llmMessage/sendLLMMessage.impl.ts` |
+| 侧边栏与聊天界面（React） | `browser/react/src/sidebar-tsx/` |
+| 子代理 | `common/subAgentRegistry.ts`、`browser/subAgentService.ts` |
+| MCP | `common/mcpService.ts`、`electron-main/mcpChannel.ts` |
+| 自托管 Runner | `browser/runnerService.ts`、`common/runner/` |
+
+## 隐私
+
+- **没有 Aster 账号与后端。** 自 0.5.4 起，登录、用量页面与托管服务商均已移除；遗留凭据会在启动时清除。
+- **密钥与历史本地存放。** 服务商密钥保存在 Aster 设置中，会话保存在 Aster 的工作区存储里，不会写入你的仓库。
+- **直连传输。** 消息从编辑器直接发往你配置的服务商端点。工具被限定在工作区内，并带有路径、符号链接、URI scheme 与 SSRF 防护。
+- **可校验的更新。** 发布清单使用 Ed25519 签名，安装包在应用更新前做 SHA-256 校验。
+
+## 贡献
+
+欢迎各类贡献：缺陷报告、功能建议、文档与代码。
+
+1. 阅读 [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md) 与 [AGENTS.md](./AGENTS.md)。
+2. 动手前先查看未关闭的 [issues](https://github.com/ArongWang/Asrer/issues)。
+3. 为改动范围运行相应的测试与 lint。
+4. 推送前执行 `npm run check-secrets`，它会扫描工作树、暂存区与历史记录。
+5. 参与前请阅读 [行为准则](./CODE_OF_CONDUCT.md)。
+
+## 许可证
+
+Aster 的新增与修改部分采用 **Apache License 2.0**。VS Code 基线为 **MIT** 许可，Void 基线同时包含 Apache-2.0 与 MIT 组件。
+
+详见 [LICENSE.txt](./LICENSE.txt)、[LICENSE-VS-Code.txt](./LICENSE-VS-Code.txt) 与 [NOTICE](./NOTICE)。
+
+## 支持
+
+- [GitHub issues](https://github.com/ArongWang/Asrer/issues) — 缺陷与功能请求
+- [Discord](https://discord.gg/ZPYkjPCDj8) — 社区互助与讨论
+- [ashishp.292007@gmail.com](mailto:ashishp.292007@gmail.com) — 直接联系
+- [SECURITY.md](./SECURITY.md) — 私下上报安全漏洞
+
+<div align="center">
+
+感谢 [Void](https://github.com/voideditor/void) 与 [VS Code](https://github.com/microsoft/vscode) 打下的基础。
+
+</div>

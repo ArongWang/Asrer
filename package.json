@@ -279,12 +279,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/ashish200729/orbiteditor.git"
+    "url": "https://github.com/ArongWang/Asrer.git"
   },
   "bugs": {
-    "url": "https://github.com/ashish200729/orbiteditor/issues"
+    "url": "https://github.com/ArongWang/Asrer/issues"
   },
-  "homepage": "https://github.com/ashish200729/orbiteditor#readme",
+  "homepage": "https://github.com/ArongWang/Asrer#readme",
   "optionalDependencies": {
     "windows-foreground-love": "0.5.0"
   }

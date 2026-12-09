@@ -175,7 +175,7 @@ fi
 
 echo ""
 echo "Done."
-echo "  Release: https://github.com/ashish200729/orbiteditor/releases/tag/${TAG}"
+echo "  Release: https://github.com/ArongWang/Asrer/releases/tag/${TAG}"
 echo "  Manifest: update/latest.json (clients read from main branch)"
 echo ""
 echo "Users on older builds will see an update notification within ~5s–3h."

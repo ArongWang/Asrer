@@ -4,13 +4,13 @@
 	"version": "1.95.0",
 	"orbitVersion": "1.0.0",
 	"orbitRelease": "0107",
-	"downloadUrl": "https://github.com/ashish200729/orbiteditor/releases/latest",
+	"downloadUrl": "https://github.com/ArongWang/Asrer/releases/latest",
 	"applicationName": "aster",
 	"dataFolderName": ".aster-editor",
 	"win32MutexName": "astereditor",
 	"licenseName": "Apache-2.0",
-	"licenseUrl": "https://github.com/ashish200729/orbiteditor/blob/main/LICENSE.txt",
-	"serverLicenseUrl": "https://github.com/ashish200729/orbiteditor/blob/main/LICENSE.txt",
+	"licenseUrl": "https://github.com/ArongWang/Asrer/blob/main/LICENSE.txt",
+	"serverLicenseUrl": "https://github.com/ArongWang/Asrer/blob/main/LICENSE.txt",
 	"serverGreeting": [],
 	"serverLicense": [],
 	"serverLicensePrompt": "",
@@ -31,7 +31,7 @@
 	"darwinBundleIdentifier": "com.aster.editor",
 	"linuxIconName": "aster-editor",
 	"licenseFileName": "LICENSE.txt",
-	"reportIssueUrl": "https://github.com/ashish200729/orbiteditor/issues/new",
+	"reportIssueUrl": "https://github.com/ArongWang/Asrer/issues/new",
 	"nodejsRepository": "https://nodejs.org",
 	"urlProtocol": "aster",
 	"extensionsGallery": {
@@ -49,7 +49,7 @@
 		"https://www.orbiteditorai.com",
 		"https://orbiteditor.com",
 		"https://orbiteditor.dev",
-		"https://github.com/ashish200729/orbiteditor",
+		"https://github.com/ArongWang/Asrer",
 		"https://ollama.com"
 	]
 }

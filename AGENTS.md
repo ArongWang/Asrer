@@ -86,7 +86,7 @@ Most Aster-specific code lives in `src/vs/workbench/contrib/orbit/`. See [ASTER_
 
 ## Documentation
 
-- [readme.md](./readme.md) — project overview
+- [README.md](./README.md) — project overview
 - [ASTER_CODEBASE_GUIDE.md](./ASTER_CODEBASE_GUIDE.md) — architecture and codebase walkthrough
 - [HOW_TO_CONTRIBUTE.md](./HOW_TO_CONTRIBUTE.md) — developer setup and build
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — contribution index

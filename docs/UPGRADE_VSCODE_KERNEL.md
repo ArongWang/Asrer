@@ -7,6 +7,7 @@
 > - 代码基线：**VS Code 1.99.0**（2025-03）
 > - 升级目标：**VS Code 1.149.1**（当前 stable，实测 `update.code.visualstudio.com` 返回 `1.149.1`）
 > - 参考：`backup/vscode-1.149-upgrade` 分支上 2026-12-08 的分析草稿与 `scripts/upgrade-vscode/sync-upstream.mjs`（本方案在其数据基础上重新核实并改写策略）
+> - **要"不带 Copilot / Chat / Sessions / AgentHost"的选型对比 → [UPGRADE_KERNEL_NO_AGENT.md](./UPGRADE_KERNEL_NO_AGENT.md)**
 
 ---
 

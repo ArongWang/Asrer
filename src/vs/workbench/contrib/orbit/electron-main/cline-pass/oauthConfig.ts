@@ -21,6 +21,6 @@ export const CLINE_PASS_OAUTH_CONFIG = {
 	authTimeoutMs: 5 * 60 * 1000,
 	storageKey: 'cline-pass-oauth-credentials',
 	subscriptionDashboardUrl: 'https://app.cline.bot/dashboard/subscription?personal=true',
-	httpReferer: 'https://github.com/ashish200729/orbiteditor',
+	httpReferer: 'https://github.com/ArongWang/Asrer',
 	xTitle: 'Aster',
 } as const

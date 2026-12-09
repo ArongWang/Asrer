@@ -199,7 +199,7 @@ const newOpenAICompatibleSDK = async ({ settingsOfProvider, providerName, includ
 			baseURL: 'https://openrouter.ai/api/v1',
 			apiKey: thisConfig.apiKey,
 			defaultHeaders: {
-				'HTTP-Referer': 'https://github.com/ashish200729/orbiteditor', // Optional, for including your app on openrouter.ai rankings.
+				'HTTP-Referer': 'https://github.com/ArongWang/Asrer', // Optional, for including your app on openrouter.ai rankings.
 				'X-Title': 'Aster', // Optional. Shows in rankings on openrouter.ai.
 			},
 			...commonPayloadOpts,

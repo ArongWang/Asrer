@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 
 const PUBLIC_KEY_BASE64 = 'yB0jmEMM2ixRTT6kErwnirlg/BI//HY+YBkyS9OfneE=';
-const REPO = 'ashish200729/orbiteditor';
+const REPO = 'ArongWang/Asrer';
 
 function canonical(value) {
 	if (Array.isArray(value)) {

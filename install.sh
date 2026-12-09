@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="${ASTER_UPDATE_REPO:-${ORBIT_UPDATE_REPO:-ashish200729/orbiteditor}}"
+REPO="${ASTER_UPDATE_REPO:-${ORBIT_UPDATE_REPO:-ArongWang/Asrer}}"
 REF="${ASTER_INSTALL_REF:-${ORBIT_INSTALL_REF:-main}}"
 RAW_BASE="${ASTER_INSTALL_BASE_URL:-${ORBIT_INSTALL_BASE_URL:-https://raw.githubusercontent.com/$REPO/$REF/scripts}}"
 MANIFEST_URL="${ASTER_UPDATE_MANIFEST_URL:-${ORBIT_UPDATE_MANIFEST_URL:-${MANIFEST_URL:-https://raw.githubusercontent.com/$REPO/$REF/update/latest.json}}}"

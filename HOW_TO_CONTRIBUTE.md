@@ -1,12 +1,12 @@
 # Contributing to Aster Editor
 ### Welcome! 👋
-This is the official guide on how to contribute to Aster Editor. We want to make it as easy as possible to contribute, so if you have any questions or comments, reach out via [GitHub issues](https://github.com/ashish200729/orbiteditor/issues) or join our [Discord server](https://discord.gg/ZPYkjPCDj8)!
+This is the official guide on how to contribute to Aster Editor. We want to make it as easy as possible to contribute, so if you have any questions or comments, reach out via [GitHub issues](https://github.com/ArongWang/Asrer/issues) or join our [Discord server](https://discord.gg/ZPYkjPCDj8)!
 
 There are a few ways to contribute:
 
-- 💫 Complete items on the [Project Board](https://github.com/ashish200729/orbiteditor/projects).
-- 💡 Make suggestions in [GitHub Issues](https://github.com/ashish200729/orbiteditor/issues).
-- 🪴 Start new Issues — see [Issues](https://github.com/ashish200729/orbiteditor/issues).
+- 💫 Complete items on the [Project Board](https://github.com/ArongWang/Asrer/projects).
+- 💡 Make suggestions in [GitHub Issues](https://github.com/ArongWang/Asrer/issues).
+- 🪴 Start new Issues — see [Issues](https://github.com/ArongWang/Asrer/issues).
 
 ### Codebase Guide
 
@@ -54,7 +54,7 @@ First, run `npm install -g node-gyp`. Then:
 
 Here's how to start changing Aster's code. These steps cover everything from cloning Aster, to opening a Developer Mode window where you can play around with your updates.
 
-1. `git clone https://github.com/ashish200729/orbiteditor` to clone the repo.
+1. `git clone https://github.com/ArongWang/Asrer` to clone the repo.
 2. `npm install` to install all dependencies.
 3. Open VSCode or another editor, and initialize Developer Mode (this can take ~5 min to finish, it's done when 2 of the 3 spinners turn to check marks):
    - Windows: Press <kbd>Ctrl+Shift+B</kbd>.
@@ -83,7 +83,7 @@ If you get any errors, scroll down for common fixes.
 - If you get errors like `npm error libtool:   error: unrecognised option: '-static'`,  when running ./scripts/code.sh, make sure you have GNU libtool instead of BSD libtool (BSD is the default in macos)
 - If you get errors like `The SUID sandbox helper binary was found, but is not configured correctly` when running ./scripts/code.sh, run
 `sudo chown root:root .build/electron/chrome-sandbox && sudo chmod 4755 .build/electron/chrome-sandbox` and then run `./scripts/code.sh` again.
-- If you have any other questions, feel free to [submit an issue](https://github.com/ashish200729/orbiteditor/issues/new). You can also refer to VSCode's complete [How to Contribute](https://github.com/microsoft/vscode/wiki/How-to-Contribute) page.
+- If you have any other questions, feel free to [submit an issue](https://github.com/ArongWang/Asrer/issues/new). You can also refer to VSCode's complete [How to Contribute](https://github.com/microsoft/vscode/wiki/How-to-Contribute) page.
 
 #### Building Aster from Terminal
 

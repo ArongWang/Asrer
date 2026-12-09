@@ -11,7 +11,7 @@ Guide for building a distributable `.app` and `.dmg` on macOS (Apple Silicon and
 - Repo path must **not contain spaces**
 
 ```bash
-git clone https://github.com/ashish200729/orbiteditor
+git clone https://github.com/ArongWang/Asrer
 cd orbiteditor
 nvm use
 npm install
