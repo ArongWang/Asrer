@@ -27,15 +27,18 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-14
+    # GitHub-hosted arm64 macOS labels are not enabled for this account (job
+    # annotation: "configuration is not supported"), so the arm64 bundle is
+    # cross-built on an Intel runner: the darwin build only downloads the arm64
+    # Electron payload and repacks it, which works fine from x86_64.
+    runs-on: macos-13
     steps:
       - uses: actions/checkout@v4
 
-      - name: Assert Apple Silicon runner
+      - name: Report runner arch
         run: |
-          arch="$(uname -m)"
-          echo "runner arch: $arch"
-          test "$arch" = "arm64"
+          echo "runner arch: $(uname -m)"
+          echo "darwin-arm64 output is cross-built from this runner"
 
       - uses: actions/setup-node@v4
         with:
