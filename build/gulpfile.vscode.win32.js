@@ -18,7 +18,11 @@ const vfs = require('vinyl-fs');
 const rcedit = require('rcedit');
 
 const repoPath = path.dirname(__dirname);
-const buildPath = (/** @type {string} */ arch) => path.join(path.dirname(repoPath), `VSCode-win32-${arch}`);
+// Must stay in sync with destinationFolderName in build/gulpfile.vscode.js
+// (`Aster${dashed(platform)}${dashed(arch)}`): the Inno Setup tasks read the
+// packaged app from <parent>/Aster-win32-<arch>, so keeping the upstream
+// 'VSCode-win32-<arch>' name makes them fail on a missing product.json.
+const buildPath = (/** @type {string} */ arch) => path.join(path.dirname(repoPath), `Aster-win32-${arch}`);
 const setupDir = (/** @type {string} */ arch, /** @type {string} */ target) => path.join(repoPath, '.build', `win32-${arch}`, `${target}-setup`);
 const issPath = path.join(__dirname, 'win32', 'code.iss');
 const innoSetupPath = path.join(path.dirname(path.dirname(require.resolve('innosetup'))), 'bin', 'ISCC.exe');
