@@ -43,7 +43,6 @@ import './media/explorer.css'
 // update (frontend part, also see platform/)
 import './orbitUpdateActions.js'
 
-import './convertToLLMMessageWorkbenchContrib.js'
 
 // tools
 import './toolsService.js'

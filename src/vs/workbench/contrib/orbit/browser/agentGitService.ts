@@ -292,7 +292,7 @@ class AgentGitService extends Disposable implements IAgentGitService {
 		const overridesOfModel = this.voidSettingsService.state.overridesOfModel;
 
 		const prompt = gitCommitMessage_userMessage(stat, sampledDiffs, branch, log);
-		const { messages, separateSystemMessage } = this.convertToLLMMessageService.prepareLLMSimpleMessages({
+		const { messages, separateSystemMessage } = await this.convertToLLMMessageService.prepareLLMSimpleMessages({
 			simpleMessages: [{ role: 'user', content: prompt }],
 			systemMessage: gitCommitMessage_systemMessage,
 			modelSelection,
