@@ -9,7 +9,7 @@ import { isABuiltinToolName } from '../../../../../../common/prompt/prompts.js';
 import { useTodoContext } from '../../contexts/TodoContext.js';
 import { ChatBubble } from '../chatComponents/ChatBubble.js';
 import { ParallelToolGroup } from '../chatComponents/ParallelToolGroup.js';
-import { IsRunningType } from '../../../../chatThreadService.js';
+import { IsRunningType } from '../../../../../chatThreadService.js';
 import { ChatScrollActions } from '../../utils/scrollUtils.js';
 import { ReadOnlyChatProvider } from '../../contexts/ReadOnlyChatContext.js';
 import { RemoteTaskInlineCard } from '../runner/RemoteTaskInlineCard.js';

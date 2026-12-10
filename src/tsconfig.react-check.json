@@ -1,0 +1,29 @@
+{
+	// Type-checks the React sources, which `./tsconfig.json` skips because it only
+	// includes `*.ts`. Reuses every main-project setting and just adds `*.tsx` plus JSX
+	// support, so any ambient typing the rest of the tree relies on still applies.
+	// Run with `npm run check-react`.
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"jsx": "react-jsx",
+		"noEmit": true,
+		// The React tree predates this check; unused locals are noisy and cannot cause a
+		// runtime break the way a missing symbol can. Missing names/imports still fail.
+		"noUnusedLocals": false,
+		"noUnusedParameters": false,
+		"noImplicitReturns": false
+	},
+	"include": [
+		"./*.ts",
+		"./typings",
+		"./vs/**/*.ts",
+		"./vs/**/*.tsx",
+		"./vscode-dts/vscode.proposed.*.d.ts",
+		"./vscode-dts/vscode.d.ts"
+	],
+	"exclude": [
+		"./vs/editor/test/node/diffing/fixtures",
+		"./vs/workbench/contrib/orbit/browser/react/out",
+		"./vs/workbench/contrib/orbit/browser/react/src2"
+	]
+}

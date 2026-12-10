@@ -3,7 +3,8 @@
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
-import { EventLLMMessageOnTextParams, EventLLMMessageOnErrorParams, EventLLMMessageOnFinalMessageParams, ServiceSendLLMMessageParams, MainSendLLMMessageParams, MainLLMMessageAbortParams, ServiceModelListParams, EventModelListOnSuccessParams, EventModelListOnErrorParams, MainModelListParams, MainClinePassProviderListParams, OllamaModelResponse, OpenaiCompatibleModelResponse, ClinePassModelResponse, ClinePassServiceModelListParams, } from './sendLLMMessageTypes.js';
+import { EventLLMMessageOnTextParams, EventLLMMessageOnErrorParams, EventLLMMessageOnFinalMessageParams, ServiceSendLLMMessageParams, MainSendLLMMessageParams, MainLLMMessageAbortParams, FetchProviderModelsMainParams, FetchProviderModelsResultPayload } from './sendLLMMessageTypes.js';
+import type { FetchableProviderName } from './orbitSettingsTypes.js';
 
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
 import { registerSingleton, InstantiationType } from '../../../../platform/instantiation/common/extensions.js';
@@ -23,9 +24,8 @@ export interface ILLMMessageService {
 	readonly _serviceBrand: undefined;
 	sendLLMMessage: (params: ServiceSendLLMMessageParams) => string | null;
 	abort: (requestId: string) => void;
-	ollamaList: (params: ServiceModelListParams<OllamaModelResponse>) => void;
-	openAICompatibleList: (params: ServiceModelListParams<OpenaiCompatibleModelResponse>) => void;
-	clinePassProviderList: (params: ClinePassServiceModelListParams<ClinePassModelResponse>) => void;
+	/** Fetch a provider's model list using the credentials already saved in settings. */
+	fetchProviderModels: (providerName: FetchableProviderName) => Promise<FetchProviderModelsResultPayload>;
 }
 
 
@@ -41,27 +41,6 @@ export class LLMMessageService extends Disposable implements ILLMMessageService 
 		onFinalMessage: {} as { [eventId: string]: ((params: EventLLMMessageOnFinalMessageParams) => void) },
 		onError: {} as { [eventId: string]: ((params: EventLLMMessageOnErrorParams) => void) },
 		onAbort: {} as { [eventId: string]: (() => void) }, // NOT sent over the channel, result is instant when we call .abort()
-	}
-
-	// list hooks
-	private readonly listHooks = {
-		ollama: {
-			success: {} as { [eventId: string]: ((params: EventModelListOnSuccessParams<OllamaModelResponse>) => void) },
-			error: {} as { [eventId: string]: ((params: EventModelListOnErrorParams<OllamaModelResponse>) => void) },
-		},
-		openAICompat: {
-			success: {} as { [eventId: string]: ((params: EventModelListOnSuccessParams<OpenaiCompatibleModelResponse>) => void) },
-			error: {} as { [eventId: string]: ((params: EventModelListOnErrorParams<OpenaiCompatibleModelResponse>) => void) },
-		},
-		clinePass: {
-			success: {} as { [eventId: string]: ((params: EventModelListOnSuccessParams<ClinePassModelResponse>) => void) },
-			error: {} as { [eventId: string]: ((params: EventModelListOnErrorParams<ClinePassModelResponse>) => void) },
-		},
-	} satisfies {
-		[providerName in 'ollama' | 'openAICompat' | 'clinePass']: {
-			success: { [eventId: string]: ((params: EventModelListOnSuccessParams<any>) => void) },
-			error: { [eventId: string]: ((params: EventModelListOnErrorParams<any>) => void) },
-		}
 	}
 
 	constructor(
@@ -92,25 +71,6 @@ export class LLMMessageService extends Disposable implements ILLMMessageService 
 			// from the error payload before logging, so we don't leak provider
 			// credentials into DevTools or the renderer log.
 			console.error('Error in LLMMessageService:', JSON.stringify(safeForLog(e), null, 2))
-		}))
-		// .list()
-		this._register((this.channel.listen('onSuccess_list_ollama') satisfies Event<EventModelListOnSuccessParams<OllamaModelResponse>>)(e => {
-			this.listHooks.ollama.success[e.requestId]?.(e)
-		}))
-		this._register((this.channel.listen('onError_list_ollama') satisfies Event<EventModelListOnErrorParams<OllamaModelResponse>>)(e => {
-			this.listHooks.ollama.error[e.requestId]?.(e)
-		}))
-		this._register((this.channel.listen('onSuccess_list_openAICompatible') satisfies Event<EventModelListOnSuccessParams<OpenaiCompatibleModelResponse>>)(e => {
-			this.listHooks.openAICompat.success[e.requestId]?.(e)
-		}))
-		this._register((this.channel.listen('onError_list_openAICompatible') satisfies Event<EventModelListOnErrorParams<OpenaiCompatibleModelResponse>>)(e => {
-			this.listHooks.openAICompat.error[e.requestId]?.(e)
-		}))
-		this._register((this.channel.listen('onSuccess_list_clinePass') satisfies Event<EventModelListOnSuccessParams<ClinePassModelResponse>>)(e => {
-			this.listHooks.clinePass.success[e.requestId]?.(e)
-		}))
-		this._register((this.channel.listen('onError_list_clinePass') satisfies Event<EventModelListOnErrorParams<ClinePassModelResponse>>)(e => {
-			this.listHooks.clinePass.error[e.requestId]?.(e)
 		}))
 
 	}
@@ -161,57 +121,12 @@ export class LLMMessageService extends Disposable implements ILLMMessageService 
 	}
 
 
-	ollamaList = (params: ServiceModelListParams<OllamaModelResponse>) => {
-		const { onSuccess, onError, ...proxyParams } = params
-
+	fetchProviderModels = async (providerName: FetchableProviderName) => {
 		const { settingsOfProvider } = this.voidSettingsService.state
-
-		// add state for request id
-		const requestId_ = generateUuid();
-		this.listHooks.ollama.success[requestId_] = onSuccess
-		this.listHooks.ollama.error[requestId_] = onError
-
-		this.channel.call('ollamaList', {
-			...proxyParams,
+		return await this.channel.call('fetchProviderModels', {
+			providerName,
 			settingsOfProvider,
-			providerName: 'ollama',
-			requestId: requestId_,
-		} satisfies MainModelListParams<OllamaModelResponse>)
-	}
-
-
-	openAICompatibleList = (params: ServiceModelListParams<OpenaiCompatibleModelResponse>) => {
-		const { onSuccess, onError, ...proxyParams } = params
-
-		const { settingsOfProvider } = this.voidSettingsService.state
-
-		// add state for request id
-		const requestId_ = generateUuid();
-		this.listHooks.openAICompat.success[requestId_] = onSuccess
-		this.listHooks.openAICompat.error[requestId_] = onError
-
-		this.channel.call('openAICompatibleList', {
-			...proxyParams,
-			settingsOfProvider,
-			requestId: requestId_,
-		} satisfies MainModelListParams<OpenaiCompatibleModelResponse>)
-	}
-
-	clinePassProviderList = (params: ClinePassServiceModelListParams<ClinePassModelResponse>) => {
-		const { onSuccess, onError, ...proxyParams } = params
-
-		const { settingsOfProvider } = this.voidSettingsService.state
-
-		const requestId_ = generateUuid();
-		this.listHooks.clinePass.success[requestId_] = onSuccess
-		this.listHooks.clinePass.error[requestId_] = onError
-
-		this.channel.call('clinePassProviderList', {
-			...proxyParams,
-			settingsOfProvider,
-			providerName: 'clinePass',
-			requestId: requestId_,
-		} satisfies MainClinePassProviderListParams<ClinePassModelResponse>)
+		} satisfies FetchProviderModelsMainParams) as FetchProviderModelsResultPayload
 	}
 
 	private _clearChannelHooks(requestId: string) {
@@ -219,15 +134,6 @@ export class LLMMessageService extends Disposable implements ILLMMessageService 
 		delete this.llmMessageHooks.onFinalMessage[requestId]
 		delete this.llmMessageHooks.onError[requestId]
 		delete this.llmMessageHooks.onAbort[requestId] // was never cleared — leaked one closure per request
-
-		delete this.listHooks.ollama.success[requestId]
-		delete this.listHooks.ollama.error[requestId]
-
-		delete this.listHooks.openAICompat.success[requestId]
-		delete this.listHooks.openAICompat.error[requestId]
-
-		delete this.listHooks.clinePass.success[requestId]
-		delete this.listHooks.clinePass.error[requestId]
 	}
 }
 

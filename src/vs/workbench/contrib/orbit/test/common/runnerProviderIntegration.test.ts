@@ -22,67 +22,67 @@ function cloneSettings(): SettingsOfProvider {
 	return JSON.parse(JSON.stringify(defaultSettingsOfProvider)) as SettingsOfProvider;
 }
 
+function configuredDeepseek(settings: SettingsOfProvider, apiKey = 'sk-test-key-12345678') {
+	settings.deepseek.apiKey = apiKey;
+	settings.deepseek.models = [{ modelName: 'deepseek-v4-flash', type: 'default', isHidden: false }];
+}
+
 suite('runner provider integration', () => {
-	test('marks OAuth-only providers as unsupported', () => {
-		assert.ok(RUNNER_REMOTE_UNSUPPORTED_PROVIDERS.has('clinePass'));
-		assert.ok(RUNNER_REMOTE_UNSUPPORTED_PROVIDERS.has('googleVertex'));
+	test('marks Responses-only providers as unsupported', () => {
+		assert.ok(RUNNER_REMOTE_UNSUPPORTED_PROVIDERS.has('ccswitch'));
 	});
 
-	test('lists copyable openAI when apiKey present', () => {
+	test('lists copyable deepseek when apiKey present', () => {
 		const settings = cloneSettings();
-		(settings.openAI as { apiKey: string }).apiKey = 'sk-test-key-12345678';
-		settings.openAI.models = [{ modelName: 'gpt-4.1', type: 'default', isHidden: false }];
+		configuredDeepseek(settings);
 		const list = listCopyableProviders(settings);
-		const openAI = list.find(p => p.providerId === 'openAI');
-		assert.ok(openAI);
-		assert.strictEqual(openAI!.hasApiKey, true);
-		assert.ok(!openAI!.reasonUnavailable);
+		const deepseek = list.find(p => p.providerId === 'deepseek');
+		assert.ok(deepseek);
+		assert.strictEqual(deepseek!.hasApiKey, true);
+		assert.ok(!deepseek!.reasonUnavailable);
 	});
 
 	test('buildProviderProvisionPayload includes models and key', async () => {
 		const settings = cloneSettings();
-		(settings.openAI as { apiKey: string }).apiKey = 'sk-test-key-12345678';
-		settings.openAI.models = [{ modelName: 'gpt-4.1', type: 'default', isHidden: false }];
-		const built = buildProviderProvisionPayload(settings, 'openAI');
+		configuredDeepseek(settings);
+		const built = buildProviderProvisionPayload(settings, 'deepseek');
 		assert.strictEqual(built.ok, true);
 		if (built.ok) {
 			assert.strictEqual(built.payload.userConfirmed, true);
 			assert.strictEqual(built.payload.apiKey, 'sk-test-key-12345678');
-			assert.strictEqual(built.payload.models[0]?.modelId, 'gpt-4.1');
+			assert.strictEqual(built.payload.models[0]?.modelId, 'deepseek-v4-flash');
 			assert.strictEqual(built.payload.configVersion, RUNNER_PROVISION_CONFIG_VERSION);
 		}
 	});
 
-	test('resolveRunnerProvisionFields builds Azure endpoint and headers', () => {
+	test('resolveRunnerProvisionFields uses the provider default base URL', () => {
 		const settings = cloneSettings();
-		(settings.microsoftAzure as { apiKey: string; project: string }).apiKey = 'azure-key';
-		(settings.microsoftAzure as { apiKey: string; project: string }).project = 'my-resource';
-		(settings.microsoftAzure as { azureApiVersion: string }).azureApiVersion = '2024-05-01-preview';
-		const resolved = resolveRunnerProvisionFields(settings, 'microsoftAzure');
+		configuredDeepseek(settings);
+		const resolved = resolveRunnerProvisionFields(settings, 'deepseek');
 		assert.strictEqual(resolved.ok, true);
 		if (resolved.ok) {
-			assert.strictEqual(resolved.baseUrl, 'https://my-resource.openai.azure.com');
-			assert.ok(resolved.headersJSON?.includes('api-key'));
-			assert.ok(resolved.headersJSON?.includes('api-version'));
+			assert.strictEqual(resolved.baseUrl, 'https://api.deepseek.com/v1');
 		}
 	});
 
-	test('resolveRunnerProvisionFields normalizes awsBedrock proxy URL', () => {
+	test('resolveRunnerProvisionFields keeps a custom OpenAI-compatible endpoint', () => {
 		const settings = cloneSettings();
-		(settings.awsBedrock as { apiKey: string }).apiKey = 'bedrock-proxy-key';
-		const resolved = resolveRunnerProvisionFields(settings, 'awsBedrock');
+		settings.openAICompatible.endpoint = 'https://gateway.example.com/v1';
+		settings.openAICompatible.apiKey = 'sk-gateway';
+		const resolved = resolveRunnerProvisionFields(settings, 'openAICompatible');
 		assert.strictEqual(resolved.ok, true);
 		if (resolved.ok) {
-			assert.strictEqual(resolved.baseUrl, 'http://127.0.0.1:4000/v1');
+			assert.strictEqual(resolved.baseUrl, 'https://gateway.example.com/v1');
+			assert.strictEqual(resolved.apiKey, 'sk-gateway');
 		}
 	});
 
 	test('computeProviderFingerprint matches runner algorithm', async () => {
 		const fp = await computeProviderFingerprint({
-			providerId: 'openAI',
-			baseUrl: 'https://api.openai.com/v1',
+			providerId: 'deepseek',
+			baseUrl: 'https://api.deepseek.com/v1',
 			configVersion: '2',
-			modelIds: ['gpt-4.1', 'gpt-4.1-mini'],
+			modelIds: ['deepseek-v4-flash', 'deepseek-v4-pro'],
 		});
 		assert.strictEqual(typeof fp, 'string');
 		assert.strictEqual(fp.length, 16);
@@ -90,25 +90,24 @@ suite('runner provider integration', () => {
 
 	test('selectProvidersForSync all_copyable excludes unsupported', () => {
 		const settings = cloneSettings();
-		(settings.openAI as { apiKey: string }).apiKey = 'sk-test';
-		settings.openAI.models = [{ modelName: 'gpt-4.1', type: 'default', isHidden: false }];
-		const ids = selectProvidersForSync(settings, { Chat: { providerName: 'clinePass', modelName: 'x' } }, { mode: 'all_copyable' });
-		assert.ok(ids.includes('openAI'));
-		assert.ok(!ids.includes('clinePass'));
+		configuredDeepseek(settings, 'sk-test');
+		settings.ccswitch.apiKey = 'sk-ccswitch';
+		const ids = selectProvidersForSync(settings, { Chat: { providerName: 'ccswitch', modelName: 'x' } }, { mode: 'all_copyable' });
+		assert.ok(ids.includes('deepseek'));
+		assert.ok(!ids.includes('ccswitch'));
 	});
 
 	test('syncProvidersToRunner provisions missing provider', async () => {
 		const settings = cloneSettings();
-		(settings.openAI as { apiKey: string }).apiKey = 'sk-test-key-12345678';
-		settings.openAI.models = [{ modelName: 'gpt-4.1', type: 'default', isHidden: false }];
+		configuredDeepseek(settings);
 		let copied = 0;
 		const result = await syncProvidersToRunner(
 			'runner-1',
 			{
 				settingsOfProvider: settings,
-				modelSelectionOfFeature: { Chat: { providerName: 'openAI', modelName: 'gpt-4.1' } },
+				modelSelectionOfFeature: { Chat: { providerName: 'deepseek', modelName: 'deepseek-v4-flash' } },
 			},
-			{ mode: 'selected', providers: ['openAI'] },
+			{ mode: 'selected', providers: ['deepseek'] },
 			{
 				fetchProviderCatalog: async () => ({ ok: true, providers: [] }),
 				copyProviderToRunner: async () => {
@@ -118,29 +117,28 @@ suite('runner provider integration', () => {
 			},
 		);
 		assert.strictEqual(copied, 1);
-		assert.deepStrictEqual(result.synced, ['openAI']);
+		assert.deepStrictEqual(result.synced, ['deepseek']);
 	});
 
 	test('needsProviderSync detects fingerprint mismatch', async () => {
 		const settings = cloneSettings();
-		(settings.openAI as { apiKey: string }).apiKey = 'sk-test-key-12345678';
-		settings.openAI.models = [{ modelName: 'gpt-4.1', type: 'default', isHidden: false }];
-		const built = buildProviderProvisionPayload(settings, 'openAI');
+		configuredDeepseek(settings);
+		const built = buildProviderProvisionPayload(settings, 'deepseek');
 		assert.strictEqual(built.ok, true);
 		const editorFp = built.ok
 			? await computeProviderFingerprint({
-				providerId: 'openAI',
-				baseUrl: built.payload.baseUrl ?? 'https://api.openai.com/v1',
+				providerId: 'deepseek',
+				baseUrl: built.payload.baseUrl ?? 'https://api.deepseek.com/v1',
 				configVersion: built.payload.configVersion,
 				modelIds: built.payload.models.map(m => m.modelId),
 			})
 			: '';
 		const check = await needsProviderSync(
 			settings,
-			'openAI',
+			'deepseek',
 			{
-				providerId: 'openAI',
-				displayName: 'OpenAI',
+				providerId: 'deepseek',
+				displayName: 'DeepSeek',
 				source: 'editor_copy',
 				baseUrlFingerprint: null,
 				configVersion: RUNNER_PROVISION_CONFIG_VERSION,
@@ -156,25 +154,25 @@ suite('runner provider integration', () => {
 	});
 
 	test('explainModelAvailability requires catalog entry', () => {
-		const miss = explainModelAvailability([], 'openAI', 'gpt-4.1');
+		const miss = explainModelAvailability([], 'deepseek', 'deepseek-v4-flash');
 		assert.strictEqual(miss.ok, false);
 		if (!miss.ok) {
 			assert.strictEqual(miss.code, 'provider_not_configured');
 		}
 		const ok = explainModelAvailability(
 			[{
-				providerId: 'openAI',
-				displayName: 'OpenAI',
+				providerId: 'deepseek',
+				displayName: 'DeepSeek',
 				source: 'editor_copy',
 				baseUrlFingerprint: null,
 				configVersion: '1',
 				fingerprint: 'abc',
 				enabled: true,
 				hasCredential: true,
-				models: [{ modelId: 'gpt-4.1', capabilities: { streaming: true, toolCalling: true, parallelToolCalls: true, reasoning: false, vision: false } }],
+				models: [{ modelId: 'deepseek-v4-flash', capabilities: { streaming: true, toolCalling: true, parallelToolCalls: true, reasoning: false, vision: false } }],
 			}],
-			'openAI',
-			'gpt-4.1',
+			'deepseek',
+			'deepseek-v4-flash',
 		);
 		assert.strictEqual(ok.ok, true);
 	});

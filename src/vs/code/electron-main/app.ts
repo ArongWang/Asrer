@@ -132,13 +132,7 @@ import ErrorTelemetry from '../../platform/telemetry/electron-main/errorTelemetr
 // ignore the eslint errors below
 import { IMetricsService, MetricsService } from '../../workbench/contrib/orbit/common/metricsService.js';
 import { IVoidUpdateService } from '../../workbench/contrib/orbit/common/orbitUpdateService.js';
-import { IOpenAiCodexAuthService } from '../../workbench/contrib/orbit/common/openAiCodexAuthService.js';
-import { IClinePassAuthService } from '../../workbench/contrib/orbit/common/clinePassAuthService.js';
-import { IXAiGrokAuthService } from '../../workbench/contrib/orbit/common/xAiGrokAuthService.js';
 import { VoidMainUpdateService } from '../../workbench/contrib/orbit/electron-main/orbitUpdateMainService.js';
-import { OpenAiCodexAuthMainService } from '../../workbench/contrib/orbit/electron-main/openai-codex/openAiCodexAuthMainService.js';
-import { ClinePassAuthMainService } from '../../workbench/contrib/orbit/electron-main/cline-pass/clinePassAuthMainService.js';
-import { XAiGrokAuthMainService } from '../../workbench/contrib/orbit/electron-main/xai-grok/xAiGrokAuthMainService.js';
 import { LLMMessageChannel } from '../../workbench/contrib/orbit/electron-main/sendLLMMessageChannel.js';
 import { AsterSCMChannel, VoidSCMService } from '../../workbench/contrib/orbit/electron-main/orbitSCMMainService.js';
 import { IVoidSCMService } from '../../workbench/contrib/orbit/common/orbitSCMTypes.js';
@@ -1187,9 +1181,6 @@ export class CodeApplication extends Disposable {
 		// Void main process services (required for services with a channel for comm between browser and electron-main (node))
 		services.set(IMetricsService, new SyncDescriptor(MetricsService, undefined, false));
 		services.set(IVoidUpdateService, new SyncDescriptor(VoidMainUpdateService, undefined, false));
-		services.set(IOpenAiCodexAuthService, new SyncDescriptor(OpenAiCodexAuthMainService, undefined, false));
-		services.set(IClinePassAuthService, new SyncDescriptor(ClinePassAuthMainService, undefined, false));
-		services.set(IXAiGrokAuthService, new SyncDescriptor(XAiGrokAuthMainService, undefined, false));
 		services.set(IVoidSCMService, new SyncDescriptor(VoidSCMService, undefined, false));
 
 		// Default Extensions Profile Init
@@ -1335,15 +1326,6 @@ export class CodeApplication extends Disposable {
 
 		const voidUpdatesChannel = ProxyChannel.fromService(accessor.get(IVoidUpdateService), disposables);
 		mainProcessElectronServer.registerChannel('void-channel-update', voidUpdatesChannel);
-
-		const openAiCodexAuthChannel = ProxyChannel.fromService(accessor.get(IOpenAiCodexAuthService), disposables);
-		mainProcessElectronServer.registerChannel('void-channel-openai-codex-auth', openAiCodexAuthChannel);
-
-		const clinePassAuthChannel = ProxyChannel.fromService(accessor.get(IClinePassAuthService), disposables);
-		mainProcessElectronServer.registerChannel('void-channel-cline-pass-auth', clinePassAuthChannel);
-
-		const xAiGrokAuthChannel = ProxyChannel.fromService(accessor.get(IXAiGrokAuthService), disposables);
-		mainProcessElectronServer.registerChannel('void-channel-xai-grok-auth', xAiGrokAuthChannel);
 
 		// The hosted "Aster Provider" (GitHub sign-in) was removed and Aster is fully local now. Delete the
 		// encrypted GitHub credentials earlier versions left in application storage.

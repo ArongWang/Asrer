@@ -46,9 +46,10 @@ export const ReasoningEffortDropdown = ({ featureName, className }: { featureNam
 		if (!selection) return null
 		const capabilities = getModelCapabilities(selection.providerName, selection.modelName, overridesOfModel)
 		const reasoning = capabilities.reasoningCapabilities
-		if (!reasoning?.supportsReasoning) return null
-		if (reasoning.reasoningSlider?.type !== 'effort_slider') return null
-		return reasoning.reasoningSlider
+		if (!reasoning || !reasoning.supportsReasoning) return null
+		const slider = reasoning.reasoningSlider
+		if (!slider || slider.type !== 'effort_slider') return null
+		return slider
 	}, [selection, overridesOfModel])
 
 	const values = slider?.values

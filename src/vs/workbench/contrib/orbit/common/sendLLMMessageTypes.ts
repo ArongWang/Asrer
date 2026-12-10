@@ -5,7 +5,8 @@
 
 import { InternalToolInfo } from './prompt/prompts.js'
 import { ToolName, ToolParamName } from './toolsServiceTypes.js'
-import { ChatMode, ModelSelection, ModelSelectionOptions, OverridesOfModel, ProviderName, RefreshableProviderName, SettingsOfProvider } from './orbitSettingsTypes.js'
+import { ChatMode, FetchableProviderName, ModelSelection, ModelSelectionOptions, OverridesOfModel, SettingsOfProvider } from './orbitSettingsTypes.js'
+import type { FetchedProviderModel } from './modelDiscovery.js'
 
 
 export const errorDetails = (fullError: Error | null): string | null => {
@@ -215,71 +216,18 @@ export type EventLLMMessageOnErrorParams = Parameters<OnError>[0] & { requestId:
 
 
 
-// These are from 'ollama' SDK
-interface OllamaModelDetails {
-	parent_model: string;
-	format: string;
-	family: string;
-	families: string[];
-	parameter_size: string;
-	quantization_level: string;
+// --- model discovery (user-triggered, one request/response round-trip) ---
+
+export type FetchProviderModelsParams = {
+	providerName: FetchableProviderName;
 }
 
-export type OllamaModelResponse = {
-	name: string;
-	modified_at: Date;
-	size: number;
-	digest: string;
-	details: OllamaModelDetails;
-	expires_at: Date;
-	size_vram: number;
-}
-
-export type OpenaiCompatibleModelResponse = {
-	id: string;
-	created: number;
-	object: 'model';
-	owned_by: string;
-}
-
-export type ClinePassModelResponse = {
-	modelName: string;
-	contextWindow?: number;
-	maxTokens?: number;
-	supportsTools?: boolean;
-	supportsReasoning?: boolean;
-	supportsImages?: boolean;
-	inputPrice?: number;
-	outputPrice?: number;
-}
-
-
-
-// params to the true list fn
-export type ModelListParams<ModelResponse> = {
-	providerName: ProviderName;
+export type FetchProviderModelsMainParams = {
+	providerName: FetchableProviderName;
 	settingsOfProvider: SettingsOfProvider;
-	onSuccess: (param: { models: ModelResponse[] }) => void;
-	onError: (param: { error: string }) => void;
 }
 
-// params to the service
-export type ServiceModelListParams<modelResponse> = {
-	providerName: RefreshableProviderName;
-	onSuccess: (param: { models: modelResponse[] }) => void;
-	onError: (param: { error: any }) => void;
+export type FetchProviderModelsResultPayload = {
+	models: FetchedProviderModel[];
+	url?: string;
 }
-
-export type ClinePassServiceModelListParams<modelResponse> = {
-	onSuccess: (param: { models: modelResponse[] }) => void;
-	onError: (param: { error: any }) => void;
-}
-
-type BlockedMainModelListParams = 'onSuccess' | 'onError'
-export type MainModelListParams<modelResponse> = Omit<ModelListParams<modelResponse>, BlockedMainModelListParams> & { providerName: RefreshableProviderName, requestId: string }
-export type MainClinePassProviderListParams<modelResponse> = Omit<ModelListParams<modelResponse>, BlockedMainModelListParams> & { providerName: 'clinePass', requestId: string }
-
-export type EventModelListOnSuccessParams<modelResponse> = Parameters<ModelListParams<modelResponse>['onSuccess']>[0] & { requestId: string }
-export type EventModelListOnErrorParams<modelResponse> = Parameters<ModelListParams<modelResponse>['onError']>[0] & { requestId: string }
-
-

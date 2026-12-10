@@ -11,34 +11,22 @@
 import { displayInfoOfProviderName, type ProviderName, type SettingsOfProvider, type VoidStatefulModelInfo } from '../orbitSettingsTypes.js';
 import { getModelCapabilities } from '../modelCapabilities.js';
 
-/** Providers that need OAuth and cannot be used for remote v1. */
+/** Providers that cannot be used for remote v1 (runner speaks OpenAI Chat Completions only). */
 export const RUNNER_REMOTE_UNSUPPORTED_PROVIDERS = new Set<ProviderName>([
-	'clinePass',
-	'openAICodex',
-	'xAISuperGrok',
-	// Runner v1 speaks OpenAI Chat Completions only; native Anthropic needs a real adapter.
-	'anthropic',
-	// Vertex uses Google ADC on the editor machine — no portable API key to copy.
-	'googleVertex',
+	// CCSwitch is Responses-only.
+	'ccswitch',
 ]);
 
 /** Bump when provision field resolution changes (triggers fingerprint re-sync). */
 export const RUNNER_PROVISION_CONFIG_VERSION = '2';
 
-const LOCAL_PROVIDER_IDS = new Set<ProviderName>(['ollama', 'vLLM', 'lmStudio', 'liteLLM']);
+/** Aster no longer ships providers that only run on the local machine. */
+const LOCAL_PROVIDER_IDS = new Set<ProviderName>();
 
 /** Default OpenAI-compatible base URLs aligned with orbit-runner defaultBaseUrlForProvider. */
 const DEFAULT_BASE_URLS: Partial<Record<ProviderName, string>> = {
-	openAI: 'https://api.openai.com/v1',
-	openRouter: 'https://openrouter.ai/api/v1',
-	groq: 'https://api.groq.com/openai/v1',
 	deepseek: 'https://api.deepseek.com/v1',
-	mistral: 'https://api.mistral.ai/v1',
-	xAI: 'https://api.x.ai/v1',
-	gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
-	ollama: 'http://127.0.0.1:11434/v1',
-	vLLM: 'http://127.0.0.1:8000/v1',
-	lmStudio: 'http://127.0.0.1:1234/v1',
+	ccswitch: 'https://ccswitch.top',
 };
 
 export type RunnerModelCapabilities = {
@@ -133,21 +121,6 @@ function readSetting(settings: SettingsOfProvider, providerId: ProviderName, key
 	return typeof v === 'string' && v.trim() ? v.trim() : undefined;
 }
 
-function mergeHeadersJSON(existing: string | undefined, extra: Record<string, string>): string | undefined {
-	if (!existing && Object.keys(extra).length === 0) {
-		return undefined;
-	}
-	let base: Record<string, string> = {};
-	if (existing) {
-		try {
-			base = JSON.parse(existing) as Record<string, string>;
-		} catch {
-			base = {};
-		}
-	}
-	return JSON.stringify({ ...base, ...extra });
-}
-
 /**
  * Resolve baseUrl / headers for runner provision (mirrors editor main-process URL construction).
  */
@@ -168,31 +141,6 @@ export function resolveRunnerProvisionFields(
 		?? readSetting(settings, providerId, 'baseURL');
 	const headersJSON = readSetting(settings, providerId, 'headersJSON');
 	const isLocal = LOCAL_PROVIDER_IDS.has(providerId);
-
-	if (providerId === 'microsoftAzure') {
-		const project = readSetting(settings, providerId, 'project');
-		if (!apiKey || !project) {
-			return { ok: false, error: 'Azure requires API key and resource name in Aster Settings.', code: 'credential_missing' };
-		}
-		const azureApiVersion = readSetting(settings, providerId, 'azureApiVersion') ?? '2024-05-01-preview';
-		return {
-			ok: true,
-			apiKey,
-			baseUrl: `https://${project}.openai.azure.com`,
-			headersJSON: mergeHeadersJSON(headersJSON, { 'api-key': apiKey, 'api-version': azureApiVersion }),
-		};
-	}
-
-	if (providerId === 'awsBedrock') {
-		if (!apiKey) {
-			return { ok: false, error: 'AWS Bedrock proxy requires an API key in Aster Settings.', code: 'credential_missing' };
-		}
-		let baseUrl = endpoint || 'http://127.0.0.1:4000/v1';
-		if (!baseUrl.endsWith('/v1')) {
-			baseUrl = baseUrl.replace(/\/+$/, '') + '/v1';
-		}
-		return { ok: true, apiKey, baseUrl, headersJSON };
-	}
 
 	if (!apiKey && !isLocal) {
 		return { ok: false, error: 'Provider has no API key configured in Aster Settings.', code: 'credential_missing' };
@@ -266,9 +214,7 @@ export function listCopyableProviders(settings: SettingsOfProvider): CopyablePro
 			out.push({
 				providerId,
 				displayName: info.title,
-				summary: providerId === 'googleVertex'
-					? 'Uses Google Application Default Credentials on this machine — not copyable to a runner'
-					: 'Requires Aster login / OAuth — not available for self-hosted runner v1',
+				summary: 'Speaks a protocol the runner does not implement — not copyable to a runner',
 				modelCount: settings[providerId].models.filter(m => !m.isHidden).length,
 				hasApiKey: false,
 				reasonUnavailable: 'orbit_provider_remote_unavailable',

@@ -4,11 +4,10 @@
  *--------------------------------------------------------------------------------------*/
 
 import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { MCPUserState, RefreshableProviderName, SettingsOfProvider } from '../../../../common/orbitSettingsTypes.js'
+import { MCPUserState, SettingsOfProvider } from '../../../../common/orbitSettingsTypes.js'
 import { IDisposable } from '../../../../../../../base/common/lifecycle.js'
 import { VoidSettingsState } from '../../../../common/orbitSettingsService.js'
 import { ColorScheme } from '../../../../../../../platform/theme/common/theme.js'
-import { RefreshModelStateOfProvider } from '../../../../common/refreshModelService.js'
 
 import { ServicesAccessor } from '../../../../../../../editor/browser/editorExtensions.js';
 import { IExplorerService } from '../../../../../files/browser/files.js'
@@ -22,7 +21,6 @@ import { IHoverService } from '../../../../../../../platform/hover/browser/hover
 import { IThemeService } from '../../../../../../../platform/theme/common/themeService.js';
 import { IWorkbenchThemeService } from '../../../../../../services/themes/common/workbenchThemeService.js';
 import { ILLMMessageService } from '../../../../common/sendLLMMessageService.js';
-import { IRefreshModelService } from '../../../../common/refreshModelService.js';
 import { IVoidSettingsService } from '../../../../common/orbitSettingsService.js';
 import { IExtensionTransferService } from '../../../extensionTransferService.js'
 
@@ -42,9 +40,6 @@ import { IPathService } from '../../../../../../services/path/common/pathService
 import { IHistoryService } from '../../../../../../services/history/common/history.js'
 import { IOpenerService } from '../../../../../../../platform/opener/common/opener.js'
 import { IMetricsService } from '../../../../common/metricsService.js'
-import { IOpenAiCodexAuthService, OpenAiCodexAuthState } from '../../../../common/openAiCodexAuthService.js'
-import { IClinePassAuthService, ClinePassAuthState } from '../../../../common/clinePassAuthService.js'
-import { IXAiGrokAuthService, XAiGrokAuthState } from '../../../../common/xAiGrokAuthService.js'
 import { URI } from '../../../../../../../base/common/uri.js'
 import { IChatThreadService, IsRunningType, QueuedUserMessage, ThreadsState, ThreadStreamState } from '../../../chatThreadService.js'
 import { ITerminalToolService } from '../../../terminalToolService.js'
@@ -159,24 +154,11 @@ export type TerminalVibeState = {
 let terminalVibeState: TerminalVibeState = { groups: [], activeGroup: undefined, activeInstance: undefined };
 const terminalVibeStateListeners: Set<(s: TerminalVibeState) => void> = new Set();
 
-let refreshModelState: RefreshModelStateOfProvider
-const refreshModelStateListeners: Set<(s: RefreshModelStateOfProvider) => void> = new Set()
-const refreshModelProviderListeners: Set<(p: RefreshableProviderName, s: RefreshModelStateOfProvider) => void> = new Set()
-
 let colorThemeState: ColorScheme
 const colorThemeStateListeners: Set<(s: ColorScheme) => void> = new Set()
 
 let colorThemeSettingsIdState = ''
 const colorThemeSettingsIdListeners: Set<(s: string) => void> = new Set()
-
-let openAiCodexAuthState: OpenAiCodexAuthState = { isAuthenticated: false }
-const openAiCodexAuthStateListeners: Set<(s: OpenAiCodexAuthState) => void> = new Set()
-
-let xAiGrokAuthState: XAiGrokAuthState = { isAuthenticated: false, isAuthorizing: false }
-const xAiGrokAuthStateListeners: Set<(s: XAiGrokAuthState) => void> = new Set()
-
-let clinePassAuthState: ClinePassAuthState = { isAuthenticated: false }
-const clinePassAuthStateListeners: Set<(s: ClinePassAuthState) => void> = new Set()
 
 const ctrlKZoneStreamingStateListeners: Set<(diffareaid: number, s: boolean) => void> = new Set()
 const commandBarURIStateListeners: Set<(uri: URI) => void> = new Set();
@@ -196,19 +178,15 @@ export const _registerServices = (accessor: ServicesAccessor) => {
 	const stateServices = {
 		chatThreadsStateService: accessor.get(IChatThreadService),
 		settingsStateService: accessor.get(IVoidSettingsService),
-		refreshModelService: accessor.get(IRefreshModelService),
 		themeService: accessor.get(IThemeService),
 		workbenchThemeService: accessor.get(IWorkbenchThemeService),
 		editCodeService: accessor.get(IEditCodeService),
 		voidCommandBarService: accessor.get(IVoidCommandBarService),
 		modelService: accessor.get(IModelService),
 		mcpService: accessor.get(IMCPService),
-		openAiCodexAuthService: accessor.get(IOpenAiCodexAuthService),
-		xAiGrokAuthService: accessor.get(IXAiGrokAuthService),
-		clinePassAuthService: accessor.get(IClinePassAuthService),
 	}
 
-	const { settingsStateService, chatThreadsStateService, refreshModelService, themeService, workbenchThemeService, editCodeService, voidCommandBarService, modelService, mcpService, openAiCodexAuthService, xAiGrokAuthService, clinePassAuthService } = stateServices
+	const { settingsStateService, chatThreadsStateService, themeService, workbenchThemeService, editCodeService, voidCommandBarService, modelService, mcpService } = stateServices
 	chatThreadsStateServiceRef = chatThreadsStateService
 
 	const agentProjectWorkspaceService = accessor.get(IAgentProjectWorkspaceService)
@@ -262,15 +240,6 @@ export const _registerServices = (accessor: ServicesAccessor) => {
 		})
 	)
 
-	refreshModelState = refreshModelService.state
-	disposables.push(
-		refreshModelService.onDidChangeState((providerName) => {
-			refreshModelState = refreshModelService.state
-			refreshModelStateListeners.forEach(l => l(refreshModelState))
-			refreshModelProviderListeners.forEach(l => l(providerName, refreshModelState)) // no state
-		})
-	)
-
 	colorThemeState = themeService.getColorTheme().type
 	colorThemeSettingsIdState = workbenchThemeService.getColorTheme().settingsId
 	disposables.push(
@@ -312,45 +281,6 @@ export const _registerServices = (accessor: ServicesAccessor) => {
 		})
 	)
 
-	openAiCodexAuthService.getState().then(state => {
-		openAiCodexAuthState = state
-		openAiCodexAuthStateListeners.forEach(l => l(openAiCodexAuthState))
-	}).catch(() => {
-		openAiCodexAuthState = { isAuthenticated: false }
-	})
-	disposables.push(
-		openAiCodexAuthService.onDidChangeState((state) => {
-			openAiCodexAuthState = state
-			openAiCodexAuthStateListeners.forEach(l => l(openAiCodexAuthState))
-		})
-	)
-
-	xAiGrokAuthService.getState().then(state => {
-		xAiGrokAuthState = state
-		xAiGrokAuthStateListeners.forEach(listener => listener(xAiGrokAuthState))
-	}).catch(() => {
-		xAiGrokAuthState = { isAuthenticated: false, isAuthorizing: false }
-	})
-	disposables.push(
-		xAiGrokAuthService.onDidChangeState((state) => {
-			xAiGrokAuthState = state
-			xAiGrokAuthStateListeners.forEach(listener => listener(xAiGrokAuthState))
-		})
-	)
-
-	clinePassAuthService.getState().then(state => {
-		clinePassAuthState = state
-		clinePassAuthStateListeners.forEach(l => l(clinePassAuthState))
-	}).catch(() => {
-		clinePassAuthState = { isAuthenticated: false }
-	})
-	disposables.push(
-		clinePassAuthService.onDidChangeState((state) => {
-			clinePassAuthState = state
-			clinePassAuthStateListeners.forEach(l => l(clinePassAuthState))
-		})
-	)
-
 	const terminalGroupService = accessor.get(ITerminalGroupService)
 	const terminalService = accessor.get(ITerminalService)
 	const refreshTerminalVibeState = () => {
@@ -389,7 +319,6 @@ const getReactAccessor = (accessor: ServicesAccessor) => {
 		IThemeService: accessor.get(IThemeService),
 		IWorkbenchThemeService: accessor.get(IWorkbenchThemeService),
 		ILLMMessageService: accessor.get(ILLMMessageService),
-		IRefreshModelService: accessor.get(IRefreshModelService),
 		IVoidSettingsService: accessor.get(IVoidSettingsService),
 		IEditCodeService: accessor.get(IEditCodeService),
 		IChatThreadService: accessor.get(IChatThreadService),
@@ -422,9 +351,6 @@ const getReactAccessor = (accessor: ServicesAccessor) => {
 		ITextFileService: accessor.get(ITextFileService),
 		ITextModelService: accessor.get(ITextModelService),
 		IWorkspaceContextService: accessor.get(IWorkspaceContextService),
-		IOpenAiCodexAuthService: accessor.get(IOpenAiCodexAuthService),
-		IXAiGrokAuthService: accessor.get(IXAiGrokAuthService),
-		IClinePassAuthService: accessor.get(IClinePassAuthService),
 
 		IVoidCommandBarService: accessor.get(IVoidCommandBarService),
 		INativeHostService: accessor.get(INativeHostService),
@@ -681,24 +607,6 @@ export const useIsChatHistoryVisible = (): boolean => {
 
 
 
-export const useRefreshModelState = () => {
-	const [s, ss] = useState(refreshModelState)
-	useEffect(() => {
-		ss(refreshModelState)
-		refreshModelStateListeners.add(ss)
-		return () => { refreshModelStateListeners.delete(ss) }
-	}, [ss])
-	return s
-}
-
-
-export const useRefreshModelListener = (listener: (providerName: RefreshableProviderName, s: RefreshModelStateOfProvider) => void) => {
-	useEffect(() => {
-		refreshModelProviderListeners.add(listener)
-		return () => { refreshModelProviderListeners.delete(listener) }
-	}, [listener, refreshModelProviderListeners])
-}
-
 export const useCtrlKZoneStreamingState = (listener: (diffareaid: number, s: boolean) => void) => {
 	useEffect(() => {
 		ctrlKZoneStreamingStateListeners.add(listener)
@@ -784,36 +692,6 @@ export const useMCPServiceState = () => {
 		mcpListeners.add(listener);
 		return () => { mcpListeners.delete(listener) };
 	}, []);
-	return s
-}
-
-export const useOpenAiCodexAuthState = () => {
-	const [s, ss] = useState(openAiCodexAuthState)
-	useEffect(() => {
-		ss(openAiCodexAuthState)
-		openAiCodexAuthStateListeners.add(ss)
-		return () => { openAiCodexAuthStateListeners.delete(ss) }
-	}, [ss])
-	return s
-}
-
-export const useXAiGrokAuthState = () => {
-	const [state, setState] = useState(xAiGrokAuthState)
-	useEffect(() => {
-		setState(xAiGrokAuthState)
-		xAiGrokAuthStateListeners.add(setState)
-		return () => { xAiGrokAuthStateListeners.delete(setState) }
-	}, [])
-	return state
-}
-
-export const useClinePassAuthState = () => {
-	const [s, ss] = useState(clinePassAuthState)
-	useEffect(() => {
-		ss(clinePassAuthState)
-		clinePassAuthStateListeners.add(ss)
-		return () => { clinePassAuthStateListeners.delete(ss) }
-	}, [ss])
 	return s
 }
 

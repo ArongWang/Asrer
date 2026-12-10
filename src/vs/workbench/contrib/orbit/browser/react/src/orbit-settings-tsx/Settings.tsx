@@ -5,12 +5,13 @@
 
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import '../styles.css';
-import { ProviderName, providerNames, VoidStatefulModelInfo, RefreshableProviderName, refreshableProviderNames, displayInfoOfProviderName, GlobalSettingName, displayInfoOfFeatureName } from '../../../../common/orbitSettingsTypes.js'
+import { ProviderName, providerNames, VoidStatefulModelInfo, displayInfoOfProviderName, displayInfoOfFeatureName } from '../../../../common/orbitSettingsTypes.js'
 import ErrorBoundary from '../sidebar-tsx/ErrorBoundary.js'
 import { VoidButtonBgDarken, VoidCustomDropdownBox, VoidInputBox2, VoidSimpleInputBox, VoidSwitch } from '../util/inputs.js'
-import { useAccessor, useIsDark, useRefreshModelListener, useRefreshModelState, useSettingsState, useOpenAiCodexAuthState, useXAiGrokAuthState } from '../util/services.js'
+import { useAccessor, useIsDark, useSettingsState } from '../util/services.js'
 import { X, RefreshCw, Loader2, Check, Asterisk, Plus, Boxes, Cloud, Sparkles, Settings2, Puzzle, LayoutList, BookOpen, Bot, Trash2, Download, Search, Pause, Play, AlertTriangle, Database, Server, type LucideIcon } from 'lucide-react'
-import { listSkills, onSkillsChanged, type SkillDefinition } from '../../../../common/skillRegistry.js'
+import { listSkills, onSkillsChanged } from '../../../../common/skillRegistry.js'
+import type { SkillDefinition } from '../../../../common/orbitSkillTypes.js'
 import { listSubAgents, type ResolvedSubAgentDefinition } from '../../../../common/subAgentRegistry.js'
 import { URI } from '../../../../../../../base/common/uri.js'
 import { ModelDropdown } from './ModelDropdown.js'
@@ -28,6 +29,7 @@ import { consumePendingAsterSettingsTab } from '../../../orbitSettingsNavigation
 import { ProvidersSection } from './ProvidersSection.js';
 import { RunnersSection } from './RunnersSection.js';
 import { SUPPORTED_UI_LOCALES, setActiveUiLocale, t, toUiLocale } from '../../../../common/orbitI18n.js';
+import type { SemanticEmbeddingProvider } from '../../../../common/semanticRetrievalTypes.js';
 
 type Tab =
 	| 'models'
@@ -45,83 +47,6 @@ const SETTINGS_NAV_ICON = { size: 15, strokeWidth: 1.75 } as const
 const SettingsNavIcon = ({ icon: Icon }: { icon: LucideIcon }) => (
 	<Icon {...SETTINGS_NAV_ICON} aria-hidden="true" />
 )
-
-
-const ButtonLeftTextRightOption = ({ text, leftButton }: { text: string, leftButton?: React.ReactNode }) => {
-
-	return <div className='flex items-center text-void-fg-3 px-3 py-0.5 rounded-sm overflow-hidden gap-2'>
-		{leftButton ? leftButton : null}
-		<span>
-			{text}
-		</span>
-	</div>
-}
-
-// models
-const RefreshModelButton = ({ providerName }: { providerName: RefreshableProviderName }) => {
-
-	const refreshModelState = useRefreshModelState()
-
-	const accessor = useAccessor()
-	const refreshModelService = accessor.get('IRefreshModelService')
-	const metricsService = accessor.get('IMetricsService')
-
-	const [justFinished, setJustFinished] = useState<null | 'finished' | 'error'>(null)
-
-	useRefreshModelListener(
-		useCallback((providerName2, refreshModelState) => {
-			if (providerName2 !== providerName) return
-			const { state } = refreshModelState[providerName]
-			if (!(state === 'finished' || state === 'error')) return
-			// now we know we just entered 'finished' state for this providerName
-			setJustFinished(state)
-			const tid = setTimeout(() => { setJustFinished(null) }, 2000)
-			return () => clearTimeout(tid)
-		}, [providerName])
-	)
-
-	const { state } = refreshModelState[providerName]
-
-	const { title: providerTitle } = displayInfoOfProviderName(providerName)
-
-	return <ButtonLeftTextRightOption
-
-		leftButton={
-			<button
-				className='flex items-center'
-				disabled={state === 'refreshing' || justFinished !== null}
-				onClick={() => {
-					refreshModelService.startRefreshingModels(providerName, { enableProviderOnSuccess: false, doNotFire: false })
-					metricsService.capture('Click', { providerName, action: 'Refresh Models' })
-				}}
-			>
-				{justFinished === 'finished' ? <Check className='stroke-void-fg-1 size-3' />
-					: justFinished === 'error' ? <X className='stroke-void-fg-3 size-3' />
-						: state === 'refreshing' ? <Loader2 className='size-3' />
-							: <RefreshCw className='size-3' />}
-			</button>
-		}
-
-		text={justFinished === 'finished' ? t('settings.models.refresh.upToDate', { provider: providerTitle })
-			: justFinished === 'error' ? t('settings.models.refresh.notFound', { provider: providerTitle })
-				: t('settings.models.refresh.manual', { provider: providerTitle })}
-	/>
-}
-
-const RefreshableModels = () => {
-	const settingsState = useSettingsState()
-
-	const buttons = refreshableProviderNames.map(providerName => {
-		if (!settingsState.settingsOfProvider[providerName]._didFillInProviderSettings) return null
-		return <RefreshModelButton key={providerName} providerName={providerName} />
-	})
-
-	return <>
-		{buttons}
-	</>
-
-}
-
 
 
 export const CheckmarkButton = ({ text, className }: { text?: string, className?: string }) => {
@@ -194,7 +119,7 @@ const SimpleModelSettingsDialog = ({
 	// always mounted by the caller with a toggling `isOpen` prop, never remounted) — an
 	// early return here before the hooks below caused a hook-count mismatch ("Rendered
 	// more hooks than during the previous render") the first time a dialog was opened.
-	const { modelName, providerName, type } = modelInfo ?? { modelName: '', providerName: 'openAI' as ProviderName, type: 'default' as const };
+	const { modelName, providerName, type } = modelInfo ?? { modelName: '', providerName: 'deepseek' as ProviderName, type: 'default' as const };
 	const accessor = useAccessor()
 	const settingsState = useSettingsState()
 	const mouseDownInsideModal = useRef(false); // Ref to track mousedown origin
@@ -355,8 +280,6 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 	const accessor = useAccessor()
 	const settingsStateService = accessor.get('IVoidSettingsService')
 	const settingsState = useSettingsState()
-	const authState = useOpenAiCodexAuthState()
-	const xAiAuthState = useXAiGrokAuthState()
 
 	// State to track which model's settings dialog is open
 	const [openSettingsModel, setOpenSettingsModel] = useState<{
@@ -379,11 +302,7 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 	const modelDump: (VoidStatefulModelInfo & { providerName: ProviderName, providerEnabled: boolean })[] = []
 
 	// Use either filtered providers or all providers.
-	const providersToShow = (filteredProviders || providerNames).filter((provider) => {
-		if (provider === 'openAICodex' && !authState.isAuthenticated) return false
-		if (provider === 'xAISuperGrok' && !xAiAuthState.isAuthenticated) return false
-		return true
-	});
+	const providersToShow = filteredProviders || providerNames;
 
 	for (let providerName of providersToShow) {
 		const providerSettings = settingsState.settingsOfProvider[providerName]
@@ -659,33 +578,6 @@ const SettingsPageHeader = ({ title, description }: { title: string; description
 	</div>
 )
 
-export const AutoDetectLocalModelsToggle = () => {
-	const settingName: GlobalSettingName = 'autoRefreshModels'
-
-	const accessor = useAccessor()
-	const voidSettingsService = accessor.get('IVoidSettingsService')
-	const metricsService = accessor.get('IMetricsService')
-
-	const voidSettingsState = useSettingsState()
-
-	// right now this is just `enabled_autoRefreshModels`
-	const enabled = voidSettingsState.globalSettings[settingName]
-
-	return <ButtonLeftTextRightOption
-		leftButton={<VoidSwitch
-			size='xxs'
-			value={enabled}
-			onChange={(newVal) => {
-				voidSettingsService.setGlobalSetting(settingName, newVal)
-				metricsService.capture('Click', { action: 'Autorefresh Toggle', settingName, enabled: newVal })
-			}}
-		/>}
-		text={t('settings.models.autoDetect', { providers: refreshableProviderNames.map(providerName => displayInfoOfProviderName(providerName).title).join(', ') })}
-	/>
-
-
-}
-
 export const AIInstructionsBox = () => {
 	const accessor = useAccessor()
 	const voidSettingsService = accessor.get('IVoidSettingsService')
@@ -736,7 +628,7 @@ const SemanticSearchSettings = () => {
 		const disposable = semanticService.onDidChangeStatus(setStatus)
 		return () => disposable.dispose()
 	}, [semanticService])
-	const providers = useMemo(() => ['ollama', 'openAICompatible'] as const, [])
+	const providers = useMemo<SemanticEmbeddingProvider[]>(() => ['ollama', 'openAICompatible'], [])
 	const isIndexing = status.state === 'indexing'
 	const progress = status.progress === undefined ? undefined : Math.max(0, Math.min(100, status.progress))
 	const progressRounded = progress === undefined ? undefined : Math.round(progress)
@@ -1477,9 +1369,6 @@ export const Settings = () => {
 						<ErrorBoundary>
 							<SettingsPageHeader title={t('settings.models.title')} />
 							<ModelDump />
-							<hr className='@@settings-divider my-5' />
-							<AutoDetectLocalModelsToggle />
-							<RefreshableModels />
 						</ErrorBoundary>
 					</div>
 

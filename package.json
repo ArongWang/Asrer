@@ -75,7 +75,9 @@
     "extensions-ci": "node ./node_modules/gulp/bin/gulp.js extensions-ci",
     "extensions-ci-pr": "node ./node_modules/gulp/bin/gulp.js extensions-ci-pr",
     "perf": "node scripts/code-perf.js",
-    "update-build-ts-version": "npm install typescript@next && tsc -p ./build/tsconfig.build.json"
+    "update-build-ts-version": "npm install typescript@next && tsc -p ./build/tsconfig.build.json",
+    "check-react": "node scripts/check-orbit-react-types.mjs",
+    "check-react:update-baseline": "node scripts/check-orbit-react-types.mjs --update-baseline"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.40.0",

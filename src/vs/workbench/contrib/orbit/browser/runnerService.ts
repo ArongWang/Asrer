@@ -841,7 +841,7 @@ class RunnerService extends Disposable implements IRunnerService {
 				entries: [],
 				synced: [],
 				skipped: [],
-				failed: [{ providerId: 'openAI' as never, error: 'Use wss:// for remote runners before syncing credentials.' }],
+				failed: [{ providerId: 'deepseek' as never, error: 'Use wss:// for remote runners before syncing credentials.' }],
 			};
 		}
 		const existing = this._syncInFlight.get(runnerId);
@@ -891,7 +891,7 @@ class RunnerService extends Disposable implements IRunnerService {
 					entries: [],
 					synced: [],
 					skipped: [],
-					failed: [{ providerId: 'openAI' as never, error: e instanceof Error ? e.message : String(e) }],
+					failed: [{ providerId: 'deepseek' as never, error: e instanceof Error ? e.message : String(e) }],
 				};
 				this._lastSyncResult.set(runnerId, result);
 				this._onDidSyncProviders.fire({ runnerId, result });
