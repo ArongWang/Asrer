@@ -13,10 +13,10 @@ import { IVoidSettingsService } from '../common/orbitSettingsService.js';
 import { ChatMode, FeatureName, ModelSelection, ProviderName } from '../common/orbitSettingsTypes.js';
 import { IDirectoryStrService } from '../common/directoryStrService.js';
 import { ITerminalToolService } from './terminalToolService.js';
-import { IVoidModelService } from '../common/orbitModelService.js';
 import { URI } from '../../../../base/common/uri.js';
 import { relativePath } from '../../../../base/common/resources.js';
-import { EndOfLinePreference } from '../../../../editor/common/model.js';
+import { FileOperationError, FileOperationResult, IFileService } from '../../../../platform/files/common/files.js';
+import { collectWorkspaceInstructionSections, renderWorkspaceInstructions } from '../common/workspaceInstructions.js';
 import { ToolName } from '../common/toolsServiceTypes.js';
 import { IMCPService } from '../common/mcpService.js';
 
@@ -614,7 +614,7 @@ const prepareOpenAIOrAnthropicMessages = ({
 	// A COMPLETE HACK: last message is system message for context purposes
 
 	const sysMsgParts: string[] = []
-	if (aiInstructions) sysMsgParts.push(`GUIDELINES (from the user's .asterrules file):\n${aiInstructions}`)
+	if (aiInstructions) sysMsgParts.push(aiInstructions) // already rendered with its own header + per-file labels
 	if (systemMessage) sysMsgParts.push(systemMessage)
 	const combinedSystemMessage = sysMsgParts.join('\n\n')
 
@@ -857,7 +857,7 @@ const prepareMessages = (params: {
 
 export interface IConvertToLLMMessageService {
 	readonly _serviceBrand: undefined;
-	prepareLLMSimpleMessages: (opts: { simpleMessages: SimpleLLMMessage[], systemMessage: string, modelSelection: ModelSelection | null, featureName: FeatureName }) => { messages: LLMChatMessage[], separateSystemMessage: string | undefined }
+	prepareLLMSimpleMessages: (opts: { simpleMessages: SimpleLLMMessage[], systemMessage: string, modelSelection: ModelSelection | null, featureName: FeatureName }) => Promise<{ messages: LLMChatMessage[], separateSystemMessage: string | undefined }>
 	prepareLLMChatMessages: (opts: { chatMessages: ChatMessage[], chatMode: ChatMode, modelSelection: ModelSelection | null, toolPolicy?: ToolPolicy, workspaceFolderPaths?: string[], threadId?: string, agentWorkspaceId?: string | null }) => Promise<{ messages: LLMChatMessage[], separateSystemMessage: string | undefined }>
 	prepareFIMMessage(opts: { messages: LLMFIMMessage, metadata?: { fileName?: string, languageId?: string, enclosingContext?: string, importsContext?: string } }): { prefix: string, suffix: string, stopTokens: string[] }
 }
@@ -868,6 +868,9 @@ export const IConvertToLLMMessageService = createDecorator<IConvertToLLMMessageS
 class ConvertToLLMMessageService extends Disposable implements IConvertToLLMMessageService {
 	_serviceBrand: undefined;
 
+	/** Paths whose instruction file failed to read for a reason other than "missing". */
+	private readonly _instructionReadFailuresWarned = new Set<string>();
+
 	constructor(
 		@IModelService private readonly modelService: IModelService,
 		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService,
@@ -875,41 +878,48 @@ class ConvertToLLMMessageService extends Disposable implements IConvertToLLMMess
 		@IDirectoryStrService private readonly directoryStrService: IDirectoryStrService,
 		@ITerminalToolService private readonly terminalToolService: ITerminalToolService,
 		@IVoidSettingsService private readonly voidSettingsService: IVoidSettingsService,
-		@IVoidModelService private readonly voidModelService: IVoidModelService,
+		@IFileService private readonly fileService: IFileService,
 		@IMCPService private readonly mcpService: IMCPService,
 	) {
 		super()
 	}
 
-	// Read .asterrules files from workspace folders
-	private _getAsterRulesFileContents(workspaceFolderPaths?: string[]): string {
+	/** Read one instruction file from disk. Missing/unreadable files resolve to null. */
+	private _readInstructionFile = async (uri: URI): Promise<string | null> => {
 		try {
-			const workspaceFolders = workspaceFolderPaths === undefined
-				? this.workspaceContextService.getWorkspace().folders.map(folder => folder.uri)
-				: workspaceFolderPaths.map(path => URI.file(path));
-			let orbitRules = '';
-			for (const folder of workspaceFolders) {
-				const uri = URI.joinPath(folder, '.asterrules')
-				const { model } = this.voidModelService.getModel(uri)
-				if (!model) continue
-				orbitRules += model.getValue(EndOfLinePreference.LF) + '\n\n';
-			}
-			return orbitRules.trim();
+			const fileContent = await this.fileService.readFile(uri)
+			return fileContent.value.toString()
 		}
 		catch (e) {
-			return ''
+			// A deleted `.asterrules` / `AGENTS.md` is a normal state, not an error worth logging
+			// on every request. Anything else is reported once per path per session.
+			const isMissing = e instanceof FileOperationError && e.fileOperationResult === FileOperationResult.FILE_NOT_FOUND
+			if (!isMissing && !this._instructionReadFailuresWarned.has(uri.toString())) {
+				this._instructionReadFailuresWarned.add(uri.toString())
+				console.warn(`[Aster] Could not read workspace instructions at ${uri.fsPath || uri.toString()}:`, e)
+			}
+			return null
 		}
 	}
 
-	// Get combined AI instructions from settings and .asterrules files
-	private _getCombinedAIInstructions(workspaceFolderPaths?: string[]): string {
-		const globalAIInstructions = this.voidSettingsService.state.globalSettings.aiInstructions;
-		const orbitRulesFileContent = this._getAsterRulesFileContents(workspaceFolderPaths);
+	/**
+	 * Instruction block injected into the system message: global AI instructions plus every
+	 * workspace root's `.asterrules` and `AGENTS.md`.
+	 *
+	 * Read from disk on every request (never from a cached editor model) so deleting a file
+	 * stops it from being injected on the next turn. Returns '' when nothing applies.
+	 */
+	private _getWorkspaceInstructions = async (workspaceFolderPaths?: string[]): Promise<string> => {
+		const workspaceFolderUris = workspaceFolderPaths === undefined
+			? this.workspaceContextService.getWorkspace().folders.map(folder => folder.uri)
+			: workspaceFolderPaths.map(path => URI.file(path));
 
-		const ans: string[] = []
-		if (globalAIInstructions) ans.push(globalAIInstructions)
-		if (orbitRulesFileContent) ans.push(orbitRulesFileContent)
-		return ans.join('\n\n')
+		const sections = await collectWorkspaceInstructionSections({
+			globalInstructions: this.voidSettingsService.state.globalSettings.aiInstructions,
+			workspaceFolderUris,
+			readTextFile: this._readInstructionFile,
+		});
+		return renderWorkspaceInstructions(sections);
 	}
 
 
@@ -994,7 +1004,7 @@ class ConvertToLLMMessageService extends Disposable implements IConvertToLLMMess
 		return simpleLLMMessages
 	}
 
-	prepareLLMSimpleMessages: IConvertToLLMMessageService['prepareLLMSimpleMessages'] = ({ simpleMessages, systemMessage, modelSelection, featureName }) => {
+	prepareLLMSimpleMessages: IConvertToLLMMessageService['prepareLLMSimpleMessages'] = async ({ simpleMessages, systemMessage, modelSelection, featureName }) => {
 		if (modelSelection === null) return { messages: [], separateSystemMessage: undefined }
 
 		const { overridesOfModel } = this.voidSettingsService.state
@@ -1008,8 +1018,8 @@ class ConvertToLLMMessageService extends Disposable implements IConvertToLLMMess
 
 		const modelSelectionOptions = this.voidSettingsService.state.optionsOfModelSelection[featureName][modelSelection.providerName]?.[modelSelection.modelName]
 
-		// Get combined AI instructions
-		const aiInstructions = this._getCombinedAIInstructions();
+		// Workspace + global instructions (read from disk on every request)
+		const aiInstructions = await this._getWorkspaceInstructions();
 
 		const isReasoningEnabled = getIsReasoningEnabledState(featureName, providerName, modelName, modelSelectionOptions, overridesOfModel)
 		const reservedOutputTokenSpace = getReservedOutputTokenSpace(providerName, modelName, { isReasoningEnabled, overridesOfModel })
@@ -1051,8 +1061,8 @@ class ConvertToLLMMessageService extends Disposable implements IConvertToLLMMess
 
 		const modelSelectionOptions = this.voidSettingsService.state.optionsOfModelSelection['Chat'][modelSelection.providerName]?.[modelSelection.modelName]
 
-		// Get combined AI instructions
-		const aiInstructions = this._getCombinedAIInstructions(workspaceFolderPaths);
+		// Workspace + global instructions (read from disk on every request)
+		const aiInstructions = await this._getWorkspaceInstructions(workspaceFolderPaths);
 		const isReasoningEnabled = getIsReasoningEnabledState('Chat', providerName, modelName, modelSelectionOptions, overridesOfModel)
 		const reservedOutputTokenSpace = getReservedOutputTokenSpace(providerName, modelName, { isReasoningEnabled, overridesOfModel })
 		// Per-turn harness context (mode reminder + timestamp + <user_query> wrap) on the latest

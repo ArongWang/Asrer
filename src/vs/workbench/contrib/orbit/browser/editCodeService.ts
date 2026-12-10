@@ -1665,39 +1665,43 @@ class EditCodeService extends Disposable implements IEditCodeService {
 		const originalFileCode = model.getValue(EndOfLinePreference.LF)
 		const originalCode = startRange === 'fullFile' ? originalFileCode : originalFileCode.split('\n').slice((startRange[0] - 1), (startRange[1] - 1) + 1).join('\n')
 		const language = model.getLanguageId()
-		let messages: LLMChatMessage[]
-		let separateSystemMessage: string | undefined
-		if (from === 'ClickApply') {
-			const { messages: a, separateSystemMessage: b } = this._convertToLLMMessageService.prepareLLMSimpleMessages({
-				systemMessage: rewriteCode_systemMessage,
-				simpleMessages: [{ role: 'user', content: rewriteCode_userMessage({ originalCode, applyStr: opts.applyStr, language }), }],
-				featureName,
-				modelSelection,
-			})
-			messages = a
-			separateSystemMessage = b
+		const buildMessages = async (): Promise<{ messages: LLMChatMessage[], separateSystemMessage: string | undefined }> => {
+			let messages: LLMChatMessage[]
+			let separateSystemMessage: string | undefined
+			if (from === 'ClickApply') {
+				const { messages: a, separateSystemMessage: b } = await this._convertToLLMMessageService.prepareLLMSimpleMessages({
+					systemMessage: rewriteCode_systemMessage,
+					simpleMessages: [{ role: 'user', content: rewriteCode_userMessage({ originalCode, applyStr: opts.applyStr, language }), }],
+					featureName,
+					modelSelection,
+				})
+				messages = a
+				separateSystemMessage = b
+			}
+			else if (from === 'QuickEdit') {
+				// Unreachable: the caller only picks this branch for a real CtrlKZone.
+				if (!ctrlKZoneIfQuickEdit) throw new Error('QuickEdit zone is missing')
+				const { _mountInfo } = ctrlKZoneIfQuickEdit
+				const instructions = _mountInfo?.textAreaRef.current?.value ?? ''
+
+				const startLine = startRange === 'fullFile' ? 1 : startRange[0]
+				const endLine = startRange === 'fullFile' ? model.getLineCount() : startRange[1]
+				const { prefix, suffix } = voidPrefixAndSuffix({ fullFileStr: originalFileCode, startLine, endLine })
+				const userContent = ctrlKStream_userMessage({ selection: originalCode, instructions: instructions, prefix, suffix, fimTags: quickEditFIMTags, language })
+
+				const { messages: a, separateSystemMessage: b } = await this._convertToLLMMessageService.prepareLLMSimpleMessages({
+					systemMessage: ctrlKStream_systemMessage({ quickEditFIMTags: quickEditFIMTags }),
+					simpleMessages: [{ role: 'user', content: userContent, }],
+					featureName,
+					modelSelection,
+				})
+				messages = a
+				separateSystemMessage = b
+
+			}
+			else { throw new Error(`featureName ${from} is invalid`) }
+			return { messages, separateSystemMessage }
 		}
-		else if (from === 'QuickEdit') {
-			if (!ctrlKZoneIfQuickEdit) return
-			const { _mountInfo } = ctrlKZoneIfQuickEdit
-			const instructions = _mountInfo?.textAreaRef.current?.value ?? ''
-
-			const startLine = startRange === 'fullFile' ? 1 : startRange[0]
-			const endLine = startRange === 'fullFile' ? model.getLineCount() : startRange[1]
-			const { prefix, suffix } = voidPrefixAndSuffix({ fullFileStr: originalFileCode, startLine, endLine })
-			const userContent = ctrlKStream_userMessage({ selection: originalCode, instructions: instructions, prefix, suffix, fimTags: quickEditFIMTags, language })
-
-			const { messages: a, separateSystemMessage: b } = this._convertToLLMMessageService.prepareLLMSimpleMessages({
-				systemMessage: ctrlKStream_systemMessage({ quickEditFIMTags: quickEditFIMTags }),
-				simpleMessages: [{ role: 'user', content: userContent, }],
-				featureName,
-				modelSelection,
-			})
-			messages = a
-			separateSystemMessage = b
-
-		}
-		else { throw new Error(`featureName ${from} is invalid`) }
 
 		// if URI is already streaming, return (should never happen, caller is responsible for checking)
 		if (this._uriIsStreaming(uri)) return
@@ -1766,6 +1770,7 @@ class EditCodeService extends Disposable implements IEditCodeService {
 
 		// allowed to throw errors - this is called inside a promise that handles everything
 		const runWriteover = async () => {
+			const { messages, separateSystemMessage } = await buildMessages()
 			let shouldSendAnotherMessage = true
 			while (shouldSendAnotherMessage) {
 				shouldSendAnotherMessage = false
@@ -1964,16 +1969,20 @@ class EditCodeService extends Disposable implements IEditCodeService {
 		let streamRequestIdRef: { current: string | null } = { current: null } // can use this as a proxy to set the diffArea's stream state requestId
 
 
-		// build messages - ask LLM to generate search/replace block text
 		const originalFileCode = model.getValue(EndOfLinePreference.LF)
-		const userMessageContent = searchReplaceGivenDescription_userMessage({ originalCode: originalFileCode, applyStr: applyStr })
 
-		const { messages, separateSystemMessage: separateSystemMessage } = this._convertToLLMMessageService.prepareLLMSimpleMessages({
-			systemMessage: searchReplaceGivenDescription_systemMessage,
-			simpleMessages: [{ role: 'user', content: userMessageContent, }],
-			featureName,
-			modelSelection,
-		})
+		const buildMessages = async (): Promise<{ messages: LLMChatMessage[], separateSystemMessage: string | undefined }> => {
+			// build messages - ask LLM to generate search/replace block text
+			const userMessageContent = searchReplaceGivenDescription_userMessage({ originalCode: originalFileCode, applyStr: applyStr })
+
+			const { messages, separateSystemMessage } = await this._convertToLLMMessageService.prepareLLMSimpleMessages({
+				systemMessage: searchReplaceGivenDescription_systemMessage,
+				simpleMessages: [{ role: 'user', content: userMessageContent, }],
+				featureName,
+				modelSelection,
+			})
+			return { messages, separateSystemMessage }
+		}
 
 		// if URI is already streaming, return (should never happen, caller is responsible for checking)
 		if (this._uriIsStreaming(uri)) return
@@ -2055,6 +2064,7 @@ class EditCodeService extends Disposable implements IEditCodeService {
 
 		// allowed to throw errors - this is called inside a promise that handles everything
 		const runSearchReplace = async () => {
+			const { messages, separateSystemMessage } = await buildMessages()
 			// this generates >>>>>>> ORIGINAL <<<<<<< REPLACE blocks and and simultaneously applies it
 			let shouldSendAnotherMessage = true
 			let nMessagesSent = 0
