@@ -56,6 +56,28 @@ src/  →  src2/  (scope-tailwind)  →  out/  (tsup)
 | `src/quick-edit-tsx/` | Ctrl+K quick edit overlay |
 | `src/styles.css` | Global Aster React styles and theme tokens |
 
+## Type checking
+
+The main `src/tsconfig.json` project only includes `*.ts`, so React sources are checked by a
+separate config that adds `*.tsx` and JSX:
+
+```bash
+npm run check-react
+```
+
+This is not optional busywork: esbuild compiles the bundles without type information, so a
+reference to a renamed or deleted symbol builds fine and only blows up at runtime — a single
+stale `accessor.get(ISomeRemovedService)` in `util/services.tsx` once blanked the whole
+Settings page.
+
+Legacy debt lives in `scripts/orbit-react-type-baseline.json` (files that were never
+type-checked). Any error in a file **not** in that list fails the check. Burn the list down by
+fixing a file, then:
+
+```bash
+npm run check-react:update-baseline
+```
+
 ## Troubleshooting
 
 | Issue | Fix |

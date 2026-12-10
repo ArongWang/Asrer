@@ -82,7 +82,8 @@ export const GitDiffView = ({
 		const mark = () => {
 			if (!cancelled) { setVisible(true); }
 		};
-		const IO = connectedWindow.IntersectionObserver ?? IntersectionObserver;
+		// `Window` itself is not typed with IntersectionObserver; the constructor lives on the global scope.
+		const IO = (connectedWindow as Window & typeof globalThis).IntersectionObserver ?? IntersectionObserver;
 		const io = new IO((entries: IntersectionObserverEntry[]) => {
 			if (entries.some(e => e.isIntersecting || e.intersectionRatio > 0)) {
 				mark();

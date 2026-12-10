@@ -4,13 +4,12 @@
  *--------------------------------------------------------------------------------------*/
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAccessor, useIsDark, useSettingsState, useOpenAiCodexAuthState, useXAiGrokAuthState } from '../util/services.js';
+import { useAccessor, useIsDark, useSettingsState } from '../util/services.js';
 import { Check, ChevronRight } from 'lucide-react';
 import { ColorScheme } from '../../../../../../../platform/theme/common/theme.js';
 import { ConfigurationTarget } from '../../../../../../../platform/configuration/common/configuration.js';
 import ErrorBoundary from '../sidebar-tsx/ErrorBoundary.js';
 import { isLinux } from '../../../../../../../base/common/platform.js';
-import { VOID_OPENAI_CODEX_SIGN_IN_ACTION_ID, VOID_XAI_GROK_SIGN_IN_ACTION_ID } from '../../../actionIDs.js';
 import { VOID_OPEN_SETTINGS_ACTION_ID } from '../../../orbitSettingsPane.js';
 
 const OVERRIDE_VALUE = false
@@ -347,32 +346,22 @@ const ProviderOptionButton = ({ label, sublabel, connected, onClick }: { label: 
 const ProviderConnectPage = ({ setPageIndex }: { pageIndex: number; setPageIndex: (index: number) => void }) => {
 	const accessor = useAccessor()
 	const commandService = accessor.get('ICommandService')
-	const codexAuth = useOpenAiCodexAuthState()
-	const xAiAuth = useXAiGrokAuthState()
-	const anyConnected = codexAuth.isAuthenticated || xAiAuth.isAuthenticated
+	const settingsState = useSettingsState()
+	const anyConnected = settingsState.settingsOfProvider.deepseek._didFillInProviderSettings
+		|| settingsState.settingsOfProvider.openAICompatible._didFillInProviderSettings
+		|| settingsState.settingsOfProvider.ccswitch._didFillInProviderSettings
 
 	return (
 		<div className="flex flex-col items-center gap-6 px-4 w-full max-w-md mx-auto text-center">
 			<FadeIn>
 				<h1 className="text-3xl font-light text-void-fg-1">Connect a model</h1>
-				<p className="text-void-fg-3 text-sm mt-2">Sign in or add an API key so Aster's agents can run. You can change this anytime in Settings.</p>
+				<p className="text-void-fg-3 text-sm mt-2">Add an API key so Aster's agents can run. You can change this anytime in Settings.</p>
 			</FadeIn>
 			<div className="w-full flex flex-col gap-3">
 				<ProviderOptionButton
-					label="Sign in with ChatGPT"
-					sublabel="Use your ChatGPT Plus or Pro subscription"
-					connected={codexAuth.isAuthenticated}
-					onClick={() => { void commandService.executeCommand(VOID_OPENAI_CODEX_SIGN_IN_ACTION_ID) }}
-				/>
-				<ProviderOptionButton
-					label="Sign in with SuperGrok"
-					sublabel="Use Composer 2.5 and Grok 4.5 with your xAI subscription"
-					connected={xAiAuth.isAuthenticated}
-					onClick={() => { void commandService.executeCommand(VOID_XAI_GROK_SIGN_IN_ACTION_ID) }}
-				/>
-				<ProviderOptionButton
 					label="Add an API key"
-					sublabel="Anthropic, OpenAI, Gemini, OpenRouter — or a local model like Ollama"
+					sublabel="DeepSeek, any OpenAI-compatible endpoint, or CCSwitch"
+					connected={anyConnected}
 					onClick={() => { void commandService.executeCommand(VOID_OPEN_SETTINGS_ACTION_ID) }}
 				/>
 			</div>

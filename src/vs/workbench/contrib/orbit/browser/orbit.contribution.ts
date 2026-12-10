@@ -42,9 +42,6 @@ import './media/explorer.css'
 
 // update (frontend part, also see platform/)
 import './orbitUpdateActions.js'
-import './openAiCodexActions.js'
-import './clinePassAuthActions.js'
-import './xAiGrokActions.js'
 
 import './convertToLLMMessageWorkbenchContrib.js'
 
@@ -109,16 +106,11 @@ import '../common/sendLLMMessageService.js'
 // voidSettings
 import '../common/orbitSettingsService.js'
 
-// refreshModel
-import '../common/refreshModelService.js'
-
 // metrics
 import '../common/metricsService.js'
 
 // updates
 import '../common/orbitUpdateService.js'
-import '../common/openAiCodexAuthService.js'
-import '../common/xAiGrokAuthService.js'
 
 // model service
 import '../common/orbitModelService.js'

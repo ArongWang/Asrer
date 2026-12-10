@@ -8,7 +8,7 @@ import { IEditorService } from '../../../services/editor/common/editorService.js
 import { ChatMessage } from '../common/chatThreadServiceTypes.js';
 import { getIsReasoningEnabledState, getReservedOutputTokenSpace, getModelCapabilities } from '../common/modelCapabilities.js';
 import { reParsedToolXMLString, chat_systemMessage, augmentChatMessagesWithHarnessContext } from '../common/prompt/prompts.js';
-import { AnthropicLLMChatMessage, AnthropicReasoning, GeminiLLMChatMessage, LLMChatMessage, LLMFIMMessage, OpenAILLMChatMessage, RawToolParamsObj, ToolPolicy } from '../common/sendLLMMessageTypes.js';
+import { AnthropicLLMChatMessage, AnthropicReasoning, LLMChatMessage, LLMFIMMessage, OpenAILLMChatMessage, RawToolParamsObj, ToolPolicy } from '../common/sendLLMMessageTypes.js';
 import { IVoidSettingsService } from '../common/orbitSettingsService.js';
 import { ChatMode, FeatureName, ModelSelection, ProviderName } from '../common/orbitSettingsTypes.js';
 import { IDirectoryStrService } from '../common/directoryStrService.js';
@@ -24,10 +24,7 @@ export const EMPTY_MESSAGE = '(empty message)'
 
 // Shared list of providers that use OpenAI-compatible API format.
 // Used to default specialToolFormat to 'openai-style' when the caller doesn't specify one.
-const openAICompatibleProviders: ProviderName[] = [
-	'openAI', 'openAICodex', 'xAISuperGrok', 'clinePass', 'openRouter', 'openAICompatible', 'deepseek', 'groq', 'xAI', 'mistral',
-	'ollama', 'vLLM', 'lmStudio', 'liteLLM'
-]
+const openAICompatibleProviders: ProviderName[] = ['deepseek', 'openAICompatible', 'ccswitch']
 
 
 type SimpleLLMMessage = {
@@ -829,69 +826,6 @@ const prepareOpenAIOrAnthropicMessages = ({
 
 
 
-type GeminiUserPart = (GeminiLLMChatMessage & { role: 'user' })['parts'][0]
-type GeminiModelPart = (GeminiLLMChatMessage & { role: 'model' })['parts'][0]
-const prepareGeminiMessages = (messages: AnthropicLLMChatMessage[]) => {
-	let latestToolName: ToolName | undefined = undefined
-	const toolNamesById = new Map<string, ToolName>()
-	const messages2: GeminiLLMChatMessage[] = messages.map((m): GeminiLLMChatMessage | null => {
-		if (m.role === 'assistant') {
-			if (typeof m.content === 'string') {
-				return { role: 'model', parts: [{ text: m.content }] }
-			}
-			else {
-				const parts: GeminiModelPart[] = m.content.map((c): GeminiModelPart | null => {
-					if (c.type === 'text') {
-						return { text: c.text }
-					}
-					else if (c.type === 'tool_use') {
-						latestToolName = c.name
-						toolNamesById.set(c.id, c.name)
-						return { functionCall: { id: c.id, name: c.name, args: c.input } }
-					}
-					else return null
-				}).filter(m => !!m)
-				return { role: 'model', parts, }
-			}
-		}
-		else if (m.role === 'user') {
-			if (typeof m.content === 'string') {
-				return { role: 'user', parts: [{ text: m.content }] } satisfies GeminiLLMChatMessage
-			}
-			else {
-				const parts: GeminiUserPart[] = m.content.map((c): GeminiUserPart | null => {
-					if (c.type === 'text') {
-						return { text: c.text }
-					}
-					else if (c.type === 'tool_result') {
-						const resolvedName = toolNamesById.get(c.tool_use_id) ?? latestToolName
-						if (!resolvedName) return null
-						return { functionResponse: { id: c.tool_use_id, name: resolvedName, response: { output: c.content } } }
-					}
-					else if (c.type === 'image') {
-						// Convert Anthropic image format to Gemini inlineData format
-						// Anthropic: { type: 'image', source: { type: 'base64', media_type: string, data: string } }
-						// Gemini: { inlineData: { mimeType: string, data: string } }
-						return {
-							inlineData: {
-								mimeType: c.source.media_type,
-								data: c.source.data
-							}
-						}
-					}
-					else return null
-				}).filter(m => !!m)
-				return { role: 'user', parts, }
-			}
-
-		}
-		else return null
-	}).filter(m => !!m)
-
-	return messages2
-}
-
-
 const prepareMessages = (params: {
 	messages: SimpleLLMMessage[],
 	systemMessage: string,
@@ -904,20 +838,15 @@ const prepareMessages = (params: {
 	providerName: ProviderName
 }): { messages: LLMChatMessage[], separateSystemMessage: string | undefined } => {
 
-	let specialFormat = params.specialToolFormat // this is just for ts stupidness
+	// Every provider Aster ships is OpenAI-compatible, so a stored 'gemini-style' hint (left over
+	// from older static model tables) falls back to the OpenAI conversion.
+	const narrowed = params.specialToolFormat === 'gemini-style' ? undefined : params.specialToolFormat
+	let specialFormat = narrowed // this is just for ts stupidness
 
 	// For OpenAI-compatible providers, default to 'openai-style' when specialToolFormat is undefined
 	// This ensures images and other features work correctly with OpenAI-compatible APIs
 	if (!specialFormat && openAICompatibleProviders.includes(params.providerName)) {
 		specialFormat = 'openai-style'
-	}
-
-	// if need to convert to gemini style of messaes, do that (treat as anthropic style, then convert to gemini style)
-	if (params.providerName === 'gemini' || specialFormat === 'gemini-style') {
-		const res = prepareOpenAIOrAnthropicMessages({ ...params, specialToolFormat: specialFormat === 'gemini-style' ? 'anthropic-style' : undefined })
-		const messages = res.messages as AnthropicLLMChatMessage[]
-		const messages2 = prepareGeminiMessages(messages)
-		return { messages: messages2, separateSystemMessage: res.separateSystemMessage }
 	}
 
 	return prepareOpenAIOrAnthropicMessages({ ...params, specialToolFormat: specialFormat })
@@ -1091,7 +1020,7 @@ class ConvertToLLMMessageService extends Disposable implements IConvertToLLMMess
 			aiInstructions,
 			supportsSystemMessage,
 			specialToolFormat,
-			supportsAnthropicReasoning: providerName === 'anthropic',
+			supportsAnthropicReasoning: false,
 			contextWindow,
 			reservedOutputTokenSpace,
 			providerName,
@@ -1136,7 +1065,7 @@ class ConvertToLLMMessageService extends Disposable implements IConvertToLLMMess
 			aiInstructions,
 			supportsSystemMessage,
 			specialToolFormat,
-			supportsAnthropicReasoning: providerName === 'anthropic',
+			supportsAnthropicReasoning: false,
 			contextWindow,
 			reservedOutputTokenSpace,
 			providerName,

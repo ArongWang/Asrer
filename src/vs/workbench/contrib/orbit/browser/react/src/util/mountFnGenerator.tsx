@@ -10,7 +10,7 @@ import { _registerServices } from './services.js';
 
 import { ServicesAccessor } from '../../../../../../../editor/browser/editorExtensions.js';
 
-export const mountFnGenerator = (Component: (params: any) => React.ReactNode) => (rootElement: HTMLElement, accessor: ServicesAccessor, props?: any) => {
+export const mountFnGenerator = (Component: React.ComponentType<any>) => (rootElement: HTMLElement, accessor: ServicesAccessor, props?: any) => {
 	if (typeof document === 'undefined') {
 		console.error('index.tsx error: document was undefined')
 		return

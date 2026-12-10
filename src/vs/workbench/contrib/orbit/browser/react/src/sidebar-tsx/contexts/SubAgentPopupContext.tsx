@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { ToolMessage } from '../../../../../../common/chatThreadServiceTypes.js';
+import { ToolMessage } from '../../../../../common/chatThreadServiceTypes.js';
 import { useAccessor, useChatThreadsState, useChatThreadsStreamState, useSubAgentConversation } from '../../util/services.js';
 import { SubAgentPopup } from '../components/subAgent/SubAgentPopup.js';
 import { getTaskToolPopupStatus, isTaskToolRunning, stopTaskTool } from '../components/subAgent/taskToolRuntime.js';

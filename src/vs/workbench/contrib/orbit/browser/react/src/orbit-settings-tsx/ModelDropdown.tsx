@@ -5,12 +5,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FeatureName, featureNames, isFeatureNameDisabled, ModelSelection, modelSelectionsEqual, ProviderName, providerNames, SettingsOfProvider, displayInfoOfProviderName } from '../../../../common/orbitSettingsTypes.js'
-import { useSettingsState, useRefreshModelState, useAccessor, useOpenAiCodexAuthState, useXAiGrokAuthState, useClinePassAuthState } from '../util/services.js'
+import { useSettingsState, useAccessor } from '../util/services.js'
 import { _VoidSelectBox, VoidCustomDropdownBox } from '../util/inputs.js'
 import { SelectBox } from '../../../../../../../base/browser/ui/selectBox/selectBox.js'
 import { VOID_OPEN_SETTINGS_ACTION_ID, VOID_TOGGLE_SETTINGS_ACTION_ID } from '../../../orbitSettingsPane.js'
-import { VOID_CLINE_PASS_SIGN_IN_ACTION_ID } from '../../../actionIDs.js'
-import { VOID_OPENAI_CODEX_SIGN_IN_ACTION_ID, VOID_XAI_GROK_SIGN_IN_ACTION_ID } from '../../../actionIDs.js'
 import { modelFilterOfFeatureName, ModelOption } from '../../../../common/orbitSettingsService.js'
 import { WarningBox } from './WarningBox.js'
 import ErrorBoundary from '../sidebar-tsx/ErrorBoundary.js'
@@ -128,11 +126,6 @@ const ModelSelectBox = ({ options, featureName, className }: { options: ModelOpt
 
 const MemoizedModelDropdown = ({ featureName, className }: { featureName: FeatureName, className: string }) => {
 	const settingsState = useSettingsState()
-	const authState = useOpenAiCodexAuthState()
-	const xAiAuthState = useXAiGrokAuthState()
-	const clinePassAuth = useClinePassAuthState()
-	const accessor = useAccessor()
-	const commandService = accessor.get('ICommandService')
 	const oldOptionsRef = useRef<ModelOption[]>([])
 	const [memoizedOptions, setMemoizedOptions] = useState(oldOptionsRef.current)
 
@@ -142,38 +135,14 @@ const MemoizedModelDropdown = ({ featureName, className }: { featureName: Featur
 		const oldOptions = oldOptionsRef.current
 		const newOptions = settingsState._modelOptions
 			.filter((o) => filter(o.selection, { chatMode: settingsState.globalSettings.chatMode, overridesOfModel: settingsState.overridesOfModel }))
-			.filter((o) => authState.isAuthenticated || o.selection.providerName !== 'openAICodex')
-			.filter((o) => xAiAuthState.isAuthenticated || o.selection.providerName !== 'xAISuperGrok')
-			.filter((o) => clinePassAuth.isAuthenticated || o.selection.providerName !== 'clinePass')
 
 		if (!optionsEqual(oldOptions, newOptions)) {
 			setMemoizedOptions(newOptions)
 		}
 		oldOptionsRef.current = newOptions
-	}, [settingsState._modelOptions, settingsState.globalSettings.chatMode, settingsState.overridesOfModel, filter, authState.isAuthenticated, xAiAuthState.isAuthenticated, clinePassAuth.isAuthenticated])
+	}, [settingsState._modelOptions, settingsState.globalSettings.chatMode, settingsState.overridesOfModel, filter])
 
 	if (memoizedOptions.length === 0) {
-		const hasCodexModels = settingsState._modelOptions.some((o) => o.selection.providerName === 'openAICodex')
-		const hasXAiModels = settingsState._modelOptions.some((o) => o.selection.providerName === 'xAISuperGrok')
-		const hasClinePassModels = settingsState.settingsOfProvider.clinePass.models.length > 0
-		if (!authState.isAuthenticated && hasCodexModels) {
-			return <WarningBox
-				onClick={() => commandService.executeCommand(VOID_OPENAI_CODEX_SIGN_IN_ACTION_ID)}
-				text={t('settings.modelDropdown.signInCodex')}
-			/>
-		}
-		if (!xAiAuthState.isAuthenticated && hasXAiModels) {
-			return <WarningBox
-				onClick={() => commandService.executeCommand(VOID_XAI_GROK_SIGN_IN_ACTION_ID)}
-				text={t('settings.modelDropdown.signInSuperGrok')}
-			/>
-		}
-		if (!clinePassAuth.isAuthenticated && hasClinePassModels) {
-			return <WarningBox
-				onClick={() => commandService.executeCommand(VOID_CLINE_PASS_SIGN_IN_ACTION_ID)}
-				text={t('settings.modelDropdown.signInClinePass')}
-			/>
-		}
 		return <WarningBox text={emptyMessage?.message || t('settings.modelDropdown.noModels')} />
 	}
 
@@ -183,55 +152,14 @@ const MemoizedModelDropdown = ({ featureName, className }: { featureName: Featur
 
 export const ModelDropdown = ({ featureName, className }: { featureName: FeatureName, className: string }) => {
 	const settingsState = useSettingsState()
-	const authState = useOpenAiCodexAuthState()
-	const xAiAuthState = useXAiGrokAuthState()
-	const clinePassAuth = useClinePassAuthState()
 
 	const accessor = useAccessor()
 	const commandService = accessor.get('ICommandService')
-	const voidSettingsService = accessor.get('IVoidSettingsService')
 
 	const openSettings = () => { commandService.executeCommand(VOID_OPEN_SETTINGS_ACTION_ID); };
 
 
 	const { emptyMessage } = modelFilterOfFeatureName[featureName]
-	const selection = settingsState.modelSelectionOfFeature[featureName]
-
-	useEffect(() => {
-		if (authState.isAuthenticated) return
-		if (selection?.providerName !== 'openAICodex') return
-		const { filter } = modelFilterOfFeatureName[featureName]
-		const fallbackOptions = settingsState._modelOptions
-			.filter((o) => filter(o.selection, { chatMode: settingsState.globalSettings.chatMode, overridesOfModel: settingsState.overridesOfModel }))
-			.filter((o) => o.selection.providerName !== 'openAICodex')
-			.filter((o) => xAiAuthState.isAuthenticated || o.selection.providerName !== 'xAISuperGrok')
-			.filter((o) => clinePassAuth.isAuthenticated || o.selection.providerName !== 'clinePass')
-		voidSettingsService.setModelSelectionOfFeature(featureName, fallbackOptions[0]?.selection ?? null)
-	}, [authState.isAuthenticated, xAiAuthState.isAuthenticated, clinePassAuth.isAuthenticated, selection?.providerName, settingsState._modelOptions, settingsState.globalSettings.chatMode, settingsState.overridesOfModel, featureName, voidSettingsService])
-
-	useEffect(() => {
-		if (xAiAuthState.isAuthenticated) return
-		if (selection?.providerName !== 'xAISuperGrok') return
-		const { filter } = modelFilterOfFeatureName[featureName]
-		const fallbackOptions = settingsState._modelOptions
-			.filter((o) => filter(o.selection, { chatMode: settingsState.globalSettings.chatMode, overridesOfModel: settingsState.overridesOfModel }))
-			.filter((o) => o.selection.providerName !== 'xAISuperGrok')
-			.filter((o) => authState.isAuthenticated || o.selection.providerName !== 'openAICodex')
-			.filter((o) => clinePassAuth.isAuthenticated || o.selection.providerName !== 'clinePass')
-		voidSettingsService.setModelSelectionOfFeature(featureName, fallbackOptions[0]?.selection ?? null)
-	}, [xAiAuthState.isAuthenticated, authState.isAuthenticated, clinePassAuth.isAuthenticated, selection?.providerName, settingsState._modelOptions, settingsState.globalSettings.chatMode, settingsState.overridesOfModel, featureName, voidSettingsService])
-
-	useEffect(() => {
-		if (clinePassAuth.isAuthenticated) return
-		if (selection?.providerName !== 'clinePass') return
-		const { filter } = modelFilterOfFeatureName[featureName]
-		const fallbackOptions = settingsState._modelOptions
-			.filter((o) => filter(o.selection, { chatMode: settingsState.globalSettings.chatMode, overridesOfModel: settingsState.overridesOfModel }))
-			.filter((o) => o.selection.providerName !== 'clinePass')
-			.filter((o) => authState.isAuthenticated || o.selection.providerName !== 'openAICodex')
-			.filter((o) => xAiAuthState.isAuthenticated || o.selection.providerName !== 'xAISuperGrok')
-		voidSettingsService.setModelSelectionOfFeature(featureName, fallbackOptions[0]?.selection ?? null)
-	}, [clinePassAuth.isAuthenticated, authState.isAuthenticated, xAiAuthState.isAuthenticated, selection?.providerName, settingsState._modelOptions, settingsState.globalSettings.chatMode, settingsState.overridesOfModel, featureName, voidSettingsService])
 
 	const isDisabled = isFeatureNameDisabled(featureName, settingsState)
 	if (isDisabled)
@@ -239,7 +167,7 @@ export const ModelDropdown = ({ featureName, className }: { featureName: Feature
 			emptyMessage && emptyMessage.priority === 'always' ? emptyMessage.message :
 				isDisabled === 'needToEnableModel' ? t('settings.modelDropdown.enableModel')
 					: isDisabled === 'addModel' ? t('settings.modelDropdown.addModel')
-						: (isDisabled === 'addProvider' || isDisabled === 'notFilledIn' || isDisabled === 'providerNotAutoDetected') ? t('settings.modelDropdown.providerRequired')
+						: (isDisabled === 'addProvider' || isDisabled === 'notFilledIn') ? t('settings.modelDropdown.providerRequired')
 							: t('settings.modelDropdown.providerRequired')
 		} />
 

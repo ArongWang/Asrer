@@ -12,16 +12,19 @@ import { createDecorator } from '../../../../platform/instantiation/common/insta
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IMetricsService } from './metricsService.js';
 import { defaultProviderSettings, getModelCapabilities, ModelOverrides } from './modelCapabilities.js';
-import { clearClinePassModelMetadata, setClinePassModelMetadata } from './clinePassModelMetadata.js';
 import { VOID_SETTINGS_STORAGE_KEY } from './storageKeys.js';
-import { defaultSettingsOfProvider, displayInfoOfProviderName, FeatureName, ProviderName, ModelSelectionOfFeature, SettingsOfProvider, SettingName, providerNames, ModelSelection, modelSelectionsEqual, featureNames, VoidStatefulModelInfo, GlobalSettings, GlobalSettingName, defaultGlobalSettings, ModelSelectionOptions, OptionsOfModelSelection, ChatMode, OverridesOfModel, defaultOverridesOfModel, MCPUserStateOfName as MCPUserStateOfName, MCPUserState, authGatedProviderNames, normalizeExecutionTargetSetting } from './orbitSettingsTypes.js';
-import { IClinePassAuthService } from './clinePassAuthService.js';
-import { ClinePassModelResponse } from './sendLLMMessageTypes.js';
+import { defaultSettingsOfProvider, displayInfoOfProviderName, FeatureName, ProviderName, ModelSelectionOfFeature, SettingsOfProvider, SettingName, providerNames, ModelSelection, modelSelectionsEqual, featureNames, VoidStatefulModelInfo, GlobalSettings, GlobalSettingName, defaultGlobalSettings, ModelSelectionOptions, OptionsOfModelSelection, ChatMode, OverridesOfModel, defaultOverridesOfModel, MCPUserStateOfName as MCPUserStateOfName, MCPUserState, normalizeExecutionTargetSetting } from './orbitSettingsTypes.js';
 import { BUILTIN_SUBAGENTS } from './subAgentRegistry.js';
 
 
 // name is the name in the dropdown
 export type ModelOption = { name: string, selection: ModelSelection }
+
+/** A model selected in the "fetch models" dialog, with the capabilities the user confirmed. */
+export type ImportedProviderModel = {
+	modelName: string;
+	capabilities?: Partial<ModelOverrides>;
+}
 
 
 
@@ -80,11 +83,15 @@ export interface IVoidSettingsService {
 	dangerousSetState(newState: VoidSettingsState): Promise<void>;
 	resetState(): Promise<void>;
 
-	setAutodetectedModels(providerName: ProviderName, modelNames: string[], logging: object): void;
-	setClinePassProviderModels(clinePassModels: ClinePassModelResponse[], logging: object): void;
 	toggleModelHidden(providerName: ProviderName, modelName: string): void;
 	addModel(providerName: ProviderName, modelName: string): void;
 	deleteModel(providerName: ProviderName, modelName: string): boolean;
+
+	/**
+	 * Add models discovered from a provider's endpoint, preserving existing models and
+	 * writing each model's capability overrides in the same update.
+	 */
+	importProviderModels(providerName: ProviderName, entries: ImportedProviderModel[]): Promise<void>;
 
 	addMCPUserStateOfNames(userStateOfName: MCPUserStateOfName): Promise<void>;
 	removeMCPUserStateOfNames(serverNames: string[]): Promise<void>;
@@ -94,7 +101,7 @@ export interface IVoidSettingsService {
 
 
 
-const _modelsWithSwappedInNewModels = (options: { existingModels: VoidStatefulModelInfo[], models: string[], type: 'autodetected' | 'default' | 'clinePass' }) => {
+const _modelsWithSwappedInNewModels = (options: { existingModels: VoidStatefulModelInfo[], models: string[], type: 'autodetected' | 'default' }) => {
 	const { existingModels, models, type } = options
 
 	const existingModelsMap: Record<string, VoidStatefulModelInfo> = {}
@@ -159,9 +166,6 @@ const _validatedModelState = (state: Omit<VoidSettingsState, '_modelOptions'>): 
 
 	// recompute _didFillInProviderSettings
 	for (const providerName of providerNames) {
-		if ((authGatedProviderNames as string[]).includes(providerName)) {
-			continue
-		}
 		const settingsAtProvider = newSettingsOfProvider[providerName]
 		if (!settingsAtProvider) continue
 
@@ -283,6 +287,32 @@ const mergeWithDefaultState = (state: VoidSettingsState): VoidSettingsState => {
 }
 
 
+/**
+ * Providers that were removed from Aster. Their persisted settings, model overrides and
+ * per-feature options are deleted on load so stale entries cannot leak into the UI.
+ */
+const REMOVED_PROVIDER_NAMES = [
+	'orbit',
+	'anthropic',
+	'openAI',
+	'openAICodex',
+	'xAISuperGrok',
+	'clinePass',
+	'openRouter',
+	'gemini',
+	'groq',
+	'xAI',
+	'mistral',
+	'ollama',
+	'vLLM',
+	'lmStudio',
+	'liteLLM',
+	'googleVertex',
+	'microsoftAzure',
+	'awsBedrock',
+] as const
+
+
 export const IVoidSettingsService = createDecorator<IVoidSettingsService>('VoidSettingsService');
 class VoidSettingsService extends Disposable implements IVoidSettingsService {
 	_serviceBrand: undefined;
@@ -299,13 +329,8 @@ class VoidSettingsService extends Disposable implements IVoidSettingsService {
 		@IStorageService private readonly _storageService: IStorageService,
 		@IEncryptionService private readonly _encryptionService: IEncryptionService,
 		@IMetricsService private readonly _metricsService: IMetricsService,
-		@IClinePassAuthService private readonly _clinePassAuth: IClinePassAuthService,
 	) {
 		super()
-
-		this._register(this._clinePassAuth.onDidChangeState((state) => {
-			this._revalidateClinePassProvider(state)
-		}))
 
 		// at the start, we haven't read the partial config yet, but we need to set state to something
 		this.state = defaultState()
@@ -368,13 +393,20 @@ class VoidSettingsService extends Disposable implements IVoidSettingsService {
 			// E26: coerce executionTarget to a valid ExecutionTargetId
 			readS.globalSettings.executionTarget = normalizeExecutionTargetSetting(readS.globalSettings.executionTarget);
 
-			// The hosted "Aster Provider" (GitHub sign-in) no longer exists. Drop whatever was persisted for it;
-			// a model selection that pointed at it is repaired by _validatedModelState below.
-			const removedProvider = 'orbit'
-			delete (readS.settingsOfProvider as Record<string, unknown>)[removedProvider]
-			delete (readS.overridesOfModel as Record<string, unknown>)[removedProvider]
-			for (const featureOptions of Object.values(readS.optionsOfModelSelection ?? {})) {
-				delete (featureOptions as Record<string, unknown>)[removedProvider]
+			// Providers that no longer ship with Aster. Drop whatever was persisted for them; a model
+			// selection that pointed at one is repaired by _validatedModelState below.
+			for (const removedProvider of REMOVED_PROVIDER_NAMES) {
+				delete (readS.settingsOfProvider as Record<string, unknown>)[removedProvider]
+				delete (readS.overridesOfModel as Record<string, unknown>)[removedProvider]
+				for (const featureOptions of Object.values(readS.optionsOfModelSelection ?? {})) {
+					delete (featureOptions as Record<string, unknown>)[removedProvider]
+				}
+				for (const featureName of featureNames) {
+					const selection = readS.modelSelectionOfFeature?.[featureName] as { providerName?: string } | null | undefined
+					if (selection?.providerName === removedProvider) {
+						readS.modelSelectionOfFeature[featureName] = null
+					}
+				}
 			}
 		}
 		catch (e) {
@@ -421,8 +453,6 @@ class VoidSettingsService extends Disposable implements IVoidSettingsService {
 
 		this._resolver();
 		this._onDidChangeState.fire();
-
-		void this._clinePassAuth.getState().then((state) => this._revalidateClinePassProvider(state))
 	}
 
 	private async _readState(): Promise<VoidSettingsState> {
@@ -641,73 +671,49 @@ class VoidSettingsService extends Disposable implements IVoidSettingsService {
 
 
 
-	setAutodetectedModels(providerName: ProviderName, autodetectedModelNames: string[], logging: object) {
+	async importProviderModels(providerName: ProviderName, entries: ImportedProviderModel[]): Promise<void> {
+		if (entries.length === 0) return
 
-		const { models } = this.state.settingsOfProvider[providerName]
-		const oldModelNames = models.map(m => m.modelName)
+		const settingsAtProvider = this.state.settingsOfProvider[providerName]
+		const existingNames = new Set(settingsAtProvider.models.map(m => m.modelName))
 
-		const newModels = _modelsWithSwappedInNewModels({ existingModels: models, models: autodetectedModelNames, type: 'autodetected' })
-		this.setSettingOfProvider(providerName, 'models', newModels)
-
-		// if the models changed, log it
-		const new_names = newModels.map(m => m.modelName)
-		if (!(oldModelNames.length === new_names.length
-			&& oldModelNames.every((_, i) => oldModelNames[i] === new_names[i]))
-		) {
-			this._metricsService.capture('Autodetect Models', { providerName, newModels: newModels, ...logging })
+		const newModels: VoidStatefulModelInfo[] = [...settingsAtProvider.models]
+		const newOverridesOfProvider: { [modelName: string]: Partial<ModelOverrides> | undefined } = {
+			...this.state.overridesOfModel[providerName],
 		}
-	}
 
-	setClinePassProviderModels(clinePassModels: ClinePassModelResponse[], logging: object) {
-		const providerName = 'clinePass' as const
-		const clinePassModelNames = clinePassModels.map(m => m.modelName)
-		if (clinePassModelNames.length === 0) {
-			// A transient empty response must not wipe a signed-in user's model list.
-			console.warn('[ClinePass Provider] Model list refresh returned no models; keeping existing list.')
-			this._metricsService.capture('ClinePass Provider Models Empty', { providerName, ...logging })
-			return
+		for (const entry of entries) {
+			const modelName = entry.modelName.trim()
+			if (!modelName) continue
+			// Keep the user's visibility choice when the model is already listed.
+			if (!existingNames.has(modelName)) {
+				newModels.push({ modelName, type: 'custom', isHidden: false })
+				existingNames.add(modelName)
+			}
+			if (entry.capabilities && Object.keys(entry.capabilities).length > 0) {
+				newOverridesOfProvider[modelName] = {
+					...newOverridesOfProvider[modelName],
+					...deepClone(entry.capabilities),
+				}
+			}
 		}
-		setClinePassModelMetadata(clinePassModels)
-		const { models } = this.state.settingsOfProvider[providerName]
-		const oldModelNames = models.map(m => m.modelName)
-		const clinePassNameSet = new Set(clinePassModelNames)
-		const swapped = _modelsWithSwappedInNewModels({ existingModels: models, models: clinePassModelNames, type: 'clinePass' })
-		const newModels = swapped.filter(m => m.type !== 'default' || !clinePassNameSet.has(m.modelName))
-		this.setSettingOfProvider(providerName, 'models', newModels)
-		const new_names = newModels.map(m => m.modelName)
-		if (!(oldModelNames.length === new_names.length
-			&& oldModelNames.every((_, i) => oldModelNames[i] === new_names[i]))
-		) {
-			this._metricsService.capture('ClinePass Provider Models', { providerName, newModels, ...logging })
-		}
-		this._onDidChangeState.fire()
-	}
 
-	private _revalidateClinePassProvider(state: { isAuthenticated: boolean }) {
-		const prev = this.state.settingsOfProvider.clinePass._didFillInProviderSettings
-		const next = !!state.isAuthenticated
-		if (prev === next) {
-			return
-		}
-		this.state = {
+		const newState: VoidSettingsState = {
 			...this.state,
 			settingsOfProvider: {
 				...this.state.settingsOfProvider,
-				clinePass: { ...this.state.settingsOfProvider.clinePass, _didFillInProviderSettings: next },
+				[providerName]: { ...settingsAtProvider, models: newModels },
+			},
+			overridesOfModel: {
+				...this.state.overridesOfModel,
+				[providerName]: newOverridesOfProvider,
 			},
 		}
-		this.state = _validatedModelState(this.state)
-		this._onDidChangeState.fire()
-		void this._storeState()
-		if (!next) {
-			this._clearClinePassProviderModels()
-		}
-	}
 
-	private _clearClinePassProviderModels() {
-		clearClinePassModelMetadata()
-		const defaultModels = defaultSettingsOfProvider.clinePass.models.filter(m => m.type === 'default')
-		this.setSettingOfProvider('clinePass', 'models', defaultModels)
+		this.state = _validatedModelState(newState)
+		await this._storeState()
+		this._onDidChangeState.fire()
+		this._metricsService.capture('Import Provider Models', { providerName, count: entries.length })
 	}
 
 	toggleModelHidden(providerName: ProviderName, modelName: string) {

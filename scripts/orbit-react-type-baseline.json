@@ -1,0 +1,27 @@
+{
+	"$comment": "React files that were never type-checked. Burn this list down; do not add entries by hand.",
+	"legacyFiles": {
+		"src/vs/workbench/contrib/orbit/browser/react/src/plan-editor-tsx/PlanChecklist.tsx": 1,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/chat/ChatMessagesScrollArea.tsx": 2,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/chat/ThreadHistoryDropdown.tsx": 3,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/chatComponents/ChatBubble.tsx": 1,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/chatComponents/CommandBarInChat.tsx": 2,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/editTool/EditTool.tsx": 2,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/editTool/EditToolCardHeader.tsx": 1,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/runner/RemoteSetupCard.tsx": 3,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/subAgent/SubAgentCard.tsx": 1,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/subAgent/TaskToolResult.tsx": 1,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/toolResults/AskQuestion/AskQuestionTool.tsx": 1,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/toolResults/ShellToolCard.tsx": 3,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/components/toolResults/shellToolCardHelpers.tsx": 1,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/constants/builtinToolNameToComponent.tsx": 5,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/constants/legacyRemovedBrowserToolRenderers.tsx": 3,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/constants/legacyRemovedDirectoryToolRenderers.tsx": 5,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/constants/toolHelpers.tsx": 5,
+		"src/vs/workbench/contrib/orbit/browser/react/src/sidebar-tsx/contexts/SubAgentPopupContext.tsx": 1,
+		"src/vs/workbench/contrib/orbit/browser/react/src/vibe-sidebar-tsx/VibeSidebar.tsx": 2,
+		"src/vs/workbench/contrib/orbit/browser/react/src/vibe-sidebar-tsx/VibeSidebarNewTerminal.tsx": 1,
+		"src/vs/workbench/contrib/preferences/browser/preferencesSearch.ts": 1,
+		"src/vs/workbench/contrib/remote/browser/tunnelView.ts": 1
+	}
+}
