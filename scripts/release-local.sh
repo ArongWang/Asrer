@@ -74,6 +74,8 @@ case "$PLATFORM" in
 	darwin-x64) release_darwin x64 ;;
 	win32-x64)
 		NODE_OPTIONS="--max-old-space-size=8192" npm run gulp -- vscode-win32-x64-min
+		# Follow product-build-win32.yml order so code.iss [Files] gets tools\* and ISCC avoids "No files found matching tools\*".
+		NODE_OPTIONS="--max-old-space-size=8192" npm run gulp -- vscode-win32-x64-inno-updater
 		NODE_OPTIONS="--max-old-space-size=8192" npm run gulp -- vscode-win32-x64-system-setup
 		file="Aster-$VERSION-win32-x64-setup.exe"
 		mv .build/win32-x64/system-setup/VSCodeSetup.exe "$file"
