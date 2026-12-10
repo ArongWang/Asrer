@@ -126,8 +126,13 @@ type VoidStaticProviderInfo = { // doesn't change (not stateful)
 
 
 
+// Fallback for models Aster has no capability data for (new releases, private gateways,
+// third-party aliases). A 4k window used to eviscerate the system prompt here: the request
+// budget is (window - reserve) * 4 chars, so 4k forced prepareMessages to trim the rules and
+// instructions down to 120 characters. 1M matches current frontier models and, when it is
+// still wrong, users can override the window per model in Settings.
 const defaultModelOptions = {
-	contextWindow: 4_096,
+	contextWindow: 1_000_000,
 	reservedOutputTokenSpace: 4_096,
 	cost: { input: 0, output: 0 },
 	downloadable: false,
