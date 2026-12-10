@@ -86,7 +86,13 @@ jobs:
           if bash scripts/release-local.sh "${{ steps.version.outputs.value }}" win32-x64 2>&1 | tee build.log; then
             exit 0
           fi
-          tail -n 20 build.log | while IFS= read -r line; do
+          # Check-run annotations are capped, and they are shown newest-first, so
+          # emit the error lines last: otherwise gulp's trailing "Finished ..."
+          # noise pushes the real failure out of the visible window.
+          {
+            tail -n 6 build.log
+            grep -aiE 'error|enoent|cannot find|did not complete|exception' build.log | tail -n 8
+          } | while IFS= read -r line; do
             echo "::error title=packager failed::${line}"
           done
           exit 1
