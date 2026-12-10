@@ -12,6 +12,7 @@ import { ButtonStop } from '../buttons/ButtonStop.js';
 import { ButtonSubmit } from '../buttons/ButtonSubmit.js';
 import { ChatModeDropdown } from './ChatModeDropdown.js';
 import { ReasoningEffortDropdown } from './ReasoningEffortDropdown.js';
+import { ContextUsageIndicator } from './ContextUsageIndicator.js';
 import { SelectedFiles } from '../files/SelectedFiles.js';
 
 interface VoidChatAreaProps {
@@ -51,6 +52,8 @@ interface VoidChatAreaProps {
 	isDragOver?: boolean;
 
 	featureName: FeatureName;
+	// Thread whose live context usage / output speed feeds the composer's context ring.
+	threadId?: string;
 }
 
 export const VoidChatArea: React.FC<VoidChatAreaProps> = ({
@@ -70,6 +73,7 @@ export const VoidChatArea: React.FC<VoidChatAreaProps> = ({
 	selections,
 	setSelections,
 	featureName,
+	threadId,
 	loadingIcon,
 	imageButton,
 	onDragEnter,
@@ -152,6 +156,12 @@ export const VoidChatArea: React.FC<VoidChatAreaProps> = ({
 						"
 					/>
 						)}
+					{/* Context usage ring sits immediately before the reasoning-effort (model strength) control */}
+					<ContextUsageIndicator
+						featureName={featureName}
+						threadId={threadId}
+						className="px-0.5 text-xs"
+					/>
 					{/* Reasoning effort sits immediately before the model name; hidden when unsupported */}
 					<ReasoningEffortDropdown
 						featureName={featureName}

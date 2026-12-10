@@ -986,6 +986,7 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 
 	const inputChatArea = <><VoidChatArea
 		featureName='Chat'
+		threadId={threadId}
 		onSubmit={() => onSubmit()}
 		onAbort={onAbort}
 		isStreaming={isComposerRunning}

@@ -9,7 +9,7 @@ import { ProviderName, providerNames, VoidStatefulModelInfo, displayInfoOfProvid
 import ErrorBoundary from '../sidebar-tsx/ErrorBoundary.js'
 import { VoidButtonBgDarken, VoidCustomDropdownBox, VoidInputBox2, VoidSimpleInputBox, VoidSwitch } from '../util/inputs.js'
 import { useAccessor, useIsDark, useSettingsState } from '../util/services.js'
-import { X, RefreshCw, Loader2, Check, Asterisk, Plus, Boxes, Cloud, Sparkles, Settings2, Puzzle, LayoutList, BookOpen, Bot, Trash2, Download, Search, Pause, Play, AlertTriangle, Database, Server, type LucideIcon } from 'lucide-react'
+import { X, RefreshCw, Loader2, Check, Asterisk, Plus, Boxes, Cloud, Sparkles, Settings2, Puzzle, LayoutList, BookOpen, Bot, Trash2, Download, Search, Pause, Play, AlertTriangle, Database, type LucideIcon } from 'lucide-react'
 import { listSkills, onSkillsChanged } from '../../../../common/skillRegistry.js'
 import type { SkillDefinition } from '../../../../common/orbitSkillTypes.js'
 import { listSubAgents, type ResolvedSubAgentDefinition } from '../../../../common/subAgentRegistry.js'
@@ -27,7 +27,6 @@ import { MCPServer } from '../../../../common/mcpServiceTypes.js';
 import { useMCPServiceState } from '../util/services.js';
 import { consumePendingAsterSettingsTab } from '../../../orbitSettingsNavigation.js';
 import { ProvidersSection } from './ProvidersSection.js';
-import { RunnersSection } from './RunnersSection.js';
 import { SUPPORTED_UI_LOCALES, setActiveUiLocale, t, toUiLocale } from '../../../../common/orbitI18n.js';
 import type { SemanticEmbeddingProvider } from '../../../../common/semanticRetrievalTypes.js';
 
@@ -39,7 +38,6 @@ type Tab =
 	| 'general'
 	| 'skills'
 	| 'agents'
-	| 'runners'
 	| 'all';
 
 const SETTINGS_NAV_ICON = { size: 15, strokeWidth: 1.75 } as const
@@ -1041,20 +1039,58 @@ const SkillRow = ({ skill, onOpen, onToggle, onDelete }: {
 
 const SKILLS_COLLAPSED_COUNT = 6
 
+/** Skills list scope filter — project (workspace) skills vs everything else. */
+type SkillScopeFilter = 'project' | 'global'
+
+const SKILL_SCOPE_OPTIONS: readonly { value: SkillScopeFilter; labelKey: 'settings.skills.filter.project' | 'settings.skills.filter.global' }[] = [
+	{ value: 'project', labelKey: 'settings.skills.filter.project' },
+	{ value: 'global', labelKey: 'settings.skills.filter.global' },
+]
+
+// Segmented control matching the Customize page's scope toggle (no new control styles).
+const SkillScopeToggle = ({ scope, onChange }: {
+	scope: SkillScopeFilter;
+	onChange: (scope: SkillScopeFilter) => void;
+}) => (
+	<div className='inline-flex items-center rounded border border-void-border-3 overflow-hidden text-xs'>
+		{SKILL_SCOPE_OPTIONS.map((opt, i) => (
+			<button
+				key={opt.value}
+				type='button'
+				onClick={() => onChange(opt.value)}
+				aria-pressed={scope === opt.value}
+				className={`px-3 py-1 transition-colors ${i > 0 ? 'border-l border-void-border-3' : ''} ${scope === opt.value
+					? 'bg-[color-mix(in_srgb,var(--void-fg-1)_10%,transparent)] text-void-fg-0'
+					: 'text-void-fg-3 hover:text-void-fg-1'}`}
+			>
+				{t(opt.labelKey)}
+			</button>
+		))}
+	</div>
+)
+
+/** Project scope = skills discovered in this workspace; global = user, shared/external and built-in. */
+const filterSkillsByScope = (skills: SkillDefinition[], scope: SkillScopeFilter): SkillDefinition[] =>
+	scope === 'project'
+		? skills.filter(skill => skill.source === 'project')
+		: skills.filter(skill => skill.source !== 'project')
+
 // Skills list (Skills tab) — single rounded card with hairline-separated rows.
-const SkillsListView = ({ skills, onOpen, onToggle, onDelete }: {
+const SkillsListView = ({ skills, onOpen, onToggle, onDelete, emptyTitle, emptyHint }: {
 	skills: SkillDefinition[];
 	onOpen: (skill: SkillDefinition) => void;
 	onToggle: (name: string, enabled: boolean) => void;
 	onDelete: (skill: SkillDefinition) => void;
+	emptyTitle?: string;
+	emptyHint?: string;
 }) => {
 	const [expanded, setExpanded] = useState(false)
 
 	if (skills.length === 0) {
 		return (
 			<div className='rounded-lg border border-void-border-3 bg-void-bg-2 px-4 py-8 text-center'>
-				<p className='text-void-fg-2 text-sm'>{t('settings.skills.empty.title')}</p>
-				<p className='text-void-fg-3 text-xs mt-1'>{t('settings.skills.empty.hint')}</p>
+				<p className='text-void-fg-2 text-sm'>{emptyTitle ?? t('settings.skills.empty.title')}</p>
+				<p className='text-void-fg-3 text-xs mt-1'>{emptyHint ?? t('settings.skills.empty.hint')}</p>
 			</div>
 		)
 	}
@@ -1188,7 +1224,6 @@ export const Settings = () => {
 		{ tab: 'providers', label: t('nav.providers'), icon: <SettingsNavIcon icon={Cloud} /> },
 		{ tab: 'featureOptions', label: t('nav.featureOptions'), icon: <SettingsNavIcon icon={Sparkles} /> },
 		{ tab: 'general', label: t('nav.general'), icon: <SettingsNavIcon icon={Settings2} /> },
-		{ tab: 'runners', label: t('nav.runners'), icon: <SettingsNavIcon icon={Server} /> },
 		{ tab: 'mcp', label: 'MCP', icon: <SettingsNavIcon icon={Puzzle} /> },
 		{ tab: 'skills', label: 'Skills', icon: <SettingsNavIcon icon={BookOpen} /> },
 		{ tab: 'agents', label: 'Agents', icon: <SettingsNavIcon icon={Bot} /> },
@@ -1213,6 +1248,9 @@ export const Settings = () => {
 	const skillImportService = accessor.get('ISkillImportService')
 	const [skills, setSkills] = useState<SkillDefinition[]>(() => listSkills())
 	useEffect(() => onSkillsChanged(() => setSkills(listSkills())), [])
+	// Defaults to this project's skills; the toggle reveals user/global/built-in skills.
+	const [skillScope, setSkillScope] = useState<SkillScopeFilter>('project')
+	const visibleSkills = useMemo(() => filterSkillsByScope(skills, skillScope), [skills, skillScope])
 
 	// --- Agents ---
 	const [agents, setAgents] = useState<ResolvedSubAgentDefinition[]>(() => listSubAgents())
@@ -1376,14 +1414,6 @@ export const Settings = () => {
 					<div className={shouldShowTab('providers') ? `` : 'hidden'}>
 						<ErrorBoundary>
 							<ProvidersSection />
-						</ErrorBoundary>
-					</div>
-
-					{/* Self-hosted Runners */}
-					<div className={shouldShowTab('runners') ? `` : 'hidden'}>
-						<ErrorBoundary>
-							<SettingsPageHeader title={t('settings.runners.title')} />
-							<RunnersSection />
 						</ErrorBoundary>
 					</div>
 
@@ -1790,7 +1820,18 @@ export const Settings = () => {
 										</div>
 									</div>
 									<ErrorBoundary>
-										<SkillsListView skills={skills} onOpen={handleOpenSkill} onToggle={handleToggleSkill} onDelete={handleDeleteSkill} />
+										<div className='flex items-center justify-between gap-3 flex-wrap mb-3'>
+											<SkillScopeToggle scope={skillScope} onChange={setSkillScope} />
+											<span className='text-void-fg-3 text-xs'>{visibleSkills.length}</span>
+										</div>
+										<SkillsListView
+											skills={visibleSkills}
+											onOpen={handleOpenSkill}
+											onToggle={handleToggleSkill}
+											onDelete={handleDeleteSkill}
+											emptyTitle={skillScope === 'project' ? t('settings.skills.empty.projectTitle') : t('settings.skills.empty.globalTitle')}
+											emptyHint={skillScope === 'project' ? t('settings.skills.empty.projectHint') : t('settings.skills.empty.globalHint')}
+										/>
 									</ErrorBoundary>
 								</ErrorBoundary>
 							</div>

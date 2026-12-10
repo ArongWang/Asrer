@@ -146,7 +146,7 @@ suite('orbitI18n', () => {
 	test('brand names and identifiers stay verbatim in the translated copy', () => {
 		// Brand names and shell snippets are not translated: whenever the English source mentions
 		// one, the Chinese copy must carry the exact same token.
-		const brands = ['CCSwitch', 'DeepSeek', 'Ollama', 'OpenAI', 'Cursor', 'MCP', 'Runner', 'Aster'];
+		const brands = ['CCSwitch', 'DeepSeek', 'Ollama', 'OpenAI', 'Cursor', 'MCP', 'Aster'];
 		for (const brand of brands) {
 			const enKeys = Object.keys(MESSAGES_EN).filter(key => MESSAGES_EN[key as keyof typeof MESSAGES_EN].includes(brand));
 			assert.ok(enKeys.length > 0, `${brand}: expected at least one English message mentioning it`);

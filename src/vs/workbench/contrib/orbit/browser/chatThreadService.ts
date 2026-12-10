@@ -80,6 +80,10 @@ const MAX_PARALLEL_TOOL_CALLS = 8           // bound filesystem/MCP pressure fro
 // Upper bound on a provider-supplied Retry-After we'll actually wait before retrying.
 const MAX_RETRY_AFTER_MS = 60_000
 
+// While a reply streams, the context estimate is refreshed at most this often. The ring is
+// meant to creep upward, not twitch on every token.
+const CONTEXT_ESTIMATE_STREAM_INTERVAL_MS = 5_000
+
 // ---------------- context compaction (Cursor-style summarization) ----------------
 // When the prompt approaches the model's context window, summarize the older part of the
 // conversation into a compact progress note and send [task + summary + recent turns] instead of
@@ -254,6 +258,8 @@ export type ThreadCompaction = {
 	summaryText: string;
 	throughMessageIdx: number;
 	summarizedMessageCount: number;
+	/** Number of successful summarization/compaction operations completed for this thread. */
+	compactionCount?: number;
 	/** Workspace-relative path to the full pre-compaction transcript, so the agent can re-read
 	 * details the summary omits (Cursor's "chat history as files"). Undefined if no workspace. */
 	historyPath?: string;
@@ -390,6 +396,23 @@ type ThreadStreamStateItem =
 
 export type ThreadStreamState = {
 	[threadId: string]: undefined | ThreadStreamStateItem
+}
+
+/** Timing state for measuring one in-flight reply; never exposed to the UI. */
+type GenerationSpeedSample = {
+	startedAt: number;
+	firstOutputAt?: number;
+}
+
+/** Context size shown by the composer ring. */
+export type ThreadContextTokens = {
+	tokens: number;
+	/**
+	 * `provider`: prompt tokens reported by the provider.
+	 * `estimated`: char-based estimate of the transcript.
+	 * `mixed`: provider prompt tokens plus a live estimate of the in-flight reply.
+	 */
+	source: 'provider' | 'estimated' | 'mixed';
 }
 
 const newThreadObject = (opts?: { agentWorkspaceId?: string | null; sessionKind?: 'side-chat'; parentThreadId?: string }) => {
@@ -548,6 +571,16 @@ export interface IChatThreadService {
 	getSubAgentConversation(toolId: string): Readonly<ChatMessage[]> | undefined;
 	getLatestThreadUsage(threadId: string): Readonly<LLMUsage> | undefined;
 
+	/**
+	 * Current context size for a thread: the last provider-reported prompt token count when
+	 * available, otherwise a char-based estimate of what would be sent to the model. While a
+	 * reply streams, the in-flight output is added and the value is refreshed every ~5s.
+	 */
+	getThreadContextTokens(threadId: string): ThreadContextTokens | undefined;
+
+	/** Speed of the latest completed assistant reply; unchanged while the next request streams. */
+	getThreadGenerationSpeed(threadId: string): number | undefined;
+
 	/** Live sub-agent labels when there is no active stream state entry. */
 	getToolProgressOverlay(threadId: string): Readonly<Record<string, string>> | undefined
 
@@ -681,6 +714,15 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 	// Latest provider-reported token usage per thread. The last turn's promptTokens is the
 	// best real measure of current context size; used by context-window management and the UI.
 	private readonly _latestUsageByThread = new Map<string, LLMUsage>();
+
+	/** Latest completed reply speed per thread. In-flight requests never replace this value. */
+	private readonly _generationSpeedByThread = new Map<string, number>();
+	/** Start/first-output timestamps for the currently active request, if any. */
+	private readonly _generationSpeedSampleByThread = new Map<string, GenerationSpeedSample>();
+
+	// Cached context estimate per thread, used only while a reply is streaming so the ring
+	// grows on a ~5s cadence instead of recomputing the whole transcript on every token.
+	private readonly _contextTokensCacheByThread = new Map<string, ThreadContextTokens & { sampledAt: number }>();
 
 
 	// used in checkpointing
@@ -1155,6 +1197,100 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 		return this._latestUsageByThread.get(threadId)
 	}
 
+	/**
+	 * Context size for the composer's usage ring. Prefers the provider-reported prompt token
+	 * count (real), falling back to the same char/token estimate the compaction logic uses.
+	 * The in-flight reply is included, and while streaming the returned value is throttled to
+	 * one refresh every ~5s so the ring creeps up instead of flickering per token.
+	 */
+	getThreadContextTokens(threadId: string): ThreadContextTokens | undefined {
+		const streaming = this.streamState[threadId]?.isRunning === 'LLM'
+		if (!streaming) {
+			this._contextTokensCacheByThread.delete(threadId)
+			return this._computeThreadContextTokens(threadId, false)
+		}
+		const now = Date.now()
+		const cached = this._contextTokensCacheByThread.get(threadId)
+		if (cached && now - cached.sampledAt < CONTEXT_ESTIMATE_STREAM_INTERVAL_MS) {
+			return { tokens: cached.tokens, source: cached.source }
+		}
+		const computed = this._computeThreadContextTokens(threadId, true)
+		if (computed) {
+			this._contextTokensCacheByThread.set(threadId, { ...computed, sampledAt: now })
+		} else {
+			this._contextTokensCacheByThread.delete(threadId)
+		}
+		return computed
+	}
+
+	/** Chars of the assistant reply currently streaming (display text + reasoning). */
+	private _streamingOutputChars(threadId: string): number {
+		const item = this.streamState[threadId]
+		if (item?.isRunning !== 'LLM') return 0
+		return item.llmInfo.displayContentSoFar.length + item.llmInfo.reasoningSoFar.length
+	}
+
+	private _computeThreadContextTokens(threadId: string, streaming: boolean): ThreadContextTokens | undefined {
+		const thread = this.state.allThreads[threadId]
+		if (!thread) return undefined
+		const streamingTokens = streaming
+			? Math.ceil(this._streamingOutputChars(threadId) / COMPACTION_CHARS_PER_TOKEN)
+			: 0
+		const recorded = this._latestUsageByThread.get(threadId)
+		if (recorded?.promptTokens !== undefined && recorded.promptTokens > 0) {
+			// While streaming, append the current output estimate to the last known prompt.
+			// Once complete, the provider's completion count gives the best available total.
+			const outputTokens = streaming
+				? streamingTokens
+				: recorded.completionTokens ?? 0
+			return {
+				tokens: recorded.promptTokens + outputTokens,
+				source: outputTokens > 0 ? 'mixed' : 'provider',
+			}
+		}
+		const estimated = this._estimatePromptTokens(this._buildCompactedChatMessages(threadId, thread.messages)) + streamingTokens
+		return estimated > 0 ? { tokens: estimated, source: 'estimated' } : undefined
+	}
+
+	/** Speed of the most recently completed assistant reply; unchanged while the next request streams. */
+	getThreadGenerationSpeed(threadId: string): number | undefined {
+		return this._generationSpeedByThread.get(threadId)
+	}
+
+	/** Begin timing a request without disturbing the previous completed request's displayed speed. */
+	private _beginGenerationSample(threadId: string): void {
+		this._generationSpeedSampleByThread.set(threadId, { startedAt: Date.now() })
+	}
+
+	/** Record the first non-empty output timestamp; speed is not calculated/displayed mid-stream. */
+	private _recordGenerationProgress(threadId: string, chars: number): void {
+		if (chars <= 0) return
+		const sample = this._generationSpeedSampleByThread.get(threadId)
+		if (sample && sample.firstOutputAt === undefined) {
+			sample.firstOutputAt = Date.now()
+		}
+	}
+
+	/** Commit speed only after a normal final response, keeping it stable during generation. */
+	private _completeGenerationSample(threadId: string, chars: number, reportedCompletionTokens: number | undefined): void {
+		const sample = this._generationSpeedSampleByThread.get(threadId)
+		this._generationSpeedSampleByThread.delete(threadId)
+		if (!sample) return
+		const outputTokens = reportedCompletionTokens && reportedCompletionTokens > 0
+			? reportedCompletionTokens
+			: Math.ceil(chars / COMPACTION_CHARS_PER_TOKEN)
+		if (outputTokens <= 0) return
+		const startAt = sample.firstOutputAt ?? sample.startedAt
+		// Avoid implausible rates for very short one-chunk / cached responses.
+		const elapsedSeconds = Math.max(250, Date.now() - startAt) / 1000
+		this._generationSpeedByThread.set(threadId, outputTokens / elapsedSeconds)
+	}
+
+	/** Discard failed/aborted request timing and preserve the last completed request's rate. */
+	private _discardGenerationSample(threadId: string): void {
+		this._generationSpeedSampleByThread.delete(threadId)
+	}
+
 	/** Whether an LLM error is worth retrying. Transient (network / 429 / 5xx) => yes;
 	 * auth / bad-request / not-found / quota / empty-response => no (retry won't help). */
 	private _isRetryableLLMError(error?: { message: string; fullError: Error | null }): boolean {
@@ -1341,10 +1477,12 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 		// in the thread store and must not be duplicated as plaintext source data.
 		await this._removeLegacyCompactionHistory(threadId)
 
+		const compactionCount = (this.state.allThreads[threadId]?.compaction?.compactionCount ?? 0) + 1
 		this._setThreadCompaction(threadId, {
 			summaryText: summary,
 			throughMessageIdx: boundary,
 			summarizedMessageCount: boundary,
+			compactionCount,
 			historyPath: undefined,
 		})
 	}
@@ -2507,6 +2645,8 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 
 				const mcpTools = this._mcpService.getMCPTools(agentWorkspaceId)
 				const mcpToolNames = new Set<string>((mcpTools ?? []).map(tool => tool.name))
+				// Fresh output-speed sample for this attempt (retries restart the measurement).
+				this._beginGenerationSample(threadId)
 				const llmCancelToken = this._llmMessageService.sendLLMMessage({
 					messagesType: 'chatMessages',
 					chatMode,
@@ -2519,6 +2659,8 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 					logging: { loggingName: `Chat - ${chatMode}`, loggingExtras: { threadId, nMessagesSent, chatMode } },
 					separateSystemMessage: finalSystemMessage,
 					onText: ({ fullText, fullReasoning, toolCall, toolCalls }) => {
+						// Track output speed for the composer's context indicator (text + reasoning chars).
+						this._recordGenerationProgress(threadId, fullText.length + fullReasoning.length)
 						const normalizedToolCall = toolCall ? normalizeRawToolCallName(toolCall, mcpToolNames) : undefined
 						const normalizedToolCalls = normalizeRawToolCalls(toolCalls, mcpToolNames)
 						this._scheduleLlmStreamState(threadId, { isRunning: 'LLM', llmInfo: { displayContentSoFar: fullText, reasoningSoFar: fullReasoning, toolCallSoFar: normalizedToolCall ?? null, toolCallsSoFar: normalizedToolCalls ?? null }, interrupt: Promise.resolve(() => { if (llmCancelToken) this._llmMessageService.abort(llmCancelToken) }) })
@@ -2528,12 +2670,15 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 						// These are now added only when tools are actually about to execute (see lines ~950-973)
 					},
 					onFinalMessage: async ({ fullText, fullReasoning, toolCall, toolCalls, anthropicReasoning, usage }) => {
+						this._completeGenerationSample(threadId, fullText.length + fullReasoning.length, usage?.completionTokens)
 						resMessageIsDonePromise({ type: 'llmDone', toolCall, toolCalls, info: { fullText, fullReasoning, anthropicReasoning }, usage }) // resolve with tool calls
 					},
 					onError: async (error) => {
+						this._discardGenerationSample(threadId)
 						resMessageIsDonePromise({ type: 'llmError', error: error })
 					},
 					onAbort: () => {
+						this._discardGenerationSample(threadId)
 						// stop the loop to free up the promise, but don't modify state (already handled by whatever stopped it)
 						resMessageIsDonePromise({ type: 'llmAborted' })
 						this._metricsService.capture('Agent Loop Done (Aborted)', { nMessagesSent, chatMode })
@@ -2542,6 +2687,7 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 
 				// mark as streaming
 				if (!llmCancelToken) {
+					this._discardGenerationSample(threadId)
 					// Hard failure to even start the send — return so we don't fall through to the
 					// "task complete" sound/notification on what is actually an error.
 					this._setStreamState(threadId, { isRunning: undefined, error: { message: 'There was an unexpected error when sending your chat message.', fullError: null } })
@@ -4045,6 +4191,9 @@ We only need to do it for files that were edited since `from`, ie files between 
 		this._clearLlmStreamThrottle(threadId);
 		this._planBuildStateByThread.delete(threadId);
 		this._latestUsageByThread.delete(threadId);
+		this._generationSpeedByThread.delete(threadId);
+		this._generationSpeedSampleByThread.delete(threadId);
+		this._contextTokensCacheByThread.delete(threadId);
 		this._clearQueuedUserMessages(threadId); // Q6: clear memory and the persisted queue entry
 
 		// Clean up the compaction history file for this thread
