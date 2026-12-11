@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------*/
 
 import { remoteHttpEndpointPolicyError } from './networkSecurity.js';
+import { sub2apiModelMetadata, type Sub2ApiModelMetadata } from './modelMetadata/sub2apiModelMetadata.js';
 import type { ProviderName } from './orbitSettingsTypes.js';
 
 /**
@@ -16,8 +17,10 @@ export type FetchedProviderModel = {
 	id: string;
 	ownedBy?: string;
 	contextWindow?: number;
+	maxInputTokens?: number;
 	maxOutputTokens?: number;
 	supportsImages?: boolean;
+	supportsReasoning?: boolean;
 	supportsTools?: boolean;
 	/** Reasoning effort values the model accepts, in ascending order. */
 	reasoningEfforts?: string[];
@@ -185,7 +188,7 @@ const readStrings = (value: unknown): string[] | undefined => {
 			return ''
 		})
 		.filter(item => item.length > 0)
-	return strings.length > 0 ? [...new Set(strings)] : undefined
+	return [...new Set(strings)]
 }
 
 const readModalities = (entry: Record<string, unknown>): string[] | undefined => {
@@ -219,6 +222,7 @@ function parseModelEntry(raw: unknown): FetchedProviderModel | null {
 	const declaredTools = readBoolean(entry.supportsTools ?? entry.supports_tools ?? entry.tool_call ?? entry.function_calling)
 
 	const reasoningEfforts = readStrings(entry.supported_reasoning_efforts ?? entry.supportedReasoningEfforts ?? entry.supported_reasoning_levels)
+	const declaredReasoning = readBoolean(entry.supports_reasoning ?? entry.supportsReasoning)
 	const defaultReasoningEffortRaw = entry.default_reasoning_level ?? entry.defaultReasoningEffort ?? entry.default_reasoning_effort
 	const defaultReasoningEffort = typeof defaultReasoningEffortRaw === 'string' && defaultReasoningEffortRaw.trim()
 		? defaultReasoningEffortRaw.trim()
@@ -237,8 +241,10 @@ function parseModelEntry(raw: unknown): FetchedProviderModel | null {
 		id,
 		ownedBy,
 		contextWindow: firstPositiveInt(entry, ['context_window', 'contextWindow', 'context_length', 'contextLength', 'max_context_window', 'maxContextWindow']),
+		maxInputTokens: firstPositiveInt(entry, ['max_input_tokens', 'maxInputTokens', 'input_token_limit']),
 		maxOutputTokens: firstPositiveInt(entry, ['max_output_tokens', 'maxOutputTokens', 'max_completion_tokens', 'max_tokens']),
 		supportsImages,
+		supportsReasoning: declaredReasoning,
 		supportsTools: declaredTools,
 		reasoningEfforts,
 		defaultReasoningEffort,
@@ -271,4 +277,76 @@ export function parseModelListPayload(payload: unknown): FetchedProviderModel[] 
 
 function stripUndefined<T extends object>(value: T): Partial<T> {
 	return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as Partial<T>
+}
+
+/**
+ * Fills capability fields the provider omitted with Sub2API's local metadata.
+ * An exact model id wins. When it is absent, the closest record whose id shares a
+ * complete token prefix (for example claude-fable-5 -> claude-fable-5-2) is used.
+ * API values win whenever the field is present, including `false`, `0` and empty
+ * reasoning-level arrays.
+ */
+export function applySub2ApiModelMetadata(
+	models: FetchedProviderModel[],
+	metadata: Readonly<Record<string, Sub2ApiModelMetadata>> = sub2apiModelMetadata,
+): FetchedProviderModel[] {
+	return models.map(model => {
+		const known = findSub2ApiModelMetadata(model.id, metadata)
+		if (!known) return model
+
+		const supportsReasoning = model.supportsReasoning ?? known.supportsReasoning
+		const reasoningEfforts = supportsReasoning === false
+			? []
+			: model.reasoningEfforts ?? known.reasoningEfforts
+
+		return {
+			...model,
+			contextWindow: model.contextWindow ?? known.contextWindow,
+			maxInputTokens: model.maxInputTokens ?? known.maxInputTokens,
+			maxOutputTokens: model.maxOutputTokens ?? known.maxOutputTokens,
+			supportsImages: model.supportsImages ?? known.supportsImages,
+			supportsReasoning,
+			reasoningEfforts,
+		}
+	})
+}
+
+const modelIdTokens = (modelId: string) => modelId.toLowerCase().split(/[-._:/]+/).filter(token => token.length > 0)
+
+const isTokenPrefix = (prefix: string[], value: string[]) =>
+	prefix.length <= value.length && prefix.every((token, i) => token === value[i])
+
+/**
+ * Exact ids win. Otherwise pick the record with the longest shared token prefix;
+ * ties prefer the closest token count, then the record carrying more capabilities,
+ * then the shorter id, then lexical order. Matching is deterministic.
+ */
+export function findSub2ApiModelMetadata(
+	modelId: string,
+	metadata: Readonly<Record<string, Sub2ApiModelMetadata>> = sub2apiModelMetadata,
+): Sub2ApiModelMetadata | undefined {
+	const exact = metadata[modelId]
+	if (exact) return exact
+
+	const targetTokens = modelIdTokens(modelId)
+	if (targetTokens.length === 0) return undefined
+
+	let best: { id: string; record: Sub2ApiModelMetadata; shared: number; extra: number; fields: number } | undefined
+	for (const [candidateId, record] of Object.entries(metadata)) {
+		const candidateTokens = modelIdTokens(candidateId)
+		if (!isTokenPrefix(targetTokens, candidateTokens) && !isTokenPrefix(candidateTokens, targetTokens)) continue
+
+		const shared = Math.min(targetTokens.length, candidateTokens.length)
+		const extra = Math.abs(targetTokens.length - candidateTokens.length)
+		const fields = Object.keys(record).length
+		const candidate = { id: candidateId, record, shared, extra, fields }
+		if (!best) { best = candidate; continue }
+		const better = candidate.shared !== best.shared ? candidate.shared > best.shared
+			: candidate.extra !== best.extra ? candidate.extra < best.extra
+				: candidate.fields !== best.fields ? candidate.fields > best.fields
+					: candidate.id.length !== best.id.length ? candidate.id.length < best.id.length
+						: candidate.id.localeCompare(best.id) < 0
+		if (better) best = candidate
+	}
+	return best?.record
 }

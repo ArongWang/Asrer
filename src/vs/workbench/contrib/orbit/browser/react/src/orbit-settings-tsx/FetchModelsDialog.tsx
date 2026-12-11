@@ -9,130 +9,8 @@ import { VoidButtonBgDarken, VoidSwitch } from '../util/inputs.js'
 import { useAccessor, useSettingsState } from '../util/services.js'
 import { t } from '../../../../common/orbitI18n.js'
 import { displayInfoOfProviderName, type ProviderName } from '../../../../common/orbitSettingsTypes.js'
-import type { ModelOverrides } from '../../../../common/modelCapabilities.js'
-import type { OverridesOfModel } from '../../../../common/orbitSettingsTypes.js'
-import { getModelCapabilities } from '../../../../common/modelCapabilities.js'
-import type { FetchedProviderModel } from '../../../../common/modelDiscovery.js'
 import type { ImportedProviderModel } from '../../../../common/orbitSettingsService.js'
-
-type ImagesCapability = 'unknown' | 'yes' | 'no'
-
-type ModelDraftValues = {
-	contextWindow: string
-	images: ImagesCapability
-	supportsReasoning: boolean
-	reasoningEfforts: string
-	defaultReasoningEffort: string
-	canTurnOffReasoning: boolean
-	canIOReasoning: boolean
-}
-
-type ModelDraft = ModelDraftValues & {
-	modelName: string
-	selected: boolean
-	expanded: boolean
-	/** Values as first shown, so untouched fields are not persisted as overrides. */
-	initial: ModelDraftValues
-	/** Capabilities the endpoint itself declared — authoritative even if untouched. */
-	declared: { contextWindow: boolean; images: boolean; reasoning: boolean }
-}
-
-const effortsToText = (values: string[] | undefined, fallback: string | undefined) => {
-	if (values && values.length > 0) return values.join(', ')
-	return fallback ?? ''
-}
-
-const draftFromFetchedModel = (
-	model: FetchedProviderModel,
-	existingOverrides: Partial<ModelOverrides> | undefined,
-	providerName: ProviderName,
-): ModelDraft => {
-	// `getModelCapabilities` takes the per-provider override bag, not one model's overrides.
-	const overridesOfModel = existingOverrides
-		? { [providerName]: { [model.id]: existingOverrides } } as OverridesOfModel
-		: undefined
-	const capability = getModelCapabilities(providerName, model.id, overridesOfModel)
-	const reasoning = capability.reasoningCapabilities || false
-	const slider = reasoning ? reasoning.reasoningSlider : undefined
-
-	// Endpoint metadata beats Aster's static guess; an explicit user override beats both.
-	const contextWindow = model.contextWindow ?? capability.contextWindow
-	const images: ImagesCapability = model.supportsImages === undefined
-		? capability.supportsImages === undefined ? 'unknown' : capability.supportsImages ? 'yes' : 'no'
-		: model.supportsImages ? 'yes' : 'no'
-	const supportsReasoning = model.reasoningEfforts !== undefined || !!model.reasoningBudget || !!reasoning
-
-	const values: ModelDraftValues = {
-		contextWindow: contextWindow ? String(contextWindow) : '',
-		images,
-		supportsReasoning,
-		reasoningEfforts: model.reasoningEfforts?.length
-			? effortsToText(model.reasoningEfforts, model.defaultReasoningEffort)
-			: slider?.type === 'effort_slider' ? effortsToText(slider.values, slider.default) : '',
-		defaultReasoningEffort: model.defaultReasoningEffort
-			?? (slider?.type === 'effort_slider' ? slider.default : ''),
-		canTurnOffReasoning: reasoning ? reasoning.canTurnOffReasoning : true,
-		canIOReasoning: reasoning ? reasoning.canIOReasoning : true,
-	}
-
-	return {
-		modelName: model.id,
-		selected: true,
-		expanded: false,
-		...values,
-		initial: { ...values },
-		declared: {
-			contextWindow: model.contextWindow !== undefined,
-			images: model.supportsImages !== undefined,
-			reasoning: model.reasoningEfforts !== undefined || model.reasoningBudget !== undefined,
-		},
-	}
-}
-
-/**
- * Persist only what the endpoint declared or the user changed. A field left untouched keeps
- * Aster's static/fallback heuristic instead of being frozen into a per-model override.
- */
-const overridesFromDraft = (draft: ModelDraft): Partial<ModelOverrides> | undefined => {
-	const overrides: Partial<ModelOverrides> = {}
-
-	const contextWindow = Number(draft.contextWindow.trim())
-	const contextWindowChanged = draft.declared.contextWindow || draft.contextWindow !== draft.initial.contextWindow
-	if (contextWindowChanged && Number.isFinite(contextWindow) && contextWindow > 0) {
-		overrides.contextWindow = Math.round(contextWindow)
-	}
-
-	const imagesChanged = draft.declared.images || draft.images !== draft.initial.images
-	if (imagesChanged && draft.images !== 'unknown') {
-		overrides.supportsImages = draft.images === 'yes'
-	}
-
-	const reasoningChanged = draft.declared.reasoning
-		|| draft.supportsReasoning !== draft.initial.supportsReasoning
-		|| draft.reasoningEfforts !== draft.initial.reasoningEfforts
-		|| draft.defaultReasoningEffort !== draft.initial.defaultReasoningEffort
-		|| draft.canTurnOffReasoning !== draft.initial.canTurnOffReasoning
-		|| draft.canIOReasoning !== draft.initial.canIOReasoning
-
-	if (reasoningChanged) {
-		if (draft.supportsReasoning) {
-			const values = draft.reasoningEfforts.split(',').map(v => v.trim()).filter(v => v.length > 0)
-			const defaultEffort = draft.defaultReasoningEffort.trim() || values[0]
-			overrides.reasoningCapabilities = {
-				supportsReasoning: true,
-				canTurnOffReasoning: draft.canTurnOffReasoning,
-				canIOReasoning: draft.canIOReasoning,
-				...(values.length > 0 && defaultEffort
-					? { reasoningSlider: { type: 'effort_slider' as const, values, default: defaultEffort } }
-					: {}),
-			}
-		} else {
-			overrides.reasoningCapabilities = false
-		}
-	}
-
-	return Object.keys(overrides).length > 0 ? overrides : undefined
-}
+import { draftFromFetchedModel, overridesFromDraft, type ImagesCapability, type ModelDraft, type ModelDraftValues } from '../../../../common/modelDiscoveryDraft.js'
 
 const ModelAdvancedFields = ({
 	draft,
@@ -143,6 +21,17 @@ const ModelAdvancedFields = ({
 }) => (
 	<div className='@@fetch-models-advanced'>
 		<label className='@@fetch-models-field'>
+			<span>{t('settings.providers.fetchModels.maxInputTokens')}</span>
+			<input
+				type='number'
+				min={1}
+				value={draft.maxInputTokens}
+				placeholder={t('settings.providers.fetchModels.unknown')}
+				onChange={e => onChange({ maxInputTokens: e.target.value })}
+				className='@@fetch-models-input'
+			/>
+		</label>
+		<label className='@@fetch-models-field'>
 			<span>{t('settings.providers.fetchModels.contextWindow')}</span>
 			<input
 				type='number'
@@ -150,6 +39,17 @@ const ModelAdvancedFields = ({
 				value={draft.contextWindow}
 				placeholder={t('settings.providers.fetchModels.unknown')}
 				onChange={e => onChange({ contextWindow: e.target.value })}
+				className='@@fetch-models-input'
+			/>
+		</label>
+		<label className='@@fetch-models-field'>
+			<span>{t('settings.providers.fetchModels.maxOutputTokens')}</span>
+			<input
+				type='number'
+				min={1}
+				value={draft.maxOutputTokens}
+				placeholder={t('settings.providers.fetchModels.unknown')}
+				onChange={e => onChange({ maxOutputTokens: e.target.value })}
 				className='@@fetch-models-input'
 			/>
 		</label>
@@ -169,6 +69,12 @@ const ModelAdvancedFields = ({
 			<span>{t('settings.providers.fetchModels.reasoning')}</span>
 			<VoidSwitch size='sm' value={draft.supportsReasoning} onChange={v => onChange({ supportsReasoning: v })} />
 		</div>
+		{draft.declaredReasoningLevels ? (
+			<div className='@@fetch-models-field'>
+				<span>{t('settings.providers.fetchModels.declaredReasoningLevels')}</span>
+				<span className='@@fetch-models-readonly'>{draft.declaredReasoningLevels}</span>
+			</div>
+		) : null}
 		{draft.supportsReasoning ? (
 			<>
 				<label className='@@fetch-models-field'>

@@ -3490,6 +3490,12 @@ select:-webkit-autofill:focus {
 	outline-offset: 1px;
 }
 
+.fetch-models-readonly {
+	color: var(--void-fg-1);
+	font-size: 0.8rem;
+	line-height: 1.4;
+}
+
 .fetch-models-footer {
 	display: flex;
 	justify-content: flex-end;

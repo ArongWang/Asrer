@@ -21,7 +21,7 @@ import { generateUuid } from '../../../../../base/common/uuid.js';
 import { fetchWithEndpointPolicy, remoteHttpEndpointPolicyError } from '../../common/networkSecurity.js';
 import { applyOpenAICompatibleChatChunk, createOpenAICompatibleChatStreamState, OpenAICompatibleChatChunk } from '../../common/openAICompatibleStream.js';
 import { applyOpenAIResponsesEvent, createOpenAIResponsesStreamState } from '../../common/openAIResponsesStream.js';
-import { anthropicBaseUrl, fetchModelListPayload, fixedBaseUrlOfProvider, fixedModelListUrlOfProvider, parseModelListPayload } from '../../common/modelDiscovery.js';
+import { anthropicBaseUrl, applySub2ApiModelMetadata, fetchModelListPayload, fixedBaseUrlOfProvider, fixedModelListUrlOfProvider, parseModelListPayload } from '../../common/modelDiscovery.js';
 
 
 // --- streaming safety helpers ---
@@ -1044,7 +1044,7 @@ export const fetchProviderModels = async ({ providerName, settingsOfProvider }: 
 			after_id = page.last_id
 			cursors.add(after_id)
 		}
-		return { models: parseModelListPayload(models), url: `${client.baseURL}/v1/models` }
+		return { models: applySub2ApiModelMetadata(parseModelListPayload(models)), url: `${client.baseURL}/v1/models` }
 	}
 
 	let apiKey: string
@@ -1078,7 +1078,7 @@ export const fetchProviderModels = async ({ providerName, settingsOfProvider }: 
 		fetchImpl: (input, init) => fetchWithEndpointPolicy(input, init, `${displayInfoOfProviderName(providerName).title} endpoint`),
 	})
 
-	return { models: parseModelListPayload(payload), url }
+	return { models: applySub2ApiModelMetadata(parseModelListPayload(payload)), url }
 }
 
 

@@ -54,6 +54,8 @@ export type VoidStaticModelInfo = { // not stateful
 	// for some examples, see openAIModelOptions and anthropicModelOptions (below).
 
 	contextWindow: number; // input tokens
+	maxInputTokens?: number; // provider-declared hard input limit, when known
+	maxOutputTokens?: number; // provider-declared hard output limit, when known
 	reservedOutputTokenSpace: number | null; // reserve this much space in the context window for output, defaults to 4096 if null
 
 	supportsSystemMessage: false | 'system-role' | 'developer-role' | 'separated'; // typically you should use 'system-role'. 'separated' means the system message is passed as a separate field (e.g. anthropic)
@@ -101,6 +103,8 @@ export type VoidStaticModelInfo = { // not stateful
 
 export const modelOverrideKeys = [
 	'contextWindow',
+	'maxInputTokens',
+	'maxOutputTokens',
 	'reservedOutputTokenSpace',
 	'supportsSystemMessage',
 	'specialToolFormat',

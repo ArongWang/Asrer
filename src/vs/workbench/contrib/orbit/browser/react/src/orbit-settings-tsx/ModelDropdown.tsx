@@ -62,6 +62,14 @@ const ModelSelectBox = ({ options, featureName, className }: { options: ModelOpt
 		details.push(t('settings.modelDropdown.detail.provider', { provider: displayInfoOfProviderName(providerName).title }))
 		details.push('\n' + t('settings.modelDropdown.detail.contextWindow', { tokens: capabilities.contextWindow.toLocaleString() }))
 
+		if (capabilities.maxInputTokens !== undefined) {
+			details.push('\n' + t('settings.modelDropdown.detail.maxInputTokens', { tokens: capabilities.maxInputTokens.toLocaleString() }))
+		}
+
+		if (capabilities.maxOutputTokens !== undefined) {
+			details.push('\n' + t('settings.modelDropdown.detail.maxOutputTokens', { tokens: capabilities.maxOutputTokens.toLocaleString() }))
+		}
+
 		if (capabilities.reservedOutputTokenSpace !== null) {
 			details.push('\n' + t('settings.modelDropdown.detail.outputSpace', { tokens: capabilities.reservedOutputTokenSpace.toLocaleString() }))
 		}
