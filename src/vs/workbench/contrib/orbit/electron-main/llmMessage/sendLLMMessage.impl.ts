@@ -5,22 +5,23 @@
 
 // disable foreign import complaints
 /* eslint-disable */
+import Anthropic from '@anthropic-ai/sdk';
 import OpenAI, { ClientOptions } from 'openai';
 /* eslint-enable */
 
-import { LLMChatMessage, LLMFIMMessage, OnError, OnFinalMessage, OnText, OpenAILLMChatMessage, RawToolCallObj, ToolPolicy } from '../../common/sendLLMMessageTypes.js';
+import { AnthropicLLMChatMessage, LLMUsage, RawToolParamsObj, LLMChatMessage, LLMFIMMessage, OnError, OnFinalMessage, OnText, OpenAILLMChatMessage, RawToolCallObj, ToolPolicy } from '../../common/sendLLMMessageTypes.js';
 import type { FetchProviderModelsMainParams, FetchProviderModelsResultPayload } from '../../common/sendLLMMessageTypes.js';
 import { ChatMode, displayInfoOfProviderName, ModelSelectionOptions, OverridesOfModel, ProviderName, SettingsOfProvider } from '../../common/orbitSettingsTypes.js';
-import { getSendableReasoningInfo, getModelCapabilities, getProviderCapabilities } from '../../common/modelCapabilities.js';
+import { getSendableReasoningInfo, getModelCapabilities, getProviderCapabilities, getReservedOutputTokenSpace } from '../../common/modelCapabilities.js';
 import { extractReasoningWrapper, extractXMLToolsWrapper } from './extractGrammar.js';
-import { parsePartialToolParams } from './parsePartialToolParams.js';
+import { normalizeToolParams, parsePartialToolParams } from './parsePartialToolParams.js';
 import { availableTools, InternalToolInfo } from '../../common/prompt/prompts.js';
 import { schemaOfToolInfo } from './toolSchema.js';
 import { generateUuid } from '../../../../../base/common/uuid.js';
 import { fetchWithEndpointPolicy, remoteHttpEndpointPolicyError } from '../../common/networkSecurity.js';
 import { applyOpenAICompatibleChatChunk, createOpenAICompatibleChatStreamState, OpenAICompatibleChatChunk } from '../../common/openAICompatibleStream.js';
 import { applyOpenAIResponsesEvent, createOpenAIResponsesStreamState } from '../../common/openAIResponsesStream.js';
-import { fetchModelListPayload, fixedBaseUrlOfProvider, fixedModelListUrlOfProvider, parseModelListPayload } from '../../common/modelDiscovery.js';
+import { anthropicBaseUrl, fetchModelListPayload, fixedBaseUrlOfProvider, fixedModelListUrlOfProvider, parseModelListPayload } from '../../common/modelDiscovery.js';
 
 
 // --- streaming safety helpers ---
@@ -768,6 +769,261 @@ const buildOpenAiCodexInput = (
 }
 
 
+function newAnthropicClient(settings: SettingsOfProvider['anthropic']) {
+	const baseURL = anthropicBaseUrl(assertProviderEndpoint(settings.endpoint, 'anthropic'))
+	if (!baseURL) throw new Error('Enter an Anthropic base URL without a query or fragment.')
+	if (!settings.apiKey.trim()) throw new Error('Enter an Anthropic API key first.')
+	return new Anthropic({ baseURL, apiKey: settings.apiKey.trim(), authToken: null, fetch: guardedProviderFetch('anthropic') })
+}
+
+const anthropicUsageToLLMUsage = (u: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null } | null | undefined): LLMUsage | undefined => {
+	if (!u) return undefined
+	const promptTokens = u.input_tokens
+	const completionTokens = u.output_tokens
+	return {
+		promptTokens,
+		completionTokens,
+		totalTokens: (promptTokens ?? 0) + (completionTokens ?? 0) || undefined,
+		cacheReadTokens: u.cache_read_input_tokens ?? undefined,
+		cacheWriteTokens: u.cache_creation_input_tokens ?? undefined,
+	}
+}
+
+const rawToolCallObjOfAnthropicParams = (toolBlock: Anthropic.Messages.ToolUseBlock, mcpToolNames?: Iterable<string>): RawToolCallObj | null => {
+	const { id, name, input } = toolBlock
+
+	if (input === null) return null
+	if (typeof input !== 'object') return null
+
+	const rawParams: RawToolParamsObj = normalizeToolParams(input as Record<string, unknown>, name, mcpToolNames)
+	return { id, name, rawParams, doneParams: Object.keys(rawParams), isDone: true }
+}
+
+// ------------ ANTHROPIC (HELPERS) ------------
+const toAnthropicTool = (toolInfo: InternalToolInfo) => {
+	const { name, description } = toolInfo
+	return {
+		name: name,
+		description: description,
+		input_schema: schemaOfToolInfo(toolInfo) as Anthropic.Messages.Tool['input_schema'],
+	} satisfies Anthropic.Messages.Tool
+}
+
+const anthropicTools = (chatMode: ChatMode | null, mcpTools: InternalToolInfo[] | undefined, toolPolicy?: ToolPolicy) => {
+	const allowedTools = availableTools(chatMode, mcpTools, toolPolicy)
+	if (!allowedTools || Object.keys(allowedTools).length === 0) return null
+
+	const anthropicTools: Anthropic.Messages.ToolUnion[] = []
+	for (const t in allowedTools ?? {}) {
+		anthropicTools.push(toAnthropicTool(allowedTools[t]))
+	}
+	return anthropicTools
+}
+
+
+
+// ------------ ANTHROPIC ------------
+const sendAnthropicChat = async ({ messages, providerName, onText, onFinalMessage, onError, settingsOfProvider, modelSelectionOptions, overridesOfModel, modelName: modelName_, _setAborter, separateSystemMessage, chatMode, mcpTools, toolPolicy }: SendChatParams_Internal) => {
+	// So a real MCP tool named e.g. `read_file` isn't misrouted through builtin-Read param normalization.
+	const mcpToolNames = mcpTools?.map(t => t.name)
+	const {
+		modelName,
+		specialToolFormat,
+	} = getModelCapabilities(providerName, modelName_, overridesOfModel)
+
+	const anthropic = newAnthropicClient(settingsOfProvider.anthropic)
+	const { providerReasoningIOSettings } = getProviderCapabilities(providerName)
+
+	// reasoning
+	const reasoningInfo = getSendableReasoningInfo('Chat', providerName, modelName_, modelSelectionOptions, overridesOfModel) // user's modelName_ here
+	const includeInPayload = providerReasoningIOSettings?.input?.includeInPayload?.(reasoningInfo) || {}
+
+	// anthropic-specific - max tokens
+	const maxTokens = getReservedOutputTokenSpace(providerName, modelName_, { isReasoningEnabled: !!reasoningInfo?.isReasoningEnabled, overridesOfModel })
+
+	// tools — put a prompt-caching breakpoint on the LAST tool so the entire tools
+	// prefix (which is stable across turns) is cached. https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching
+	const potentialTools = anthropicTools(chatMode, mcpTools, toolPolicy)
+	const cachedTools = potentialTools && potentialTools.length > 0
+		? potentialTools.map((tool, i) =>
+			i === potentialTools.length - 1
+				? ({ ...tool, cache_control: { type: 'ephemeral' } } as Anthropic.Messages.ToolUnion)
+				: tool)
+		: potentialTools
+	const nativeToolsObj = cachedTools && specialToolFormat === 'anthropic-style' ?
+		{ tools: cachedTools, tool_choice: { type: 'auto' } } as const
+		: {}
+
+
+	// prompt caching — send the system prompt as a cached block, and place cache
+	// breakpoints on the tail of the conversation (the final message plus the previous
+	// user message, so the cache survives one extra turn of history growth). Together
+	// with the tools breakpoint this stays within Anthropic's max of 4 breakpoints.
+	const cacheControl = { type: 'ephemeral' as const }
+	const systemParam = separateSystemMessage
+		? [{ type: 'text' as const, text: separateSystemMessage, cache_control: cacheControl }]
+		: undefined
+
+	const anthropicMessages = messages as AnthropicLLMChatMessage[]
+	const addCacheControlToLastBlock = (msg: AnthropicLLMChatMessage): AnthropicLLMChatMessage => {
+		const content = msg.content
+		// the Aster block types don't declare cache_control, but the Anthropic SDK accepts it —
+		// hence the `as unknown as` casts (runtime prop is serialized verbatim)
+		if (typeof content === 'string') {
+			if (!content) return msg
+			return { ...msg, content: [{ type: 'text', text: content, cache_control: cacheControl }] } as unknown as AnthropicLLMChatMessage
+		}
+		if (Array.isArray(content) && content.length > 0) {
+			const newContent = content.map((block, i) => i === content.length - 1 ? { ...block, cache_control: cacheControl } : block)
+			return { ...msg, content: newContent } as unknown as AnthropicLLMChatMessage
+		}
+		return msg
+	}
+	const lastMsgIdx = anthropicMessages.length - 1
+	const prevUserIdx = anthropicMessages
+		.map((m, i) => (m.role === 'user' && i !== lastMsgIdx ? i : -1))
+		.filter(i => i >= 0)
+		.pop() ?? -1
+	const cacheIdxs = new Set<number>([lastMsgIdx, prevUserIdx].filter(i => i >= 0))
+	const cachedMessages = anthropicMessages.map((m, i) => cacheIdxs.has(i) ? addCacheControlToLastBlock(m) : m)
+
+	const stream = anthropic.messages.stream({
+		system: systemParam,
+		messages: cachedMessages,
+		model: modelName,
+		max_tokens: maxTokens ?? 4_096, // anthropic requires this
+		...includeInPayload,
+		...nativeToolsObj,
+
+	})
+
+	// manually parse out tool results if XML
+	if (!specialToolFormat) {
+		const { newOnText, newOnFinalMessage } = extractXMLToolsWrapper(onText, onFinalMessage, chatMode, mcpTools, toolPolicy)
+		onText = newOnText
+		onFinalMessage = newOnFinalMessage
+	}
+
+	// ensure at most one terminal callback fires (no error after final message / after timeout)
+	{
+		const guards = makeTerminalGuards(onFinalMessage, onError)
+		onFinalMessage = guards.onFinalMessage
+		onError = guards.onError
+	}
+
+	// abort a stalled stream instead of hanging forever — extended-thinking models can
+	// legitimately go quiet between chunks far longer than the default idle window.
+	const idle = createStreamIdleTimeout(() => {
+		try { stream.controller.abort() } catch { /* ignore */ }
+		onError({ message: reasoningInfo?.isReasoningEnabled ? STREAM_IDLE_TIMEOUT_MESSAGE_REASONING : STREAM_IDLE_TIMEOUT_MESSAGE, fullError: null })
+	}, reasoningInfo?.isReasoningEnabled ? STREAM_IDLE_TIMEOUT_MS_REASONING : STREAM_IDLE_TIMEOUT_MS)
+	idle.reset()
+
+	// when receive text
+	let fullText = ''
+	let fullReasoning = ''
+
+	// Track ALL tool calls
+	const allToolCalls: { name: string; paramsStr: string; id: string }[] = []
+
+	const runOnText = () => {
+		const streamingToolCalls = allToolCalls.map(t => rawToolCallObjOfParamsStr(t.name, t.paramsStr, t.id, mcpToolNames) ?? {
+			name: t.name,
+			rawParams: {},
+			isDone: false,
+			doneParams: [],
+			id: t.id
+		})
+
+		const firstTool = allToolCalls[0]
+		const toolCall = firstTool ? (rawToolCallObjOfParamsStr(firstTool.name, firstTool.paramsStr, firstTool.id, mcpToolNames) ?? { name: firstTool.name, rawParams: {}, isDone: false, doneParams: [], id: firstTool.id }) : undefined
+
+		onText({
+			fullText,
+			fullReasoning,
+			toolCall,
+			toolCalls: streamingToolCalls.length > 0 ? streamingToolCalls : undefined,
+		})
+	}
+	stream.on('streamEvent', e => {
+		idle.reset()
+		// start block
+		if (e.type === 'content_block_start') {
+			if (e.content_block.type === 'text') {
+				if (fullText) fullText += '\n\n' // starting a 2nd text block
+				fullText += e.content_block.text
+				runOnText()
+			}
+			else if (e.content_block.type === 'thinking') {
+				if (fullReasoning) fullReasoning += '\n\n' // starting a 2nd reasoning block
+				fullReasoning += e.content_block.thinking
+				runOnText()
+			}
+			else if (e.content_block.type === 'redacted_thinking') {
+				if (fullReasoning) fullReasoning += '\n\n' // starting a 2nd reasoning block
+				fullReasoning += '[redacted_thinking]'
+				runOnText()
+			}
+			else if (e.content_block.type === 'tool_use') {
+				// Start a NEW tool call
+				allToolCalls.push({
+					name: e.content_block.name,
+					paramsStr: '',
+					id: e.content_block.id
+				})
+				runOnText()
+			}
+		}
+
+		// delta
+		else if (e.type === 'content_block_delta') {
+			if (e.delta.type === 'text_delta') {
+				fullText += e.delta.text
+				runOnText()
+			}
+			else if (e.delta.type === 'thinking_delta') {
+				fullReasoning += e.delta.thinking
+				runOnText()
+			}
+			else if (e.delta.type === 'input_json_delta') { // tool use
+				// Append to the LAST tool call
+				const lastTool = allToolCalls[allToolCalls.length - 1]
+				if (lastTool) {
+					lastTool.paramsStr += e.delta.partial_json ?? ''
+				}
+				runOnText()
+			}
+		}
+	})
+
+	// on done - (or when error/fail) - this is called AFTER last streamEvent
+	stream.on('finalMessage', (response) => {
+		idle.stop()
+		const anthropicReasoning = response.content.filter(c => c.type === 'thinking' || c.type === 'redacted_thinking')
+		const tools = response.content.filter(c => c.type === 'tool_use')
+
+		// Use the authoritative tools from the final response
+		const finalToolCalls = tools.map(tool => rawToolCallObjOfAnthropicParams(tool, mcpToolNames)).filter((tc): tc is RawToolCallObj => tc !== null)
+
+		const toolCall = finalToolCalls[0] // First tool for backward compatibility
+		const toolCalls = finalToolCalls.length > 0 ? finalToolCalls : undefined
+
+		const toolCallObj: { toolCall?: RawToolCallObj; toolCalls?: RawToolCallObj[] } = {}
+		if (toolCall) toolCallObj.toolCall = toolCall
+		if (toolCalls) toolCallObj.toolCalls = toolCalls
+
+		onFinalMessage({ fullText, fullReasoning, anthropicReasoning, usage: anthropicUsageToLLMUsage(response.usage), ...toolCallObj })
+	})
+	// on error
+	stream.on('error', (error) => {
+		idle.stop()
+		if (error instanceof Anthropic.APIError && error.status === 401) { onError({ message: invalidApiKeyMessage(providerName), fullError: error }) }
+		else { onError({ message: error + '', fullError: error }) }
+	})
+	stream.on('abort', () => idle.stop())
+	_setAborter(() => stream.controller.abort())
+}
+
 // ------------ MODEL DISCOVERY ------------
 
 /**
@@ -775,6 +1031,22 @@ const buildOpenAiCodexInput = (
  * beyond the settings UI's own state) and expose it as a one-shot request.
  */
 export const fetchProviderModels = async ({ providerName, settingsOfProvider }: FetchProviderModelsMainParams): Promise<FetchProviderModelsResultPayload> => {
+	if (providerName === 'anthropic') {
+		const client = newAnthropicClient(settingsOfProvider.anthropic)
+		const models: Anthropic.ModelInfo[] = []
+		const cursors = new Set<string>()
+		let after_id: string | undefined
+		for (;;) {
+			const page = await client.models.list({ after_id }, { timeout: 20_000, maxRetries: 0 })
+			models.push(...page.data)
+			if (!page.has_more) break
+			if (!page.last_id || cursors.has(page.last_id)) throw new Error('Invalid pagination cursor in the Anthropic model list.')
+			after_id = page.last_id
+			cursors.add(after_id)
+		}
+		return { models: parseModelListPayload(models), url: `${client.baseURL}/v1/models` }
+	}
+
 	let apiKey: string
 	let baseUrl: string | undefined
 	let headers: Record<string, string> | undefined
@@ -820,6 +1092,10 @@ type CallFnOfProvider = {
 }
 
 export const sendLLMMessageToProviderImplementation = {
+	anthropic: {
+		sendChat: sendAnthropicChat,
+		sendFIM: null,
+	},
 	deepseek: {
 		sendChat: (params) => _sendOpenAICompatibleChat(params),
 		sendFIM: null,

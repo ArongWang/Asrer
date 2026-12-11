@@ -22,6 +22,7 @@ import { useAccessor, useSettingsState } from '../util/services.js'
 import { ChatMarkdownRender } from '../markdown/ChatMarkdownRender.js'
 import { WarningBox } from './WarningBox.js'
 import { t } from '../../../../common/orbitI18n.js'
+import { anthropicBaseUrl } from '../../../../common/modelDiscovery.js'
 import { FetchModelsButton } from './FetchModelsDialog.js'
 
 const isFetchableProvider = (providerName: ProviderName) => (fetchableProviderNames as readonly string[]).includes(providerName)
@@ -30,6 +31,7 @@ const providerStatusLabel = (isConfigured: boolean): string =>
 	isConfigured ? t('settings.providers.status.configured') : t('settings.providers.status.notConfigured')
 
 const providerSubtitle = (providerName: ProviderName): string => {
+	if (providerName === 'anthropic') return t('settings.providers.subtitle.anthropic')
 	if (providerName === 'openAICompatible') return t('settings.providers.subtitle.openAICompatible')
 	if (providerName === 'deepseek') return t('settings.providers.subtitle.apiKey')
 	return t('settings.providers.subtitle.ccswitch')
@@ -83,6 +85,11 @@ const ProviderSetting = ({ providerName, settingName, subTextMd }: { providerNam
 					<VoidSimpleInputBox
 						value={settingValue}
 						onChangeValue={handleChangeValue}
+						onBlur={providerName === 'anthropic' && settingName === 'endpoint' ? e => {
+							const value = e.currentTarget.value
+							const normalized = anthropicBaseUrl(value)
+							if (normalized && normalized !== value) handleChangeValue(normalized)
+						} : undefined}
 						placeholder={`${settingTitle} (${placeholder})`}
 						passwordBlur={isPasswordField && !showValue}
 						compact={true}

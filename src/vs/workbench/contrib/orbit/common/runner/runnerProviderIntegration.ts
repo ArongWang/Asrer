@@ -13,6 +13,7 @@ import { getModelCapabilities } from '../modelCapabilities.js';
 
 /** Providers that cannot be used for remote v1 (runner speaks OpenAI Chat Completions only). */
 export const RUNNER_REMOTE_UNSUPPORTED_PROVIDERS = new Set<ProviderName>([
+	'anthropic', // Native Messages API.
 	// CCSwitch is Responses-only.
 	'ccswitch',
 ]);

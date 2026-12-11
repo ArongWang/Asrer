@@ -5,7 +5,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import '../styles.css';
-import { ProviderName, providerNames, VoidStatefulModelInfo, displayInfoOfProviderName, displayInfoOfFeatureName } from '../../../../common/orbitSettingsTypes.js'
+import { ProviderName, providerNames, displayInfoOfProviderName, displayInfoOfFeatureName } from '../../../../common/orbitSettingsTypes.js'
 import ErrorBoundary from '../sidebar-tsx/ErrorBoundary.js'
 import { VoidButtonBgDarken, VoidCustomDropdownBox, VoidInputBox2, VoidSimpleInputBox, VoidSwitch } from '../util/inputs.js'
 import { useAccessor, useIsDark, useSettingsState } from '../util/services.js'
@@ -274,7 +274,7 @@ const SimpleModelSettingsDialog = ({
 
 
 
-export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderName[] }) => {
+export const ModelDump = ({ filteredProviders = providerNames, onOpenProviders }: { filteredProviders?: ProviderName[], onOpenProviders: () => void }) => {
 	const accessor = useAccessor()
 	const settingsStateService = accessor.get('IVoidSettingsService')
 	const settingsState = useSettingsState()
@@ -289,46 +289,30 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 	// States for add model functionality
 	const [isAddModelOpen, setIsAddModelOpen] = useState(false);
 	const [showCheckmark, setShowCheckmark] = useState(false);
-	const [userChosenProviderName, setUserChosenProviderName] = useState<ProviderName | null>(null);
+	const [chosenProvider, setUserChosenProviderName] = useState<ProviderName | null>(null);
 	const [modelName, setModelName] = useState<string>('');
 	const [errorString, setErrorString] = useState('');
 
 	// Model search
 	const [searchQuery, setSearchQuery] = useState('');
 
-	// a dump of all the enabled providers' models
-	const modelDump: (VoidStatefulModelInfo & { providerName: ProviderName, providerEnabled: boolean })[] = []
-
-	// Use either filtered providers or all providers.
-	const providersToShow = filteredProviders || providerNames;
-
-	for (let providerName of providersToShow) {
-		const providerSettings = settingsState.settingsOfProvider[providerName]
-		// if (!providerSettings.enabled) continue
-		modelDump.push(...providerSettings.models.map(model => ({ ...model, providerName, providerEnabled: !!providerSettings._didFillInProviderSettings })))
-	}
-
-	// Enabled providers first.
-	modelDump.sort((a, b) => Number(b.providerEnabled) - Number(a.providerEnabled))
-
-	// how many models each provider has (computed off the full dump, not the filtered one, so the count doesn't change while searching)
-	const modelCountByProvider = useMemo(() => {
-		const counts: Partial<Record<ProviderName, number>> = {}
-		for (const m of modelDump) counts[m.providerName] = (counts[m.providerName] ?? 0) + 1
-		return counts
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [settingsState.settingsOfProvider, providersToShow.join(',')])
-
-	// models filtered by the search query, matched against the model name or the provider's display title
+	const { settingsOfProvider } = settingsState
+	const providersToShow = filteredProviders.filter(name => settingsOfProvider[name]._didFillInProviderSettings)
+	const userChosenProviderName = chosenProvider && providersToShow.includes(chosenProvider) ? chosenProvider : null
 	const trimmedQuery = searchQuery.trim().toLowerCase()
-	const filteredModelDump = useMemo(() => {
-		if (!trimmedQuery) return modelDump
-		return modelDump.filter(m =>
-			m.modelName.toLowerCase().includes(trimmedQuery)
-			|| displayInfoOfProviderName(m.providerName).title.toLowerCase().includes(trimmedQuery)
-		)
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [trimmedQuery, settingsState.settingsOfProvider, providersToShow.join(',')])
+	const filteredModelDump = providersToShow.flatMap(providerName => {
+		const matchesProvider = displayInfoOfProviderName(providerName).title.toLowerCase().includes(trimmedQuery)
+		return settingsOfProvider[providerName].models
+			.filter(model => matchesProvider || model.modelName.toLowerCase().includes(trimmedQuery))
+			.map(model => ({ ...model, providerName }))
+	})
+
+	if (providersToShow.length === 0) {
+		return <div className='@@settings-model-empty'>
+			{t('settings.models.empty.noProvider')}{' '}
+			<button type='button' className='@@settings-model-empty-clear' onClick={onOpenProviders}>{t('nav.providers')}</button>
+		</div>
+	}
 
 	// Add model handler
 	const handleAddModel = () => {
@@ -391,21 +375,13 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 		) : null}
 
 		{filteredModelDump.map((m, i) => {
-			const { isHidden, type, modelName, providerName, providerEnabled } = m
+			const { isHidden, type, modelName, providerName } = m
 
 			const isNewProviderName = (i > 0 ? filteredModelDump[i - 1] : undefined)?.providerName !== providerName
 
 			const providerTitle = displayInfoOfProviderName(providerName).title
-			const providerModelCount = modelCountByProvider[providerName] ?? 0
-
-			const disabled = !providerEnabled
-			const value = disabled ? false : !isHidden
-
-			const tooltipName = (
-				disabled ? t('settings.models.row.addProviderToEnable', { provider: providerTitle })
-					: value === true ? t('settings.models.row.showInDropdown')
-						: t('settings.models.row.hideFromDropdown')
-			)
+			const providerModelCount = settingsOfProvider[providerName].models.length
+			const tooltipName = isHidden ? t('settings.models.row.hideFromDropdown') : t('settings.models.row.showInDropdown')
 
 
 			const detailAboutModel = type === 'autodetected' ?
@@ -435,20 +411,17 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 				{/* right part is anything that fits */}
 				<div className="flex items-center gap-2 w-fit">
 
-					{/* Advanced Settings button (gear). Hide entirely when provider/model disabled. */}
-					{disabled ? null : (
-						<div className="w-5 flex items-center justify-center">
-							<button
-								onClick={() => { setOpenSettingsModel({ modelName, providerName, type }) }}
-								data-tooltip-id='void-tooltip'
-								data-tooltip-place='right'
-								data-tooltip-content={t('settings.models.row.advancedSettings')}
-								className={`${hasOverrides ? '' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}
-							>
-								<Plus size={12} className="text-void-fg-3 opacity-50" />
-							</button>
-						</div>
-					)}
+					<div className="w-5 flex items-center justify-center">
+						<button
+							onClick={() => { setOpenSettingsModel({ modelName, providerName, type }) }}
+							data-tooltip-id='void-tooltip'
+							data-tooltip-place='right'
+							data-tooltip-content={t('settings.models.row.advancedSettings')}
+							className={`${hasOverrides ? '' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}
+						>
+							<Plus size={12} className="text-void-fg-3 opacity-50" />
+						</button>
+					</div>
 
 					{/* Blue star */}
 					{detailAboutModel}
@@ -456,9 +429,8 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 
 					{/* Switch */}
 					<VoidSwitch
-						value={value}
+						value={!isHidden}
 						onChange={() => { settingsStateService.toggleModelHidden(providerName, modelName); }}
-						disabled={disabled}
 						size='sm'
 
 						data-tooltip-id='void-tooltip'
@@ -560,7 +532,7 @@ export const ModelDump = ({ filteredProviders }: { filteredProviders?: ProviderN
 
 		{/* Model Settings Dialog */}
 		<SimpleModelSettingsDialog
-			isOpen={openSettingsModel !== null}
+			isOpen={!!openSettingsModel && providersToShow.includes(openSettingsModel.providerName)}
 			onClose={() => setOpenSettingsModel(null)}
 			modelInfo={openSettingsModel}
 		/>
@@ -1217,11 +1189,11 @@ export const Settings = () => {
 	const isDark = useIsDark()
 	// ─── sidebar nav ──────────────────────────
 	const [selectedSection, setSelectedSection] =
-		useState<Tab>(() => consumePendingAsterSettingsTab() ?? 'models');
+		useState<Tab>(() => consumePendingAsterSettingsTab() ?? 'providers');
 
 	const navItems: { tab: Tab; label: string; icon: React.ReactNode; category?: string }[] = [
-		{ tab: 'models', label: t('nav.models'), icon: <SettingsNavIcon icon={Boxes} /> },
 		{ tab: 'providers', label: t('nav.providers'), icon: <SettingsNavIcon icon={Cloud} /> },
+		{ tab: 'models', label: t('nav.models'), icon: <SettingsNavIcon icon={Boxes} /> },
 		{ tab: 'featureOptions', label: t('nav.featureOptions'), icon: <SettingsNavIcon icon={Sparkles} /> },
 		{ tab: 'general', label: t('nav.general'), icon: <SettingsNavIcon icon={Settings2} /> },
 		{ tab: 'mcp', label: 'MCP', icon: <SettingsNavIcon icon={Puzzle} /> },
@@ -1402,18 +1374,18 @@ export const Settings = () => {
 				<div className="@@settings-content">
 
 				<div className='@@settings-section-gap'>
-					{/* Models section (formerly FeaturesTab) */}
-					<div className={shouldShowTab('models') ? `` : 'hidden'}>
-						<ErrorBoundary>
-							<SettingsPageHeader title={t('settings.models.title')} />
-							<ModelDump />
-						</ErrorBoundary>
-					</div>
-
 					{/* Providers section */}
 					<div className={shouldShowTab('providers') ? `` : 'hidden'}>
 						<ErrorBoundary>
 							<ProvidersSection />
+						</ErrorBoundary>
+					</div>
+
+					{/* Models section */}
+					<div className={shouldShowTab('models') ? `` : 'hidden'}>
+						<ErrorBoundary>
+							<SettingsPageHeader title={t('settings.models.title')} />
+							<ModelDump onOpenProviders={() => setSelectedSection('providers')} />
 						</ErrorBoundary>
 					</div>
 

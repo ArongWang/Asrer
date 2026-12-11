@@ -12,6 +12,7 @@ import { createDecorator } from '../../../../platform/instantiation/common/insta
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IMetricsService } from './metricsService.js';
 import { defaultProviderSettings, getModelCapabilities, ModelOverrides } from './modelCapabilities.js';
+import { anthropicBaseUrl } from './modelDiscovery.js';
 import { VOID_SETTINGS_STORAGE_KEY } from './storageKeys.js';
 import { defaultSettingsOfProvider, displayInfoOfProviderName, FeatureName, ProviderName, ModelSelectionOfFeature, SettingsOfProvider, SettingName, providerNames, ModelSelection, modelSelectionsEqual, featureNames, VoidStatefulModelInfo, GlobalSettings, GlobalSettingName, defaultGlobalSettings, ModelSelectionOptions, OptionsOfModelSelection, ChatMode, OverridesOfModel, defaultOverridesOfModel, MCPUserStateOfName as MCPUserStateOfName, MCPUserState, normalizeExecutionTargetSetting } from './orbitSettingsTypes.js';
 import { BUILTIN_SUBAGENTS } from './subAgentRegistry.js';
@@ -173,6 +174,7 @@ const _validatedModelState = (state: Omit<VoidSettingsState, '_modelOptions'>): 
 			const val = settingsAtProvider[key as keyof typeof settingsAtProvider]
 			// Treat whitespace-only strings as empty: a pasted key that is only spaces/newlines
 			// must not count as "configured" (it would fail silently at request time otherwise).
+			if (providerName === 'anthropic' && key === 'endpoint') return typeof val === 'string' && !!anthropicBaseUrl(val)
 			return typeof val === 'string' ? val.trim().length > 0 : !!val
 		})
 
@@ -279,6 +281,7 @@ const mergeWithDefaultState = (state: VoidSettingsState): VoidSettingsState => {
 		...defaults,
 		...state,
 		settingsOfProvider: mergedProviders,
+		overridesOfModel: { ...defaults.overridesOfModel, ...state.overridesOfModel },
 		globalSettings: {
 			...defaults.globalSettings,
 			...incomingGlobalSettings,
@@ -293,7 +296,6 @@ const mergeWithDefaultState = (state: VoidSettingsState): VoidSettingsState => {
  */
 const REMOVED_PROVIDER_NAMES = [
 	'orbit',
-	'anthropic',
 	'openAI',
 	'openAICodex',
 	'xAISuperGrok',

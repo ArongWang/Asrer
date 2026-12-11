@@ -347,9 +347,7 @@ const ProviderConnectPage = ({ setPageIndex }: { pageIndex: number; setPageIndex
 	const accessor = useAccessor()
 	const commandService = accessor.get('ICommandService')
 	const settingsState = useSettingsState()
-	const anyConnected = settingsState.settingsOfProvider.deepseek._didFillInProviderSettings
-		|| settingsState.settingsOfProvider.openAICompatible._didFillInProviderSettings
-		|| settingsState.settingsOfProvider.ccswitch._didFillInProviderSettings
+	const anyConnected = Object.values(settingsState.settingsOfProvider).some(provider => provider._didFillInProviderSettings)
 
 	return (
 		<div className="flex flex-col items-center gap-6 px-4 w-full max-w-md mx-auto text-center">
@@ -360,7 +358,7 @@ const ProviderConnectPage = ({ setPageIndex }: { pageIndex: number; setPageIndex
 			<div className="w-full flex flex-col gap-3">
 				<ProviderOptionButton
 					label="Add an API key"
-					sublabel="DeepSeek, any OpenAI-compatible endpoint, or CCSwitch"
+					sublabel="DeepSeek, Anthropic, OpenAI-compatible endpoints, or CCSwitch"
 					connected={anyConnected}
 					onClick={() => { void commandService.executeCommand(VOID_OPEN_SETTINGS_ACTION_ID) }}
 				/>

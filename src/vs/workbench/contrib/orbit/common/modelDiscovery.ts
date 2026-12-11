@@ -3,6 +3,7 @@
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
+import { remoteHttpEndpointPolicyError } from './networkSecurity.js';
 import type { ProviderName } from './orbitSettingsTypes.js';
 
 /**
@@ -29,6 +30,17 @@ export type FetchProviderModelsResult = {
 	models: FetchedProviderModel[];
 	/** Endpoint that produced the list, for display in the settings UI. */
 	url?: string;
+}
+
+export const ANTHROPIC_BASE_URL = 'https://api.anthropic.com'
+
+/** The Anthropic SDK appends /v1/messages and /v1/models to this gateway prefix. */
+export function anthropicBaseUrl(raw: string): string | undefined {
+	if (remoteHttpEndpointPolicyError(raw, 'Anthropic base URL')) return undefined
+	const url = new URL(raw)
+	if (url.search || url.hash) return undefined
+	const prefix = url.pathname.replace(/\/+$/, '').replace(/\/v1(?:\/(?:messages|models))?$/, '')
+	return url.origin + prefix
 }
 
 const DEEPSEEK_BASE_URL = 'https://api.deepseek.com/v1'

@@ -21,8 +21,20 @@ suite('model capabilities defaults', () => {
 		assert.strictEqual(capabilities.contextWindow, 1_047_576);
 	});
 
+	test('uses native Messages blocks and adaptive-thinking defaults for gateway Anthropic models', () => {
+		const caps = getModelCapabilities('anthropic', 'team-model', undefined);
+		assert.strictEqual(caps.modelName, 'team-model');
+		assert.strictEqual(caps.specialToolFormat, 'anthropic-style');
+		assert.strictEqual(caps.supportsSystemMessage, 'separated');
+		const haiku = getModelCapabilities('anthropic', 'claude-haiku-5-5', undefined);
+		assert.strictEqual(haiku.recognizedModelName, 'claude-haiku-5-5');
+		assert.strictEqual(haiku.reasoningCapabilities, false);
+		assert.strictEqual(getModelCapabilities('anthropic', 'claude-haiku-5-5-custom', undefined).recognizedModelName, 'claude-haiku-5-5');
+	});
+
 	test('per-model overrides still win over the default window', () => {
 		const overridesOfModel = {
+			anthropic: {},
 			deepseek: {},
 			openAICompatible: {},
 			ccswitch: { 'brand-new-model-v9': { contextWindow: 32_000 } },

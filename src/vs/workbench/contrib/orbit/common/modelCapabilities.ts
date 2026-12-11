@@ -3,6 +3,7 @@
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
+import { ANTHROPIC_BASE_URL } from './modelDiscovery.js';
 import { FeatureName, ModelSelectionOptions, OverridesOfModel, ProviderName } from './orbitSettingsTypes.js';
 
 
@@ -10,6 +11,10 @@ import { FeatureName, ModelSelectionOptions, OverridesOfModel, ProviderName } fr
 
 
 export const defaultProviderSettings = {
+	anthropic: {
+		endpoint: ANTHROPIC_BASE_URL,
+		apiKey: '',
+	},
 	deepseek: {
 		apiKey: '',
 	},
@@ -27,6 +32,11 @@ export const defaultProviderSettings = {
 
 
 export const defaultModelsOfProvider = {
+	anthropic: [
+		'claude-fable-5', 'claude-opus-4-8', 'claude-sonnet-5', 'claude-haiku-4-5',
+		'claude-opus-4-7', 'claude-sonnet-4-6', 'claude-opus-4-0', 'claude-sonnet-4-0',
+		'claude-3-7-sonnet-latest', 'claude-3-5-sonnet-latest', 'claude-3-5-haiku-latest', 'claude-3-opus-latest',
+	],
 	deepseek: [ // https://api-docs.deepseek.com/quick_start/pricing
 		'deepseek-v4-flash',
 		'deepseek-v4-pro',
@@ -430,6 +440,17 @@ const anthropicModelOptions = {
 		specialToolFormat: 'anthropic-style',
 		supportsSystemMessage: 'separated',
 		reasoningCapabilities: false, // adaptive thinking is always-on internally, no user-facing toggle
+	},
+	'claude-haiku-5-5': {
+		contextWindow: 200_000,
+		reservedOutputTokenSpace: 64_000,
+		cost: { input: 1.00, output: 5.00 },
+		downloadable: false,
+		supportsFIM: false,
+		specialToolFormat: 'anthropic-style',
+		supportsSystemMessage: 'separated',
+		// The 5.5 generation uses adaptive thinking; don't send legacy budget-token thinking payloads.
+		reasoningCapabilities: false,
 	},
 	'claude-haiku-4-5-20251001': {
 		contextWindow: 200_000,
@@ -1170,6 +1191,45 @@ const deepseekModelOptions = {
 } as const satisfies { [s: string]: VoidStaticModelInfo }
 
 
+const anthropicSettings: VoidStaticProviderInfo = {
+	providerReasoningIOSettings: {
+		input: {
+			includeInPayload: (reasoningInfo) => {
+				if (!reasoningInfo?.isReasoningEnabled) return null
+
+				if (reasoningInfo.type === 'budget_slider_value') {
+					return { thinking: { type: 'enabled', budget_tokens: reasoningInfo.reasoningBudget } }
+				}
+				return null
+			}
+		},
+	},
+	modelOptions: anthropicModelOptions,
+	modelOptionsFallback: (modelName) => {
+		const lower = modelName.toLowerCase()
+		let fallbackName: keyof typeof anthropicModelOptions | null = null
+		if (lower.includes('fable')) fallbackName = 'claude-fable-5'
+		if (lower.includes('claude-4-opus') || lower.includes('claude-opus-4')) fallbackName = 'claude-opus-4-20250514'
+		if (lower.includes('claude-4-sonnet') || lower.includes('claude-sonnet-4')) fallbackName = 'claude-sonnet-4-20250514'
+		if (lower.includes('opus-4-8') || lower.includes('opus-4-7')) fallbackName = 'claude-opus-4-8'
+		if (lower.includes('sonnet-4-6') || lower.includes('sonnet-5')) fallbackName = 'claude-sonnet-5'
+		if (lower.includes('haiku-5-5')) fallbackName = 'claude-haiku-5-5'
+		if (lower.includes('haiku-4-5') || lower.includes('haiku-4.5')) fallbackName = 'claude-haiku-4-5-20251001'
+		if (lower.includes('claude-opus') && !lower.includes('opus-4-1') && !lower.includes('opus-3')) fallbackName = 'claude-opus-4-8'
+		if (lower.includes('claude-sonnet') && !lower.includes('sonnet-3')) fallbackName = 'claude-sonnet-5'
+		if (lower.includes('claude-haiku') && !lower.includes('haiku-5-5')) fallbackName = 'claude-haiku-4-5-20251001'
+
+
+		if (lower.includes('claude-3-7-sonnet')) fallbackName = 'claude-3-7-sonnet-20250219'
+		if (lower.includes('claude-3-5-sonnet')) fallbackName = 'claude-3-5-sonnet-20241022'
+		if (lower.includes('claude-3-5-haiku')) fallbackName = 'claude-3-5-haiku-20241022'
+		if (lower.includes('claude-3-opus')) fallbackName = 'claude-3-opus-20240229'
+		if (lower.includes('claude-3-sonnet')) fallbackName = 'claude-3-sonnet-20240229'
+		if (fallbackName) return { modelName: fallbackName, recognizedModelName: fallbackName, ...anthropicModelOptions[fallbackName] }
+		return null
+	},
+}
+
 const deepseekSettings: VoidStaticProviderInfo = {
 	modelOptions: deepseekModelOptions,
 	modelOptionsFallback: (modelName) => { return null },
@@ -1209,6 +1269,7 @@ const openaiCompatible: VoidStaticProviderInfo = {
 const ccswitchSettings: VoidStaticProviderInfo = openaiCompatible
 
 const modelSettingsOfProvider: { [providerName in ProviderName]: VoidStaticProviderInfo } = {
+	anthropic: anthropicSettings,
 	deepseek: deepseekSettings,
 	openAICompatible: openaiCompatible,
 	ccswitch: ccswitchSettings,
@@ -1249,7 +1310,10 @@ export const getModelCapabilities = (
 		return { ...result, ...overrides, modelName, recognizedModelName: result.recognizedModelName ?? result.modelName, isUnrecognizedModel: false };
 	}
 
-	return { modelName, ...defaultModelOptions, ...overrides, isUnrecognizedModel: true };
+	const defaults = providerName === 'anthropic'
+		? { ...defaultModelOptions, supportsSystemMessage: 'separated' as const, specialToolFormat: 'anthropic-style' as const }
+		: defaultModelOptions
+	return { modelName, ...defaults, ...overrides, isUnrecognizedModel: true };
 }
 
 // non-model settings

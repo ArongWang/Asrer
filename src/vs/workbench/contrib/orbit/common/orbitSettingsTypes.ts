@@ -25,7 +25,7 @@ export type ProviderName = keyof typeof defaultProviderSettings
 export const providerNames = Object.keys(defaultProviderSettings) as ProviderName[]
 
 /** Providers that can fetch their model list from the configured endpoint. */
-export const fetchableProviderNames = ['deepseek', 'openAICompatible', 'ccswitch'] as const satisfies ProviderName[]
+export const fetchableProviderNames = ['deepseek', 'openAICompatible', 'ccswitch', 'anthropic'] as const satisfies ProviderName[]
 export type FetchableProviderName = typeof fetchableProviderNames[number]
 
 type CustomSettingName = UnionOfKeys<typeof defaultProviderSettings[ProviderName]>
@@ -67,6 +67,7 @@ type DisplayInfoForProviderName = {
 }
 
 export const displayInfoOfProviderName = (providerName: ProviderName): DisplayInfoForProviderName => {
+	if (providerName === 'anthropic') return { title: 'Anthropic' }
 	if (providerName === 'deepseek') {
 		return { title: 'DeepSeek', }
 	}
@@ -82,6 +83,7 @@ export const displayInfoOfProviderName = (providerName: ProviderName): DisplayIn
 
 export const subTextMdOfProviderName = (providerName: ProviderName): string => {
 
+	if (providerName === 'anthropic') return 'Use an Anthropic Messages API endpoint, such as `https://api.anthropic.com`.'
 	if (providerName === 'deepseek') return 'Get your [API Key here](https://platform.deepseek.com/api_keys).'
 	if (providerName === 'openAICompatible') return `Use any provider that's OpenAI-compatible (use this for llama.cpp and more).`
 	if (providerName === 'ccswitch') return 'Get your API key at [ccswitch.top](https://ccswitch.top). Requests go to `https://ccswitch.top/responses`.'
@@ -109,11 +111,8 @@ export const displayInfoOfSettingName = (providerName: ProviderName, settingName
 	}
 	else if (settingName === 'endpoint') {
 		return {
-			title: providerName === 'openAICompatible' ? 'baseURL' : // (do not include /chat/completions)
-				'(never)',
-
-			placeholder: providerName === 'openAICompatible' ? 'https://my-website.com/v1'
-				: '(never)',
+			title: 'Base URL',
+			placeholder: providerName === 'anthropic' ? defaultProviderSettings.anthropic.endpoint : 'https://my-website.com/v1',
 		}
 	}
 	else if (settingName === 'headersJSON') {
@@ -155,6 +154,12 @@ const modelInfoOfDefaultModelNames = (defaultModelNames: string[]): { models: Vo
 
 // used when waiting and for a type reference
 export const defaultSettingsOfProvider: SettingsOfProvider = {
+	anthropic: {
+		...defaultCustomSettings,
+		...defaultProviderSettings.anthropic,
+		...modelInfoOfDefaultModelNames(defaultModelsOfProvider.anthropic),
+		_didFillInProviderSettings: undefined,
+	},
 	deepseek: {
 		...defaultCustomSettings,
 		...defaultProviderSettings.deepseek,

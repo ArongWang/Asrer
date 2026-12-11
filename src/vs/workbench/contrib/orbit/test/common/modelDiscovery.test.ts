@@ -5,6 +5,7 @@
 
 import * as assert from 'assert';
 import {
+	anthropicBaseUrl,
 	endsWithVersionSegment,
 	fetchModelListPayload,
 	fixedBaseUrlOfProvider,
@@ -14,6 +15,15 @@ import {
 } from '../../common/modelDiscovery.js';
 
 suite('model discovery', () => {
+	test('normalizes Anthropic SDK base URLs without dropping gateway prefixes', () => {
+		for (const suffix of ['', '/', '/v1/', '/v1/messages', '/v1/models']) {
+			assert.strictEqual(anthropicBaseUrl(`https://gateway.example/proxy${suffix}`), 'https://gateway.example/proxy');
+		}
+		assert.strictEqual(anthropicBaseUrl('http://127.0.0.1:8000/v1/messages'), 'http://127.0.0.1:8000');
+		assert.strictEqual(anthropicBaseUrl('http://gateway.example'), undefined);
+		assert.strictEqual(anthropicBaseUrl('invalid'), undefined);
+	});
+
 	test('pins base URLs for providers the user cannot point elsewhere', () => {
 		assert.strictEqual(fixedBaseUrlOfProvider('deepseek'), 'https://api.deepseek.com/v1');
 		assert.strictEqual(fixedBaseUrlOfProvider('ccswitch'), 'https://ccswitch.top');
