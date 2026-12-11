@@ -363,6 +363,95 @@ export class DeleteDuplicateLinesAction extends EditorAction {
 	}
 }
 
+export class ReverseLinesAction extends EditorAction {
+
+	constructor() {
+		super({
+			id: 'editor.action.reverseLines',
+			label: nls.localize2('lines.reverseLines', "Reverse lines"),
+			precondition: EditorContextKeys.writable
+		});
+	}
+
+	public run(_accessor: ServicesAccessor, editor: ICodeEditor): void {
+		if (!editor.hasModel()) {
+			return;
+		}
+
+		const model: ITextModel = editor.getModel();
+		if (model.getLineCount() <= 1) {
+			return;
+		}
+
+		const originalSelections = editor.getSelections();
+		if (!originalSelections || originalSelections.length === 0) {
+			return;
+		}
+
+		let selections = originalSelections;
+		if (selections.length === 1 && selections[0].isSingleLine()) {
+			// Apply to whole document.
+			selections = [new Selection(1, 1, model.getLineCount(), model.getLineMaxColumn(model.getLineCount()))];
+		}
+
+		const ranges: Range[] = [];
+		for (const selection of selections) {
+			let endLineNumber = selection.endLineNumber;
+			if (selection.startLineNumber < selection.endLineNumber && selection.endColumn === 1) {
+				endLineNumber--;
+			}
+
+			let range: Range = new Range(selection.startLineNumber, 1, endLineNumber, model.getLineMaxColumn(endLineNumber));
+
+			// Exclude last line if empty and we're at the end of the document
+			if (endLineNumber === model.getLineCount() && model.getLineContent(range.endLineNumber) === '') {
+				range = range.setEndPosition(range.endLineNumber - 1, model.getLineMaxColumn(range.endLineNumber - 1));
+			}
+
+			ranges.push(range);
+		}
+
+		// Expanded line ranges can overlap even when the original selections do not.
+		// Leave the document untouched rather than submitting overlapping edits.
+		const sortedRanges = ranges.slice().sort((a, b) => a.startLineNumber - b.startLineNumber);
+		for (let i = 0; i + 1 < sortedRanges.length; i++) {
+			if (sortedRanges[i].endLineNumber >= sortedRanges[i + 1].startLineNumber) {
+				return;
+			}
+		}
+
+		const edits: ISingleEditOperation[] = [];
+		const resultingSelections: Selection[] = [];
+
+		for (let i = 0; i < selections.length; i++) {
+			const range = ranges[i];
+			const originalSelection = originalSelections[i];
+
+			const lines: string[] = [];
+			for (let lineNumber = range.endLineNumber; lineNumber >= range.startLineNumber; lineNumber--) {
+				lines.push(model.getLineContent(lineNumber));
+			}
+			edits.push(EditOperation.replace(range, lines.join('\n')));
+
+			const updateLineNumber = function (lineNumber: number): number {
+				return lineNumber <= range.endLineNumber ? range.endLineNumber - lineNumber + range.startLineNumber : lineNumber;
+			};
+			const updateSelection = function (sel: Selection): Selection {
+				if (sel.isEmpty()) {
+					return new Selection(updateLineNumber(sel.positionLineNumber), sel.positionColumn, updateLineNumber(sel.positionLineNumber), sel.positionColumn);
+				} else {
+					return new Selection(updateLineNumber(sel.selectionStartLineNumber), sel.selectionStartColumn, updateLineNumber(sel.positionLineNumber), sel.positionColumn);
+				}
+			};
+			resultingSelections.push(updateSelection(originalSelection));
+		}
+
+		editor.pushUndoStop();
+		editor.executeEdits(this.id, edits, resultingSelections);
+		editor.pushUndoStop();
+	}
+}
+
 export class TrimTrailingWhitespaceAction extends EditorAction {
 
 	public static readonly ID = 'editor.action.trimTrailingWhitespace';
@@ -1265,6 +1354,7 @@ registerEditorAction(MoveLinesDownAction);
 registerEditorAction(SortLinesAscendingAction);
 registerEditorAction(SortLinesDescendingAction);
 registerEditorAction(DeleteDuplicateLinesAction);
+registerEditorAction(ReverseLinesAction);
 registerEditorAction(TrimTrailingWhitespaceAction);
 registerEditorAction(DeleteLinesAction);
 registerEditorAction(IndentLinesAction);
