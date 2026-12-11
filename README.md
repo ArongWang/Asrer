@@ -16,6 +16,14 @@ There is no Aster account, no hosted backend, and no proxy in the path. Provider
 
 This repository holds the full desktop app: the Electron main process, the `orbit` workbench contribution where Aster's logic lives, the React chat UI, and the packaging/release pipeline.
 
+## Screenshot
+
+<div align="center">
+<img src="./docs/screenshots/aster-settings-providers.jpg" alt="Aster Settings: providers, model catalog and the Agents window" width="1000">
+</div>
+
+Settings → **Providers**: paste an API key, fetch the provider's model catalog, then choose which models appear under **Models**. The Agents window on the right shares threads, changes and workspaces with the IDE.
+
 ## Features
 
 | Capability | What you get |

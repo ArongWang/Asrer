@@ -16,6 +16,14 @@ Aster Editor 是一款开源 AI 代码编辑器，基于 [VS Code](https://githu
 
 本仓库包含完整桌面端程序：Electron 主进程、承载 Aster 全部逻辑的 `orbit` workbench contribution、React 聊天界面，以及打包与发布流水线。
 
+## 界面
+
+<div align="center">
+<img src="./docs/screenshots/aster-settings-providers.jpg" alt="Aster 设置：服务商、模型目录与 Agents 窗口" width="1000">
+</div>
+
+设置 → **服务商**：填入 API Key 后点「获取模型」，再在「模型」页勾选要显示的模型。右侧的 Agents 窗口与编辑器共享会话、改动和工作区。
+
 ## 功能
 
 | 能力 | 说明 |
