@@ -12,10 +12,10 @@ Thank you for your interest in contributing!
 
 - [Open an issue](https://github.com/ArongWang/Asrer/issues/new)
 - [Project board](https://github.com/ArongWang/Asrer/projects)
-- [Discord](https://discord.gg/ZPYkjPCDj8)
+- [3312428832@qq.com](mailto:3312428832@qq.com)
 - [Code of Conduct](./CODE_OF_CONDUCT.md)
 - [Security policy](./SECURITY.md)
 
 ## Contact
 
-[ashishp.292007@gmail.com](mailto:ashishp.292007@gmail.com)
+[3312428832@qq.com](mailto:3312428832@qq.com)

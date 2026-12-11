@@ -1,6 +1,6 @@
 # Contributing to Aster Editor
 ### Welcome! 👋
-This is the official guide on how to contribute to Aster Editor. We want to make it as easy as possible to contribute, so if you have any questions or comments, reach out via [GitHub issues](https://github.com/ArongWang/Asrer/issues) or join our [Discord server](https://discord.gg/ZPYkjPCDj8)!
+This is the official guide on how to contribute to Aster Editor. We want to make it as easy as possible to contribute, so if you have any questions or comments, reach out via [GitHub issues](https://github.com/ArongWang/Asrer/issues) or email [3312428832@qq.com](mailto:3312428832@qq.com).
 
 There are a few ways to contribute:
 

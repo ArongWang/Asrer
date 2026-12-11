@@ -6,7 +6,7 @@
 
 **开源的本地优先 AI 代码编辑器。你的机器、你的密钥、你的代码。**
 
-[下载](#下载) · [功能](#功能) · [模型](#模型与服务商) · [从源码构建](#从源码构建) · [文档](#文档) · [Discord](https://discord.gg/ZPYkjPCDj8)
+[下载](#下载) · [功能](#功能) · [模型](#模型与服务商) · [从源码构建](#从源码构建) · [文档](#文档) · [联系](mailto:3312428832@qq.com)
 
 </div>
 
@@ -19,10 +19,16 @@ Aster Editor 是一款开源 AI 代码编辑器，基于 [VS Code](https://githu
 ## 界面
 
 <div align="center">
-<img src="./docs/screenshots/aster-settings-providers.jpg" alt="Aster 设置：服务商、模型目录与 Agents 窗口" width="1000">
+<img src="./docs/screenshots/aster-editor-agent-window.jpg" alt="Aster 编辑器与 Agents 窗口" width="1000">
 </div>
 
-设置 → **服务商**：填入 API Key 后点「获取模型」，再在「模型」页勾选要显示的模型。右侧的 Agents 窗口与编辑器共享会话、改动和工作区。
+IDE 与 **Agents 窗口** 共享会话、改动与工作区。用日常语言描述任务，Agent 会读代码库、改文件、跑命令并汇报结果。
+
+<div align="center">
+<img src="./docs/screenshots/aster-settings-providers.jpg" alt="Aster 设置：服务商与模型目录" width="860">
+</div>
+
+设置 → **服务商**：填入 API Key 后「获取模型」，再在「模型」页勾选要显示的模型。
 
 ## 功能
 
@@ -37,9 +43,9 @@ Aster Editor 是一款开源 AI 代码编辑器，基于 [VS Code](https://githu
 | **MCP** | 接入外部 Model Context Protocol 服务，或直接使用内置服务。 |
 | **语义代码库检索** | 每个工作区独享的私有向量索引，以 `CodebaseSearch` 工具形式开放给 Chat、Plan、Agent 与只读子代理。 |
 | **浏览器自动化** | 内置 `orbit-ide-browser` MCP 服务：16 个工具通过 CDP 驱动集成浏览器，无需另外启动 Chrome。 |
-| **自托管 Runner** | 把 Agent 任务派发到你自己机器或服务器上的 runner 进程，编辑器仅作为控制端。 |
+| **自托管 Runner** | 把 Agent 任务派发到你自己机器或服务器上的 runner 进程，在输入框的 **Local / Self-hosted Runner** 之间切换。 |
 | **图片标注** | 在发送给模型之前，于全尺寸绘图界面中标注附件截图。 |
-| **自带模型** | 19 个服务商，涵盖托管 API、OpenAI 兼容端点以及完全本地的运行时。 |
+| **自带模型** | **4 个服务商**：Anthropic、DeepSeek、OpenAI 兼容端点（云端或本地）、CCSwitch 网关。也可手动填入任意模型名。 |
 
 熟悉的 VS Code 编辑体验、扩展、终端、调试与快捷键全部保留。Aster 自身的代码位于 `src/vs/workbench/contrib/orbit/`。
 
@@ -54,15 +60,15 @@ Aster 目前处于 **beta** 阶段。预构建安装包：
 
 请在 [Releases](https://github.com/ArongWang/Asrer/releases) 页面获取。
 
-**校验式一行安装（macOS 与 Linux）：**
+**一行安装（macOS 与 Linux）：** 安装脚本读取 `update/latest.json`，该清单仍在迁移到新发布流程中，目前指向较早的构建，清单就绪前请直接用上方的 Release 安装包。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ArongWang/Asrer/main/install.sh | bash
 ```
 
-安装脚本会在写入磁盘前校验签名过的更新清单、安装包校验和以及应用签名。
+清单发布后，安装脚本会在写入磁盘前校验其 Ed25519 签名、安装包校验和以及应用签名。
 
-**macOS Gatekeeper 提示。** Aster 已完成代码签名，但尚未通过 Apple 公证，因此通过浏览器下载的 `.dmg` 会被隔离，macOS 会提示 *“Apple 无法验证 Aster 是否包含恶意软件”*。用以下任一种流程批准一次即可：
+**macOS Gatekeeper 提示。** 构建使用 ad-hoc 签名，尚未通过 Apple 公证，因此通过浏览器下载的 `.dmg` 会被隔离，macOS 会提示 *“Apple 无法验证 Aster 是否包含恶意软件”*。用以下任一种流程批准一次即可：
 
 - 右键 `Aster.app` → **打开** → **仍要打开**，或
 - 系统设置 → 隐私与安全性 → **仍要打开**
@@ -72,17 +78,20 @@ Linux 目前没有发布产物，请按下文步骤从源码构建。
 ## 首次运行
 
 1. 在 Aster 中打开一个文件夹。
-2. 进入 **Settings → Models**，选择服务商并粘贴 API key；也可以把本地运行时指向 Ollama / vLLM / LM Studio。无需登录。
+2. 进入 **Settings → Providers**，为 Anthropic、DeepSeek、OpenAI-Compatible 或 CCSwitch 填入 API key，获取模型列表，再在 **Models** 里勾选要用的模型。无需登录。
 3. 在输入框选择模式：**Normal** 用于提问，**Plan** 先做设计，**Agent** 直接实施。
 4. 用 <kbd>⌘L</kbd>（Add Selection to Chat）和 <kbd>⌘⇧L</kbd>（New Chat）把上下文送入 Agent。
 
 ## 模型与服务商
 
-托管服务：Anthropic · OpenAI · OpenAI Codex · xAI · xAI SuperGrok · Google Gemini · Google Vertex AI · Microsoft Azure · AWS Bedrock · OpenRouter · Groq · Mistral · DeepSeek · ClinePass · LiteLLM
+| 服务商 | 认证 | 说明 |
+|---|---|---|
+| **Anthropic** | API key | Anthropic Messages API，base URL 可覆盖 |
+| **DeepSeek** | API key | DeepSeek 的 OpenAI 风格接口 |
+| **OpenAI-Compatible** | API key + base URL | 任意 OpenAI 兼容端点，云端或本地：Ollama、vLLM、LM Studio、llama.cpp |
+| **CCSwitch** | API key | Responses API 网关，固定 `https://ccswitch.top`；模型目录 <https://ccswitch.top/models> |
 
-本地与自托管：Ollama · vLLM · LM Studio · 任意 OpenAI 兼容端点（自定义 base URL、key 与请求头）
-
-模型名称可手动添加，因此服务商发布新模型时无需等待编辑器更新。
+拉取模型目录在主进程完成，API key 不会进入渲染进程。每个模型行可单独设定 **上下文窗口 / 图像输入 / 推理强度**；只持久化端点声明或你手动改过的字段，其余沿用 Aster 内置启发式。目录里没有的模型可按名称手动添加，因此服务商发布新模型无需等待编辑器更新。
 
 ## 从源码构建
 
@@ -113,7 +122,7 @@ src/vs/workbench/contrib/orbit/   Aster 专有代码
 ├── common/                       类型、设置、提示词、注册表
 ├── browser/                      Workbench 服务、工具、React 宿主
 │   └── react/                    React 界面（独立构建流水线）
-├── electron-main/                LLM 传输、OAuth、MCP、更新
+├── electron-main/                LLM 传输、MCP、更新
 └── test/                         Aster 单元测试
 extensions/                       内置 VS Code 扩展
 build/                            Gulp 任务与 CI 配置
@@ -137,9 +146,10 @@ product.json                      应用标识、版本、API 地址
 | [docs/customize-marketplace.md](./docs/customize-marketplace.md) | Customize 中心、作用域与 Marketplace |
 | [docs/SEMANTIC_CODEBASE_SEARCH.md](./docs/SEMANTIC_CODEBASE_SEARCH.md) | 基于 Ollama 的本地向量索引 |
 | [docs/browser-automation.md](./docs/browser-automation.md) | 内置 `orbit-ide-browser` MCP 服务 |
+| [docs/UPGRADE_EDITOR_FEATURES.md](./docs/UPGRADE_EDITOR_FEATURES.md) | 1.150.0 编辑器基线带来的改动：查找序号、链接识别、移动行、反转行 |
 | [docs/self-hosted-runner.md](./docs/self-hosted-runner.md) | 配对流程与在自有 runner 上执行任务 |
 | [docs/BUILD_MACOS.md](./docs/BUILD_MACOS.md) | macOS 打包、签名与自动更新 |
-| [CHANGELOG.md](./CHANGELOG.md) | 版本发布说明 |
+| [CHANGELOG.md](./CHANGELOG.md) | 截至 0.5.4 的历史变更记录；1.1.x 及以后见 [Releases](https://github.com/ArongWang/Asrer/releases) |
 
 ## Aster 代码分布
 
@@ -182,8 +192,7 @@ Aster 的新增与修改部分采用 **Apache License 2.0**。VS Code 基线为 
 ## 支持
 
 - [GitHub issues](https://github.com/ArongWang/Asrer/issues) — 缺陷与功能请求
-- [Discord](https://discord.gg/ZPYkjPCDj8) — 社区互助与讨论
-- [ashishp.292007@gmail.com](mailto:ashishp.292007@gmail.com) — 直接联系
+- [3312428832@qq.com](mailto:3312428832@qq.com) — 社区互助、讨论与直接联系
 - [SECURITY.md](./SECURITY.md) — 私下上报安全漏洞
 
 <div align="center">

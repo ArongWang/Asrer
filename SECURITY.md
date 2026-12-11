@@ -15,7 +15,7 @@ Security fixes are applied to the latest release on the `main` branch. We recomm
 
 If you discover a security issue in Aster, report it privately to:
 
-**[ashishp.292007@gmail.com](mailto:ashishp.292007@gmail.com)**
+**[3312428832@qq.com](mailto:3312428832@qq.com)**
 
 Include as much detail as possible:
 

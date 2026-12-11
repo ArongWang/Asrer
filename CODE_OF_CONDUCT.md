@@ -60,7 +60,7 @@ representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement at
-[ashishp.292007@gmail.com](mailto:ashishp.292007@gmail.com).
+[3312428832@qq.com](mailto:3312428832@qq.com).
 
 All complaints will be reviewed and investigated promptly and fairly.
 

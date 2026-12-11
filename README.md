@@ -6,11 +6,11 @@
 
 **An open-source, local-first AI code editor. Your machine, your keys, your code.**
 
-[Download](#download) · [Features](#features) · [Models](#models--providers) · [Build from source](#build-from-source) · [Docs](#documentation) · [Discord](https://discord.gg/ZPYkjPCDj8)
+[Download](#download) · [Features](#features) · [Models](#models--providers) · [Build from source](#build-from-source) · [Docs](#documentation) · [Contact](mailto:3312428832@qq.com)
 
 </div>
 
-Aster Editor is an open-source AI code editor built on [VS Code](https://github.com/microsoft/vscode) by way of [Void Editor](https://github.com/voideditor/void). Agents read your codebase, call tools through visible and approvable steps, and stream every edit as a reviewable change — while your messages travel from your machine directly to the provider you picked.
+Aster Editor is an open-source AI code editor built on [VS Code](https://github.com/microsoft/vscode) (base 1.150.0) by way of [Void Editor](https://github.com/voideditor/void). Agents read your codebase, call tools through visible and approvable steps, and stream every edit as a reviewable change — while your messages travel from your machine directly to the provider you picked.
 
 There is no Aster account, no hosted backend, and no proxy in the path. Provider keys, chat history, and indexes stay on your disk.
 
@@ -19,10 +19,16 @@ This repository holds the full desktop app: the Electron main process, the `orbi
 ## Screenshot
 
 <div align="center">
-<img src="./docs/screenshots/aster-settings-providers.jpg" alt="Aster Settings: providers, model catalog and the Agents window" width="1000">
+<img src="./docs/screenshots/aster-editor-agent-window.jpg" alt="Aster Editor with the Agents window open beside the editor" width="1000">
 </div>
 
-Settings → **Providers**: paste an API key, fetch the provider's model catalog, then choose which models appear under **Models**. The Agents window on the right shares threads, changes and workspaces with the IDE.
+The IDE and the **Agents window** share threads, changes, and workspaces. Describe the task in plain language and the agent reads the codebase, edits files, runs commands, and reports back.
+
+<div align="center">
+<img src="./docs/screenshots/aster-settings-providers.jpg" alt="Aster Settings: providers and model catalog" width="860">
+</div>
+
+Settings → **Providers**: paste an API key, fetch the provider's model catalog, then choose which models appear under **Models**.
 
 ## Features
 
@@ -37,9 +43,9 @@ Settings → **Providers**: paste an API key, fetch the provider's model catalog
 | **MCP** | Connect external Model Context Protocol servers, or use the built-in ones. |
 | **Semantic codebase search** | A private per-workspace embedding index exposed to Chat, Plan, Agent, and read-only subagents as the `CodebaseSearch` tool. |
 | **Browser automation** | Built-in `orbit-ide-browser` MCP server: 16 tools driving the integrated browser over CDP, no separate Chrome to launch. |
-| **Self-hosted runner** | Route agent tasks to a runner process on your own machine or server; the editor stays the control surface. |
+| **Self-hosted runner** | Route agent tasks to a runner process on your own machine or server; switch between **Local** and **Self-hosted Runner** in the composer. |
 | **Image annotation** | Mark up attached screenshots in a full-size drawing editor before sending them to a model. |
-| **Bring your own model** | 19 providers — hosted APIs, OpenAI-compatible endpoints, and fully local runtimes. |
+| **Bring your own model** | **4 providers** — Anthropic, DeepSeek, OpenAI-compatible endpoints (cloud or local), and the CCSwitch gateway. Any model name can also be added by hand. |
 
 Familiar VS Code editing, extensions, terminal, debugging, and keybindings are all still there. Aster's own code lives in `src/vs/workbench/contrib/orbit/`.
 
@@ -54,15 +60,15 @@ Aster is in **beta**. Prebuilt installers:
 
 Grab them from [Releases](https://github.com/ArongWang/Asrer/releases).
 
-**Verified one-line install (macOS and Linux):**
+**One-line install (macOS and Linux):** the installer reads `update/latest.json`, which is still being migrated to the new release manifest and currently resolves an older build — install from the release asset above until that lands.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ArongWang/Asrer/main/install.sh | bash
 ```
 
-The installer verifies the signed update manifest, the package checksum, and the app signature before writing to disk.
+Once the manifest is published, the installer verifies its Ed25519 signature, the package checksum, and the app signature before writing to disk.
 
-**macOS Gatekeeper note.** Aster is code-signed but not Apple-notarized yet, so a `.dmg` downloaded through a browser is quarantined and macOS reports *"Apple could not verify Aster is free of malware."* Approve it once with either flow:
+**macOS Gatekeeper note.** Builds are ad-hoc signed and not Apple-notarized, so a `.dmg` downloaded through a browser is quarantined and macOS reports *"Apple could not verify Aster is free of malware."* Approve it once with either flow:
 
 - Right-click `Aster.app` → **Open** → **Open Anyway**, or
 - System Settings → Privacy & Security → **Open Anyway**
@@ -72,17 +78,20 @@ Linux has no published release artifact today; build from source with the steps 
 ## First run
 
 1. Open a folder in Aster.
-2. Open **Settings → Models**, pick a provider, and paste your API key — or point a local runtime at Ollama / vLLM / LM Studio. No sign-in needed.
+2. Open **Settings → Providers**, paste an API key for Anthropic, DeepSeek, OpenAI-Compatible, or CCSwitch, fetch the model catalog, then pick the models you want under **Models**. No sign-in needed.
 3. Choose a mode in the composer: **Normal** for questions, **Plan** to design first, **Agent** to implement.
 4. Use <kbd>⌘L</kbd> (Add Selection to Chat) and <kbd>⌘⇧L</kbd> (New Chat) to route context into the agent.
 
 ## Models & providers
 
-Hosted: Anthropic · OpenAI · OpenAI Codex · xAI · xAI SuperGrok · Google Gemini · Google Vertex AI · Microsoft Azure · AWS Bedrock · OpenRouter · Groq · Mistral · DeepSeek · ClinePass · LiteLLM
+| Provider | Auth | Notes |
+|---|---|---|
+| **Anthropic** | API key | Anthropic Messages API; the base URL can be overridden |
+| **DeepSeek** | API key | DeepSeek's OpenAI-style API |
+| **OpenAI-Compatible** | API key + base URL | Any OpenAI-compatible endpoint, cloud or local — Ollama, vLLM, LM Studio, llama.cpp |
+| **CCSwitch** | API key | Responses API gateway pinned to `https://ccswitch.top`; catalog at <https://ccswitch.top/models> |
 
-Local and self-hosted: Ollama · vLLM · LM Studio · any OpenAI-compatible endpoint (custom base URL, key, and headers)
-
-Any model name can be added manually, so a new release from a provider does not require an editor update.
+Fetching a catalog happens in the main process, so the API key never reaches the renderer. Each model row exposes its **context window**, **image input**, and **reasoning effort**; only fields the endpoint declares or you edit are persisted, everything else keeps Aster's built-in heuristics. Models that a catalog does not list can be added by name, so a new model release does not require an editor update.
 
 ## Build from source
 
@@ -113,7 +122,7 @@ src/vs/workbench/contrib/orbit/   All Aster-specific code
 ├── common/                       Types, settings, prompts, registries
 ├── browser/                      Workbench services, tools, React host
 │   └── react/                    React UI (separate build pipeline)
-├── electron-main/                LLM transport, OAuth, MCP, updates
+├── electron-main/                LLM transport, MCP, updates
 └── test/                         Aster unit tests
 extensions/                       Built-in VS Code extensions
 build/                            Gulp tasks and CI configuration
@@ -137,9 +146,10 @@ Generated output in `out/` and `.build/` is never edited by hand.
 | [docs/customize-marketplace.md](./docs/customize-marketplace.md) | Customize hub, scopes, and the Marketplace |
 | [docs/SEMANTIC_CODEBASE_SEARCH.md](./docs/SEMANTIC_CODEBASE_SEARCH.md) | Local embedding index with Ollama |
 | [docs/browser-automation.md](./docs/browser-automation.md) | The built-in `orbit-ide-browser` MCP server |
+| [docs/UPGRADE_EDITOR_FEATURES.md](./docs/UPGRADE_EDITOR_FEATURES.md) | What moved in the 1.150.0 editor base: find numbering, link detection, line moves, line reversal |
 | [docs/self-hosted-runner.md](./docs/self-hosted-runner.md) | Pairing and running agent tasks on your own runner |
 | [docs/BUILD_MACOS.md](./docs/BUILD_MACOS.md) | macOS packaging, signing, and auto-update |
-| [CHANGELOG.md](./CHANGELOG.md) | Release notes |
+| [CHANGELOG.md](./CHANGELOG.md) | Historical changelog up to 0.5.4; 1.1.x and newer are documented in [Releases](https://github.com/ArongWang/Asrer/releases) |
 
 ## Where Aster code lives
 
@@ -182,8 +192,7 @@ See [LICENSE.txt](./LICENSE.txt), [LICENSE-VS-Code.txt](./LICENSE-VS-Code.txt), 
 ## Support
 
 - [GitHub issues](https://github.com/ArongWang/Asrer/issues) — bugs and feature requests
-- [Discord](https://discord.gg/ZPYkjPCDj8) — community help and discussion
-- [ashishp.292007@gmail.com](mailto:ashishp.292007@gmail.com) — direct contact
+- [3312428832@qq.com](mailto:3312428832@qq.com) — community help, discussion, and direct contact
 - [SECURITY.md](./SECURITY.md) — private vulnerability reporting
 
 <div align="center">
