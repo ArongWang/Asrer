@@ -120,8 +120,28 @@ for (const hash of commits) {
   }
   const conventional = /^([a-zA-Z]+)(?:\([^)]*\))?!?:\s*(.*)$/.exec(subject);
   const theme = conventional ? conventional[2].trim() : subject.trim();
-  const bullets = bodyLines.filter(line => /^[-*] /.test(line));
-  const item = [`- ${theme}`, ...bullets.map(line => `  ${line}`)].join('\n');
+  // Commit bodies on GitHub wrap each bullet across lines until the sentence ends,
+  // so a bullet continues on the following lines until one ends with punctuation.
+  const bullets = [];
+  let current = null;
+  for (const raw of bodyLines) {
+    const line = raw.trimEnd();
+    if (line === '') {
+      current = null;
+      continue;
+    }
+    if (/^[-*] /.test(line)) {
+      current = { text: line.slice(2) };
+      bullets.push(current);
+      continue;
+    }
+    if (current && !/[.:;!?]$/.test(current.text)) {
+      current.text += ' ' + line.trim();
+      continue;
+    }
+    current = null;
+  }
+  const item = [`- ${theme}`, ...bullets.map(bullet => `  - ${bullet.text}`)].join('\n');
   groups.get(conventional ? groupFor(conventional[1].toLowerCase()) : '其它').push(item);
 }
 
