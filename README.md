@@ -49,6 +49,30 @@ Settings → **Providers**: paste an API key, fetch the provider's model catalog
 
 Familiar VS Code editing, extensions, terminal, debugging, and keybindings are all still there. Aster's own code lives in `src/vs/workbench/contrib/orbit/`.
 
+### Agent tools
+
+The agent works through a fixed, auditable tool set — no free-form screen control. Every call appears in the transcript with its arguments, and file edits stream in as reviewable diffs.
+
+| Tool | What it does | Approval |
+|---|---|---|
+| `Read` | Read a file — text, images (JPEG/PNG/GIF/WebP) and PDFs | read-only |
+| `Glob` | Find files by pattern, newest first, paged | read-only |
+| `Grep` | ripgrep-backed content search with path/glob filters and output modes | read-only |
+| `CodebaseSearch` | Semantic search over the workspace's private embedding index | read-only |
+| `read_lint_errors` | Current diagnostics for the files it touched | read-only |
+| `StrReplace` | Exact string replacement, streamed as a diff, lint recomputed after | **edits** |
+| `Write` | Create or overwrite a file | **edits** |
+| `Shell` | Long-lived shell session with a configurable timeout, including backgrounded runs | **terminal** |
+| `AwaitShell` | Wait for a backgrounded shell, optionally until a pattern matches | **terminal** |
+| `TodoWrite` | Maintain the task list that drives the progress UI | auto |
+| `AskQuestion` | Ask you a multiple-choice question mid-task instead of guessing | auto |
+| `task` | Delegate a bounded job to a subagent with restricted tools, structured summary back | auto (subagent policy) |
+| `skill` | Load a skill's instructions into context | auto |
+| `create_plan` · `read_plan` · `update_plan_section` · `add_plan_todo` · `mark_plan_item_complete` | Plan mode only: draft, read and update the plan document | auto |
+| MCP tools | Every tool exposed by your configured MCP servers, called by its own name | **MCP tools** |
+
+Tools marked **auto** run without prompting. **edits**, **terminal** and **MCP tools** pause on an approval card with **Skip · Always allow · Run/Approve**, and Settings → Features carries the matching three auto-approve switches. A read-only subagent may only use the read-only rows. File access stays inside the workspace, behind path, symlink, URI-scheme and SSRF guards.
+
 ## Download
 
 Aster is in **beta**. Prebuilt installers:
