@@ -93,8 +93,9 @@ const CONTEXT_ESTIMATE_STREAM_INTERVAL_MS = 5_000
 // with a summary" behavior and prevents context-length failures on long agent sessions.
 const COMPACTION_TRIGGER_FRACTION = 0.75   // start compacting when the prompt fills this much of the window
 const COMPACTION_TARGET_FRACTION = 0.55    // summarize old turns until the kept transcript is ~this much of the window
-const COMPACTION_MIN_MESSAGES = 12         // don't bother compacting very short threads
-const COMPACTION_MIN_NEW_MESSAGES = 6      // don't re-summarize until enough new messages accrue since the last compaction
+const COMPACTION_MIN_NEW_MESSAGES = 3      // don't re-summarize until enough new messages accrue since the last compaction
+const COMPACTION_MIN_RANGE_CHARS_FRACTION = 0.2 // summarize a short range anyway when it carries this much of the window
+const COMPACTION_URGENT_FRACTION = 0.9     // past this fill, summarize even if few new messages accrued
 const COMPACTION_CHARS_PER_TOKEN = 4       // rough chars->tokens estimate when no real usage is available yet
 const COMPACTION_MAX_PER_MSG_CHARS = 2_000 // cap each message's contribution to the summarization transcript
 const COMPACTION_SUMMARY_PREFIX = 'Summary of the earlier conversation (older messages were compacted to fit the context window):\n\n'
@@ -1416,7 +1417,6 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 	 * record the compaction so subsequent turns send [task + summary + recent turns]. */
 	private async _maybeCompactThread(threadId: string, modelSelection: ModelSelection | null, messages: ChatMessage[]): Promise<void> {
 		if (!modelSelection) return
-		if (messages.length < COMPACTION_MIN_MESSAGES) return
 
 		const { overridesOfModel } = this._settingsService.state
 		const { contextWindow } = getModelCapabilities(modelSelection.providerName, modelSelection.modelName, overridesOfModel)
@@ -1429,6 +1429,10 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 		const estTokens = (typeof recordedPromptTokens === 'number' && recordedPromptTokens > 0)
 			? recordedPromptTokens
 			: this._estimatePromptTokens(this._buildCompactedChatMessages(threadId, messages))
+
+		// Size decides, not message count: a thread with only a few messages can overflow the
+		// window when those messages are enormous tool results, and collapsing those is exactly
+		// what compaction is for (trimming alone would just discard them).
 		if (estTokens < contextWindow * COMPACTION_TRIGGER_FRACTION) return
 
 		const existing = this.state.allThreads[threadId]?.compaction
@@ -1436,8 +1440,10 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 		if (firstUserIdx < 0) return
 		const startIdx = existing ? existing.throughMessageIdx : firstUserIdx + 1
 
-		// Don't re-summarize until enough new messages have accrued since the last compaction.
-		if (existing && messages.length - existing.summarizedMessageCount < COMPACTION_MIN_NEW_MESSAGES) return
+		// Don't re-summarize until enough new messages have accrued since the last compaction —
+		// unless the prompt is already far past the trigger (one new huge tool result can do that).
+		const urgent = estTokens >= contextWindow * COMPACTION_URGENT_FRACTION
+		if (existing && !urgent && messages.length - existing.summarizedMessageCount < COMPACTION_MIN_NEW_MESSAGES) return
 
 		// Choose a boundary: keep the most recent messages (~target fraction of the window) verbatim,
 		// snapped forward to the next user message so the kept tail never starts with an orphaned
@@ -1448,6 +1454,8 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 			startIdx,
 			targetTailChars,
 			minRange: COMPACTION_MIN_NEW_MESSAGES,
+			// A short range still compacts when it carries a big share of the window.
+			sizeThresholdChars: contextWindow * COMPACTION_CHARS_PER_TOKEN * COMPACTION_MIN_RANGE_CHARS_FRACTION,
 		})
 		if (boundary === null) return
 

@@ -38,6 +38,37 @@ suite('compaction boundary selection', () => {
 		assert.strictEqual(b, null);
 	});
 
+	test('a short but huge range still compacts when it exceeds the size threshold', () => {
+		// A thread with few messages can overflow the window when they are enormous tool results.
+		const messages: CompactionMsgInfo[] = [u(100), a(400_000), a(400_000), u(100), a(50)];
+		const b = selectCompactionBoundary({
+			messages,
+			startIdx: 1,
+			targetTailChars: 1_000,
+			minRange: 3,
+			sizeThresholdChars: 200_000,
+		});
+		// Range [1,3) is only 2 messages (< minRange) but carries 800k chars.
+		assert.strictEqual(b, 3);
+		assert.strictEqual(messages[b!].isUserBoundary, true);
+	});
+
+	test('a short and small range is still skipped when no size threshold applies', () => {
+		const messages: CompactionMsgInfo[] = [u(100), a(500), a(500), u(100), a(50)];
+		assert.strictEqual(selectCompactionBoundary({ messages, startIdx: 1, targetTailChars: 100, minRange: 3 }), null);
+		assert.strictEqual(selectCompactionBoundary({ messages, startIdx: 1, targetTailChars: 100, minRange: 3, sizeThresholdChars: 200_000 }), null);
+	});
+
+	test('a zero or missing size threshold never relaxes minRange', () => {
+		const messages: CompactionMsgInfo[] = [u(100), a(400_000), a(400_000), u(100)];
+		assert.strictEqual(selectCompactionBoundary({ messages, startIdx: 1, targetTailChars: 100, minRange: 3, sizeThresholdChars: 0 }), null);
+	});
+
+	test('an empty range is never returned', () => {
+		const messages: CompactionMsgInfo[] = [u(100), u(100)];
+		assert.strictEqual(selectCompactionBoundary({ messages, startIdx: 1, targetTailChars: 100, minRange: 1, sizeThresholdChars: 1 }), null);
+	});
+
 	test('never returns a non-user boundary', () => {
 		const messages: CompactionMsgInfo[] = [u(10), a(10), a(10), u(10), a(10), a(10), u(10), a(10), a(10)];
 		for (let target = 0; target < 100; target += 5) {
