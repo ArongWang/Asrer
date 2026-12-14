@@ -22,6 +22,12 @@ export interface CompactionBoundaryParams {
 	targetTailChars: number;
 	/** Minimum number of messages that must be summarized for compaction to be worthwhile. */
 	minRange: number;
+	/**
+	 * Escape hatch for short-but-huge transcripts: when the messages in [startIdx, boundary)
+	 * contribute at least this many characters, summarize them even if there are fewer than
+	 * `minRange` of them (a couple of enormous tool results are worth compacting).
+	 */
+	sizeThresholdChars?: number;
 }
 
 /**
@@ -34,7 +40,7 @@ export interface CompactionBoundaryParams {
  * Returns null when compaction isn't worthwhile (no user boundary in the recent region, or the
  * range to summarize is smaller than `minRange`).
  */
-export function selectCompactionBoundary({ messages, startIdx, targetTailChars, minRange }: CompactionBoundaryParams): number | null {
+export function selectCompactionBoundary({ messages, startIdx, targetTailChars, minRange, sizeThresholdChars }: CompactionBoundaryParams): number | null {
 	const n = messages.length
 	if (startIdx < 0 || startIdx >= n) return null
 
@@ -50,6 +56,15 @@ export function selectCompactionBoundary({ messages, startIdx, targetTailChars, 
 	while (boundary < n && !messages[boundary].isUserBoundary) boundary++
 
 	if (boundary >= n) return null            // no user boundary in the recent region
-	if (boundary - startIdx < minRange) return null // not enough to summarize
+	if (boundary <= startIdx) return null     // nothing to summarize
+	const rangeCount = boundary - startIdx
+	if (rangeCount < minRange) {
+		// A short range is still worth compacting when it carries a lot of text — e.g. a thread
+		// with a few very large tool results compacts long before it reaches minRange messages.
+		let rangeChars = 0
+		for (let i = startIdx; i < boundary; i++) rangeChars += messages[i].sendChars
+		const largeEnough = typeof sizeThresholdChars === 'number' && sizeThresholdChars > 0 && rangeChars >= sizeThresholdChars
+		if (!largeEnough) return null
+	}
 	return boundary
 }
