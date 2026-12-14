@@ -571,13 +571,15 @@ export class ToolsService implements IToolsService {
 					return { result: { kind: 'text', fileContents: '', totalNumLines: 0, firstLineNumber: 1 } }
 				}
 
-				const { contentLines, startLineIndex, totalNumLines } = sliceFileLines(raw, offset, limit)
+				const { contentLines, startLineIndex, totalNumLines, lineTruncatedCount, stoppedByCharLimit } = sliceFileLines(raw, offset, limit)
 				return {
 					result: {
 						kind: 'text',
 						fileContents: contentLines.join('\n'),
 						totalNumLines,
 						firstLineNumber: startLineIndex + 1,
+						lineTruncatedCount,
+						stoppedByCharLimit,
 					},
 				}
 			},
@@ -1429,8 +1431,17 @@ export class ToolsService implements IToolsService {
 				const numbered = formatNumberedFileLines(lines, result.firstLineNumber)
 				let out = `${params.uri.fsPath}\n\`\`\`\n${numbered}\n\`\`\``
 				const returnedLines = lines.length
-				if (returnedLines > 0 && result.firstLineNumber + returnedLines - 1 < result.totalNumLines) {
-					out += `\n[Showing lines ${result.firstLineNumber}-${result.firstLineNumber + returnedLines - 1} of ${result.totalNumLines}. Use offset to read more.]`
+				const lastReturnedLine = result.firstLineNumber + returnedLines - 1
+				const hasMoreLines = returnedLines > 0 && lastReturnedLine < result.totalNumLines
+				if (hasMoreLines) {
+					const nextOffset = lastReturnedLine + 1
+					const reason = result.stoppedByCharLimit
+						? ' the per-call character limit was reached'
+						: ''
+					out += `\n[Showing lines ${result.firstLineNumber}-${lastReturnedLine} of ${result.totalNumLines}${reason}. This is NOT the whole file. Continue with offset ${nextOffset} before planning or applying edits that may touch the remaining lines.]`
+				}
+				if (result.lineTruncatedCount) {
+					out += `\n[${result.lineTruncatedCount} line${result.lineTruncatedCount === 1 ? ' was' : 's were'} clipped to the per-line length limit above; the displayed content of those lines is incomplete. Use Shell (e.g. sed -n '<n>p' or cut) if you need their full content.]`
 				}
 				return out
 			},

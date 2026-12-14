@@ -320,9 +320,12 @@ export const builtinTools: {
 If the User provides a path to a file assume that path is valid. It is okay to read a file that does not exist; an error will be returned.
 
 Usage:
-- You can optionally specify a line offset and limit (especially handy for long files), but it's recommended to read the whole file by not providing these parameters
+- Before editing an existing file, read the complete file when practical. If it is too large for one call, read sequential ranges and confirm that every range relevant to the requested changes has been covered before the first edit.
+- Check the returned line range and every truncation note. A partial page, a clipped long line, or a character-limited result is NOT a complete read; continue reading the omitted content first.
+- Do not start editing after reading only one relevant section when other requested changes may exist elsewhere in the same file.
+- You can optionally specify a line offset and limit (especially handy for long files). When you leave them out, the whole file is requested, subject to output limits.
 - Lines in the output are numbered starting at 1, using following format: LINE_NUMBER|LINE_CONTENT
-- You have the capability to call multiple tools in a single response. It is always better to speculatively read multiple files as a batch that are potentially useful.
+- For a change with known integration points, read the target file and the relevant related files together when practical. Use search results to pick files; avoid speculative bulk reads.
 - If you read a file that exists but has empty contents you will receive 'File is empty.'
 
 Image Support:
@@ -579,6 +582,16 @@ Find usages of "useState" with 2 lines of context:
 		name: 'StrReplace',
 		description: `Performs exact string replacements in files.
 
+Before editing:
+- Read the current target file and identify all requested change locations before the first edit.
+- For several changes in the same file, establish the complete plan first. You may apply that plan in multiple StrReplace calls, but do not edit one region while still discovering the remaining changes.
+- Use exact text copied from the current file, including indentation and surrounding context.
+
+On failure:
+- Do not keep guessing with progressively smaller snippets.
+- Do not rewrite the entire file with Write as an automatic fallback.
+- Read the current file and the relevant surrounding section again, update the plan if needed, then retry using the current content.
+
 Usage:
 - When editing text, ensure you preserve the exact indentation (tabs/spaces) as it appears before.
 - Only use emojis if the user explicitly requests it. Avoid adding emojis to files unless asked.
@@ -622,6 +635,9 @@ If you want to create a new file, use the Write tool instead.`,
 
 Usage:
 - This tool will overwrite the existing file if there is one at the provided path.
+- For an existing file, use Write only when the user explicitly asked for a full rewrite or the planned change genuinely replaces the whole file.
+- Do not use Write because a local edit failed, because the file is short, or because you have not read the rest of the file yet.
+- Before a full rewrite, read the complete current file and confirm the replacement preserves all required behavior and unrelated content.
 - ALWAYS prefer editing existing files in the codebase. NEVER write new files unless explicitly required.
 - NEVER proactively create documentation files (*.md) or README files. Only create documentation files if explicitly requested by the User.
 - Does NOT auto-create parent folders — use Shell with mkdir -p first if needed.`,
@@ -1677,14 +1693,46 @@ ${ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS}
 </browser_automation>
 `) : '';
 
-	const makingCodeChanges = (`
-<making_code_changes>
+	const changeWorkflow = mode === 'agent' ? (`
+## Read and Plan before the first write
+
+Complete the Read and Plan phases below before the first write operation. Do not interleave exploratory reading with partial edits: read a section, edit it, read the next section, edit that, and so on is not an acceptable workflow.
+
+### Phase 1 — Read and understand
+1. Read the complete target file before editing it. If the file cannot be read in one call, page through sequential ranges until every section that could be affected by the requested changes has been read.
+2. Verify the reported line range of every Read result, and every truncation note. A partial page, a clipped long line, or a character-limited result is NOT a complete read. Continue reading the omitted content before planning edits.
+3. Inspect the relevant callers, types, implementations, configuration files and tests. Use Glob/Grep/CodebaseSearch to find integration points, then Read those files.
+4. Do not start editing after finding only the first relevant section. Keep reading until you understand the full scope of the requested changes.
+
+### Phase 2 — Plan the complete change
+5. Before the first write, form ONE complete plan covering every requested change: affected files, the change per file, dependencies between changes, and how you will verify the result.
+6. For complex or multi-file tasks, record the plan with \`TodoWrite\`. For a small task the plan can stay concise, but it must still be complete before you edit.
+7. If the request is ambiguous, or the code shows materially different implementation choices, ask the user before editing instead of guessing.
+
+### Phase 3 — Implement from the plan
+8. Start editing only after the required reading and planning are done.
+9. You may apply the plan in multiple calls or batches. Every batch must follow the already-established plan. Never use "read one section, edit one section" to discover the remaining changes.
+10. If implementation reveals an unplanned dependency, conflicting code, or a failed edit, STOP writing. Re-read the current relevant files, update the plan, then continue.
+11. Never rely on stale file content or stale line numbers after a write. Base every follow-up edit on the current file state.
+12. Prefer focused edits that preserve unrelated content. Use whole-file \`Write\` only for a new file or when a full-file rewrite is explicitly intended; never use \`Write\` as the default recovery from a failed local edit.
+
+### Phase 4 — Verify
+13. After all planned changes are done, check the final diff against the plan.
+14. Run targeted lint, tests or type checks appropriate to the changed files. If verification reveals a problem, analyze its scope before making further edits.
+15. State clearly any check you could not run.
+`) : (`
 1. You MUST use the Read tool at least once before editing.
-2. If you're creating the codebase from scratch, create an appropriate dependency management file (e.g. requirements.txt) with package versions and a helpful README.
-3. If you're building a web app from scratch, give it a beautiful and modern UI, imbued with best UX practices.
-4. NEVER generate an extremely long hash or any non-textual code, such as binary. These are not helpful to the USER and are very expensive.
-5. If you've introduced (linter) errors, fix them.
-6. Do NOT add comments that just narrate what the code does. Avoid obvious, redundant comments like "// Import the module", "// Define the function", "// Increment the counter", "// Return the result", or "// Handle the error". Comments should only explain non-obvious intent, trade-offs, or constraints that the code itself cannot convey. NEVER explain the change you are making in code comments.
+`)
+
+	const makingCodeChanges = (`
+<making_code_changes>${changeWorkflow}
+
+General rules:
+1. If you're creating the codebase from scratch, create an appropriate dependency management file (e.g. requirements.txt) with package versions and a helpful README.
+2. If you're building a web app from scratch, give it a beautiful and modern UI, imbued with best UX practices.
+3. NEVER generate an extremely long hash or any non-textual code, such as binary. These are not helpful to the USER and are very expensive.
+4. If you've introduced (linter) errors, fix them.
+5. Do NOT add comments that just narrate what the code does. Avoid obvious, redundant comments like "// Import the module", "// Define the function", "// Increment the counter", "// Return the result", or "// Handle the error". Comments should only explain non-obvious intent, trade-offs, or constraints that the code itself cannot convey. NEVER explain the change you are making in code comments.
 </making_code_changes>`)
 
 	const planModeGuardrails = mode === 'plan'
