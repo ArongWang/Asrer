@@ -7,6 +7,7 @@ import * as assert from 'assert';
 import {
 	formatNumberedFileLines,
 	READ_FILE_DEFAULT_LIMIT,
+	READ_FILE_MAX_LINE_LENGTH,
 	sliceFileLines,
 	validateReadToolParams,
 } from '../../common/readFileToolHelpers.js';
@@ -114,9 +115,52 @@ suite('ReadTool', () => {
 		});
 
 		test('empty file', () => {
-			const { contentLines, totalNumLines } = sliceFileLines('', 0, 2000);
+			const { contentLines, totalNumLines, lineTruncatedCount, stoppedByCharLimit } = sliceFileLines('', 0, 2000);
 			assert.strictEqual(totalNumLines, 0);
 			assert.strictEqual(contentLines.length, 0);
+			assert.strictEqual(lineTruncatedCount, 0);
+			assert.strictEqual(stoppedByCharLimit, false);
+		});
+
+		test('a complete read reports no truncation', () => {
+			const raw = makeFile(10);
+			const { contentLines, startLineIndex, totalNumLines, lineTruncatedCount, stoppedByCharLimit } = sliceFileLines(raw, 0, READ_FILE_DEFAULT_LIMIT);
+			assert.strictEqual(lineTruncatedCount, 0);
+			assert.strictEqual(stoppedByCharLimit, false);
+			assert.strictEqual(startLineIndex, 0);
+			// The model must be able to tell this slice covers the whole file.
+			assert.strictEqual(startLineIndex + contentLines.length, totalNumLines);
+		});
+
+		test('counts lines clipped by the per-line length limit', () => {
+			const longLine = 'x'.repeat(READ_FILE_MAX_LINE_LENGTH + 50);
+			const raw = ['short line', longLine, 'another short line'].join('\n');
+			const { contentLines, lineTruncatedCount, stoppedByCharLimit } = sliceFileLines(raw, 0, READ_FILE_DEFAULT_LIMIT);
+			assert.strictEqual(lineTruncatedCount, 1);
+			assert.strictEqual(stoppedByCharLimit, false);
+			assert.strictEqual(contentLines.length, 3);
+			assert.ok(contentLines[1].includes('line truncated'));
+		});
+
+		test('reports stoppedByCharLimit when the per-call character budget cuts the slice short', () => {
+			// Each line is ~1k chars, so the 100k per-call budget stops well before
+			// the requested 2000 lines. The model needs this flagged: the line
+			// range it asked for was NOT fully returned.
+			const line = 'y'.repeat(1000);
+			const raw = Array.from({ length: 500 }, () => line).join('\n');
+			const { contentLines, endLineIndex, totalNumLines, stoppedByCharLimit } = sliceFileLines(raw, 0, 2000);
+			assert.strictEqual(stoppedByCharLimit, true);
+			assert.strictEqual(totalNumLines, 500);
+			assert.ok(endLineIndex < totalNumLines);
+			assert.ok(contentLines.length < 500);
+		});
+
+		test('a page that ends before EOF is detected by the caller via line math, not char limit', () => {
+			const raw = makeFile(3000);
+			const { contentLines, startLineIndex, totalNumLines, stoppedByCharLimit } = sliceFileLines(raw, 1, READ_FILE_DEFAULT_LIMIT);
+			assert.strictEqual(stoppedByCharLimit, false);
+			assert.strictEqual(startLineIndex + contentLines.length, READ_FILE_DEFAULT_LIMIT);
+			assert.ok(startLineIndex + contentLines.length < totalNumLines);
 		});
 	});
 

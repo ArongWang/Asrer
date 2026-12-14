@@ -96,7 +96,16 @@ export type BuiltinToolCallParams = {
 
 // RESULT OF TOOL CALL
 export type BuiltinToolResultType = {
-	'Read': { kind: 'text'; fileContents: string; totalNumLines: number; firstLineNumber: number }
+	'Read': {
+		kind: 'text';
+		fileContents: string;
+		totalNumLines: number;
+		firstLineNumber: number;
+		/** Lines in this slice whose content was clipped by the per-line length limit. */
+		lineTruncatedCount?: number;
+		/** True when the slice stopped early due to the per-call character limit. */
+		stoppedByCharLimit?: boolean;
+	}
 	| { kind: 'image'; mime: 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp'; base64: string; sizeBytes: number }
 	| { kind: 'pdf'; textContent: string; totalPages: number },
 	'Glob': { uris: URI[], hasNextPage: boolean, totalMatches: number, mtimeSortTruncated: boolean },

@@ -143,6 +143,10 @@ export type SliceFileLinesResult = {
 	startLineIndex: number;
 	endLineIndex: number;
 	totalNumLines: number;
+	/** Lines whose content was clipped by READ_FILE_MAX_LINE_LENGTH. */
+	lineTruncatedCount: number;
+	/** True when the slice stopped early because of READ_FILE_MAX_TOTAL_CHARS. */
+	stoppedByCharLimit: boolean;
 };
 
 /**
@@ -153,7 +157,7 @@ export type SliceFileLinesResult = {
  */
 export const sliceFileLines = (rawContent: string, offset: number, limit: number): SliceFileLinesResult => {
 	if (rawContent.length === 0) {
-		return { contentLines: [], startLineIndex: 0, endLineIndex: 0, totalNumLines: 0 };
+		return { contentLines: [], startLineIndex: 0, endLineIndex: 0, totalNumLines: 0, lineTruncatedCount: 0, stoppedByCharLimit: false };
 	}
 
 	const allLines = rawContent.split('\n');
@@ -170,14 +174,18 @@ export const sliceFileLines = (rawContent: string, offset: number, limit: number
 	const contentLines: string[] = [];
 	let totalChars = 0;
 	let lastIncludedIdx = startIdx;
+	let lineTruncatedCount = 0;
+	let stoppedByCharLimit = false;
 	for (let i = startIdx; i < endIdx; i++) {
 		let line = allLines[i];
 		if (line.length > READ_FILE_MAX_LINE_LENGTH) {
 			line = `${line.slice(0, READ_FILE_MAX_LINE_LENGTH)}… [line truncated: ${line.length} chars total]`;
+			lineTruncatedCount++;
 		}
 		// Always include at least the first line so we never return an empty
 		// slice for a single over-long line.
 		if (contentLines.length > 0 && totalChars + line.length > READ_FILE_MAX_TOTAL_CHARS) {
+			stoppedByCharLimit = true;
 			break;
 		}
 		contentLines.push(line);
@@ -190,6 +198,8 @@ export const sliceFileLines = (rawContent: string, offset: number, limit: number
 		startLineIndex: startIdx,
 		endLineIndex: lastIncludedIdx,
 		totalNumLines,
+		lineTruncatedCount,
+		stoppedByCharLimit,
 	};
 };
 
