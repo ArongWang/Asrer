@@ -13,6 +13,7 @@ import { desc1ToString } from './subAgentConversationStats.js';
 export { computeSubAgentExplorationStats, formatExplorationStatsLine, desc1ToString, type SubAgentExplorationStats } from './subAgentConversationStats.js';
 
 const RUNNING_VERBS: Partial<Record<BuiltinToolName, string>> = {
+	'ApplyPatch': 'Editing',
 	Read: 'Reading',
 	Glob: 'Globbing',
 	Grep: 'Grepping',
@@ -26,6 +27,7 @@ const RUNNING_VERBS: Partial<Record<BuiltinToolName, string>> = {
 };
 
 const DONE_VERBS: Partial<Record<BuiltinToolName, string>> = {
+	'ApplyPatch': 'Edited',
 	Read: 'Read',
 	Glob: 'Globbed',
 	Grep: 'Grepped',

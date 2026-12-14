@@ -34,6 +34,7 @@ import {
 	validateReadToolParams,
 } from '../common/readFileToolHelpers.js'
 import { readLimitsForInputBudget } from '../common/toolOutputBudget.js'
+import { applyPatchToContent, normalizePatchEdits } from '../common/patchToolHelpers.js'
 import { updatePlanSection, addTodoToChecklist, markTodoComplete, isValidSectionName, PlanSection, injectOverviewIntoPlan, validateTodos, TodoItem as PlanTodoItem } from '../common/planTemplate.js'
 import {
 	applyStringReplaceToContent,
@@ -364,6 +365,14 @@ export class ToolsService implements IToolsService {
 				}
 				const replaceAll = validateBoolean(replaceAllUnknown, { default: false })
 				return { path, oldString, newString, replaceAll }
+			},
+
+			ApplyPatch: (params: RawToolParamsObj) => {
+				const { path: pathUnknown } = params
+				const path = pathToURI(pathUnknown)
+				assertNoParentTraversal(path)
+				const edits = normalizePatchEdits(params.edits)
+				return { path, edits }
 			},
 
 			Write: (params: RawToolParamsObj) => {
@@ -887,6 +896,71 @@ export class ToolsService implements IToolsService {
 						releaseLockOnce();
 					}
 				})
+
+					return { result: lintErrorsPromise }
+				} catch (error) {
+					releaseLockOnce();
+					throw error;
+				}
+			},
+
+			ApplyPatch: async ({ path, edits }) => {
+				const toolThreadId = this._getCurrentThreadId();
+				this._acquireMutatingLock('ApplyPatch');
+				let lockReleased = false;
+				const releaseLockOnce = () => {
+					if (lockReleased) return;
+					lockReleased = true;
+					this._releaseMutatingLock();
+				};
+				try {
+					await assertAgentPathSafe(path)
+					if (this._isPlanMode()) {
+						const threadId = toolThreadId;
+						const draft = threadId ? this.chatThreadService.getThreadPlanDraft(threadId) : undefined;
+						const linkedPath = threadId ? (this.chatThreadService.state.allThreads[threadId]?.linkedPlanPath ?? null) : null;
+						const decision = resolvePlanModeEditDecision(path.fsPath, !!(draft && !draft.savedPlanPath), linkedPath);
+						if (decision === 'draft') {
+							const result = this._applyPlanDraftEdit(threadId!, content => applyPatchToContent(content, edits).content);
+							releaseLockOnce();
+							return { result: Promise.resolve({ ...result, editsApplied: edits.length }) };
+						}
+						if (decision === 'blocked') {
+							throw new Error('Plan mode only allows editing the plan. Switch to Agent mode to edit code.');
+						}
+					}
+
+					if (!(await fileService.exists(path))) {
+						throw new Error(`ApplyPatch: file not found: ${path.fsPath}. Use Write to create a new file.`)
+					}
+					await assertPathIsFile(path, 'ApplyPatch', fileService)
+					await voidModelService.initializeModel(path)
+					if (this.commandBarService.getStreamState(path) === 'streaming') {
+						throw new Error(`Another LLM is currently making changes to this file. Please stop streaming for now and ask the user to resume later.`)
+					}
+
+					// Validate every edit against ONE snapshot and build the final content BEFORE
+					// touching the buffer: a failing edit means the file is not written at all.
+					const currentFile = await fileService.readFile(path)
+					const { content: patchedContent, appliedEdits } = applyPatchToContent(currentFile.value.toString(), edits)
+
+					await editCodeService.callBeforeApplyOrEdit(path)
+					await editCodeService.instantlyWriteFile({ uri: path, contents: patchedContent })
+					releaseLockOnce();
+
+					const lintErrorsPromise = Promise.resolve().then(async () => {
+						try {
+							await this._waitForLintSettle(path, 2000)
+							const { lintErrors } = this._getLintErrors(path)
+							const syncThreadId = toolThreadId;
+							if (syncThreadId && this._isPlanMode() && isPlanFilePath(path.fsPath, this.chatThreadService.state.allThreads[syncThreadId]?.linkedPlanPath)) {
+								await this._syncSavedPlanFileToThread(syncThreadId, path);
+							}
+							return { lintErrors, editsApplied: appliedEdits }
+						} finally {
+							releaseLockOnce();
+						}
+					})
 
 					return { result: lintErrorsPromise }
 				} catch (error) {
@@ -1492,6 +1566,15 @@ export class ToolsService implements IToolsService {
 						: '')
 
 				return `Change successfully made to ${params.path.fsPath}.${lintErrsString}`
+			},
+			ApplyPatch: (params, result) => {
+				const lintErrsString = (
+					this.voidSettingsService.state.globalSettings.includeToolLintErrors ?
+						(result.lintErrors ? ` Lint errors found after change:\n${stringifyLintErrors(result.lintErrors)}.\nIf this is related to a change made while calling this tool, you might want to fix the error.`
+							: ` No lint errors found.`)
+						: '')
+
+				return `Applied ${result.editsApplied} edit${result.editsApplied === 1 ? '' : 's'} to ${params.path.fsPath} atomically.${lintErrsString}`
 			},
 			Write: (params, result) => {
 				const lintErrsString = (

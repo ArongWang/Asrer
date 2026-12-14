@@ -17,6 +17,7 @@ suite('agentToolSecurity', () => {
 		assert.deepStrictEqual(getBuiltinToolPathUris('Read', { uri }), [uri]);
 		assert.deepStrictEqual(getBuiltinToolPathUris('Write', { path: uri }), [uri]);
 		assert.deepStrictEqual(getBuiltinToolPathUris('StrReplace', { path: uri }), [uri]);
+		assert.deepStrictEqual(getBuiltinToolPathUris('ApplyPatch', { path: uri, edits: [] }), [uri]);
 		assert.deepStrictEqual(getBuiltinToolPathUris('Grep', { path: uri }), [uri]);
 		assert.deepStrictEqual(getBuiltinToolPathUris('Glob', { targetDirectory: uri }), [uri]);
 		assert.deepStrictEqual(getBuiltinToolPathUris('CodebaseSearch', { path: uri }), [uri]);

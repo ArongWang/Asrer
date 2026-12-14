@@ -5,6 +5,7 @@ import { RawMCPToolCall } from './mcpServiceTypes.js';
 import { builtinTools } from './prompt/prompts.js';
 import { RawToolParamsObj } from './sendLLMMessageTypes.js';
 import { SemanticSearchResult } from './semanticRetrievalTypes.js';
+import type { PatchEdit } from './patchToolHelpers.js';
 
 
 
@@ -26,6 +27,7 @@ export type GrepFileResult = {
 
 export const approvalTypeOfBuiltinToolName: Partial<{ [T in BuiltinToolName]?: 'edits' | 'terminal' | 'MCP tools' }> = {
 	'StrReplace': 'edits',
+	'ApplyPatch': 'edits',
 	'Write': 'edits',
 	'Shell': 'terminal',
 	'AwaitShell': 'terminal',
@@ -66,6 +68,7 @@ export type BuiltinToolCallParams = {
 	'read_lint_errors': { uri: URI },
 	// ---
 	'StrReplace': { path: URI, oldString: string, newString: string, replaceAll: boolean },
+	'ApplyPatch': { path: URI, edits: PatchEdit[] },
 	'Write': { path: URI, contents: string },
 	// ---
 	'Shell': {
@@ -120,6 +123,7 @@ export type BuiltinToolResultType = {
 	'read_lint_errors': { lintErrors: LintErrorItem[] | null },
 	// ---
 	'StrReplace': Promise<{ lintErrors: LintErrorItem[] | null }>,
+	'ApplyPatch': Promise<{ lintErrors: LintErrorItem[] | null, editsApplied: number }>,
 	'Write': Promise<{ lintErrors: LintErrorItem[] | null }>,
 	// ---
 	'Shell': {
