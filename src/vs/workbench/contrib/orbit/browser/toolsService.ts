@@ -1203,6 +1203,7 @@ export class ToolsService implements IToolsService {
 					const resPromise = this.terminalToolService.awaitShell(params.shellId, threadId, {
 						blockUntilMs: params.blockUntilMs,
 						pattern: params.pattern,
+						sinceLastRead: params.sinceLastRead,
 					}).then((awaitRes) => {
 						releaseLockOnce();
 						return awaitRes;

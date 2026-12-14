@@ -140,7 +140,9 @@ export const validateAwaitShellParams = (params: RawToolParamsObj): BuiltinToolC
 	if (pattern !== null) {
 		validateShellRegexPattern('pattern', pattern);
 	}
-	return { shellId, blockUntilMs, pattern };
+	const sinceLastReadRaw: unknown = params.since_last_read;
+	const sinceLastRead = sinceLastReadRaw === true || sinceLastReadRaw === 'true';
+	return { shellId, blockUntilMs, pattern, sinceLastRead };
 };
 
 const isShellStructuredResult = (value: unknown): value is BuiltinToolResultType['Shell'] =>
