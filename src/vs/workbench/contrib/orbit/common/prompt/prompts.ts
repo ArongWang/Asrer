@@ -323,7 +323,8 @@ Usage:
 - Before editing an existing file, read the complete file when practical. If it is too large for one call, read sequential ranges and confirm that every range relevant to the requested changes has been covered before the first edit.
 - Check the returned line range and every truncation note. A partial page, a clipped long line, or a character-limited result is NOT a complete read; continue reading the omitted content first.
 - Do not start editing after reading only one relevant section when other requested changes may exist elsewhere in the same file.
-- You can optionally specify a line offset and limit (especially handy for long files). When you leave them out, the whole file is requested, subject to output limits.
+- You can optionally specify a line offset and limit (especially handy for long files). When you leave them out, the whole file is requested, subject to output limits that scale with the model context budget.
+- Reading a large file may return more lines when the model context window is large. Do not assume a fixed page size; always check the reported line range.
 - Lines in the output are numbered starting at 1, using following format: LINE_NUMBER|LINE_CONTENT
 - For a change with known integration points, read the target file and the relevant related files together when practical. Use search results to pick files; avoid speculative bulk reads.
 - If you read a file that exists but has empty contents you will receive 'File is empty.'
@@ -337,14 +338,14 @@ PDF Support:
 		params: {
 			path: { description: 'The absolute path to the file.' },
 			offset: { description: 'Optional. The line number to start reading from. Positive values are 1-indexed from the start of the file. Negative values count backwards from the end (e.g. -1 is the last line). Only provide if the file is too large to read at once.' },
-			limit: { description: 'Optional. The number of lines to read. Only provide if the file is too large to read at once.' },
+			limit: { description: 'Optional. The number of lines to read. Only provide if the file is too large to read at once. Defaults to as many lines as the model context budget allows (2000-10000 lines).' },
 		},
 		inputSchema: {
 			type: 'object',
 			properties: {
 				path: { type: 'string', description: 'The absolute path to the file.' },
 				offset: { type: 'integer', description: 'Optional. The line number to start reading from. Positive values are 1-indexed from the start of the file. Negative values count backwards from the end (e.g. -1 is the last line). Only provide if the file is too large to read at once.' },
-				limit: { type: 'integer', description: 'Optional. The number of lines to read. Only provide if the file is too large to read at once.' },
+				limit: { type: 'integer', description: 'Optional. The number of lines to read. Only provide if the file is too large to read at once. Defaults to as many lines as the model context budget allows (2000-10000 lines).' },
 			},
 			required: ['path'],
 		},

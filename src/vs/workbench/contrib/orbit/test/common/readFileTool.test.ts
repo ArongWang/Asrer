@@ -162,6 +162,25 @@ suite('ReadTool', () => {
 			assert.strictEqual(startLineIndex + contentLines.length, READ_FILE_DEFAULT_LIMIT);
 			assert.ok(startLineIndex + contentLines.length < totalNumLines);
 		});
+
+		test('a larger per-call character budget returns more lines', () => {
+			const line = 'z'.repeat(1000);
+			const raw = Array.from({ length: 500 }, () => line).join('\n');
+			const small = sliceFileLines(raw, 0, 2000, 100_000);
+			const large = sliceFileLines(raw, 0, 2000, 300_000);
+			assert.ok(large.contentLines.length > small.contentLines.length);
+			assert.ok(large.contentLines.length < 500);
+			assert.strictEqual(small.stoppedByCharLimit, true);
+			assert.strictEqual(large.stoppedByCharLimit, true);
+		});
+
+		test('a larger per-call character budget can read the whole file', () => {
+			const raw = Array.from({ length: 5000 }, (_, i) => `line${i + 1}`).join('\n');
+			const read = sliceFileLines(raw, 0, 10_000, 400_000);
+			assert.strictEqual(read.stoppedByCharLimit, false);
+			assert.strictEqual(read.contentLines.length, 5000);
+			assert.strictEqual(read.startLineIndex + read.contentLines.length, read.totalNumLines);
+		});
 	});
 
 	suite('formatNumberedFileLines', () => {
