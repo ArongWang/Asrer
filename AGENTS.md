@@ -112,6 +112,44 @@ Most Aster-specific code lives in `src/vs/workbench/contrib/orbit/`. See [ASTER_
 - `git config core.hooksPath .githooks` enables the pre-commit secret guard in this clone.
   Deleting a committed secret is not enough — revoke it first, then rewrite history.
 
+## Releasing and the auto-update manifest
+
+- `update/latest.json` is what running apps poll (served from `main` via
+  `raw.githubusercontent.com`). Clients verify an Ed25519 signature over a
+  canonical JSON form and require every asset URL to live under
+  `github.com/ArongWang/Asrer/releases/download/v<version>/`, so a manifest that
+  disagrees with the repo or the version is treated as untrusted.
+- The signing key is **never in the repo**: `~/aster-update-private.pem` (mode 600)
+  or `ORBIT_UPDATE_SIGNING_KEY`. `*.pem` is gitignored.
+- The matching public key is embedded twice and the two must stay identical:
+  `src/vs/workbench/contrib/orbit/electron-main/orbitUpdateSignature.ts` and
+  `scripts/verify-update-manifest.js`. Rotating the key means regenerating both
+  plus a new build — existing installs keep checking against the old key.
+- Publishing a tag is enough: `.github/workflows/release-manifest.yml` polls the
+  release until both installers are attached, fills checksums from the assets'
+  own `digest` field through `gh` (no 300 MB download), signs with
+  `secrets.ORBIT_UPDATE_SIGNING_KEY`, and commits `update/latest.json` to `main`.
+  The platform workflows keep `SKIP_MANIFEST=1` so a half-finished release can
+  never publish a partial manifest.
+- To repair a manifest by hand (or to publish one without re-running a build),
+  use the same generator locally; `--require-platforms` makes it exit 3 instead
+  of writing an incomplete file:
+
+  ```bash
+  node scripts/update-latest-json.js --version X.Y.Z --tag vX.Y.Z \
+    --from-release vX.Y.Z --require-platforms darwin-arm64,win32-x64 \
+    --merge --refuse-downgrade --signing-key "$HOME/aster-update-private.pem"
+  node scripts/verify-update-manifest.js update/latest.json darwin-arm64
+  git add update/latest.json && git commit -m "chore: update auto-update manifest for vX.Y.Z"
+  git push origin main
+  ```
+
+  The same can be done in CI with `gh workflow run release-manifest.yml -f version=X.Y.Z`.
+
+- The key was rotated for 1.1.4 after the inherited upstream key was lost. Builds
+  at or below 1.1.3 embed the old key, so they cannot verify manifests signed from
+  here on and need one manual install; auto-updating resumes from 1.1.4 onward.
+
 
 # Aster Agent Safety and UI Consistency
 

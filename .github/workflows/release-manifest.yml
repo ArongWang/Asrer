@@ -1,0 +1,148 @@
+name: Release manifest
+
+# Publishes update/latest.json — the file every running app polls — once BOTH
+# platform installers are attached to the release.
+#
+# The platform workflows build with SKIP_MANIFEST=1 on purpose. A manifest that
+# lists only the platform whose build finished first would silently strand every
+# user on the other one (and a re-release would then advertise the wrong
+# checksum), so the two digests have to land before this job may write anything.
+#
+# Checksums come from the release assets' own `digest` field through gh, so this
+# never downloads the ~400 MB of installers just to hash them.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Aster version without a leading v (republish the manifest for an existing release)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aster-release-manifest
+  cancel-in-progress: false
+
+jobs:
+  manifest:
+    # Observed platform timings: macOS 44-76 min, Windows 90-144 min. The polling
+    # loop below is the real deadline; this only has to outlive it.
+    timeout-minutes: 330
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PLATFORMS: darwin-arm64,win32-x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "${INPUT_VERSION}" ]; then
+            VERSION="${INPUT_VERSION#v}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::not an Aster version: $VERSION"
+            exit 1
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Write the signing key
+        env:
+          SIGNING_KEY: ${{ secrets.ORBIT_UPDATE_SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::ORBIT_UPDATE_SIGNING_KEY is not configured, so the manifest cannot be signed"
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/update-signing-key.pem"
+
+      - name: Wait for both installers, then write the signed manifest
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          # update-latest-json.js exits 3 while a platform is still missing, so an
+          # unfinished release is retried but a real error fails immediately.
+          platform_release_failed() {
+            local failed
+            failed=$(gh run list --repo "$GITHUB_REPOSITORY" --limit 40 \
+              --json workflowName,headBranch,conclusion \
+              --jq "[.[] | select(.headBranch == \"v$VERSION\" and (.workflowName == \"Release macOS arm64\" or .workflowName == \"Release Windows amd64\")) | select(.conclusion == \"failure\" or .conclusion == \"cancelled\" or .conclusion == \"timed_out\")] | length")
+            [ "${failed:-0}" != "0" ]
+          }
+
+          for attempt in $(seq 1 300); do
+            status=0
+            node scripts/update-latest-json.js \
+              --version "$VERSION" \
+              --tag "v$VERSION" \
+              --from-release "v$VERSION" \
+              --require-platforms "$PLATFORMS" \
+              --merge \
+              --refuse-downgrade \
+              --signing-key "$RUNNER_TEMP/update-signing-key.pem" || status=$?
+            if [ "$status" -eq 0 ]; then
+              echo "Manifest written on attempt ${attempt}."
+              exit 0
+            fi
+            if [ "$status" -ne 3 ]; then
+              exit "$status"
+            fi
+            # A failed build never retries itself, so stop waiting for it as soon
+            # as it is visible instead of burning five hours of runner time.
+            if platform_release_failed; then
+              echo "::error::a Release workflow for v${VERSION} failed, so its installers will never all appear"
+              exit 1
+            fi
+            echo "Release assets are not ready yet (attempt ${attempt}/300), retrying in 60s..."
+            sleep 60
+          done
+          echo "::error::v${VERSION} still has an incomplete set of installers after ~5 hours"
+          exit 1
+
+      - name: Verify the manifest for every published platform
+        run: |
+          for platform in ${PLATFORMS//,/ }; do
+            node scripts/verify-update-manifest.js update/latest.json "$platform"
+          done
+
+      - name: Commit and push update/latest.json
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add update/latest.json
+          if git diff --staged --quiet; then
+            echo "update/latest.json already advertises v${VERSION}."
+            exit 0
+          fi
+          git commit -m "chore: update auto-update manifest for v${VERSION}"
+          # main can move while the builds were running, so retry on top of it.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push raced with another commit on main, rebasing (attempt ${attempt}/3)..."
+            git pull --rebase origin main
+          done
+          echo "::error::could not push the manifest to main"
+          exit 1
