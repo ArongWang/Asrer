@@ -2,6 +2,11 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
+// Builds up to and including 1.1.3 embed the pre-rotation update signing key, so
+// the first release signed with the current key has to be installed by hand once.
+// Keep in sync with the rotation note in orbitUpdateSignature.ts.
+const FIRST_VERSION_AUTO_UPDATE_VERIFIES = '1.1.4';
+
 function fail(message) {
   console.error(`generate-release-notes: ${message}`);
   process.exit(1);
@@ -156,6 +161,21 @@ if (versionNotes.length) lines.push('', ...versionNotes);
 for (const [heading, items] of groups) {
   if (items.length) lines.push('', `### ${heading}`, '', ...items.flatMap((item, index) => index ? ['', item] : [item]));
 }
+// The manifest is published by .github/workflows/release-manifest.yml once both
+// installers are attached, so the notes should describe automatic updates rather
+// than telling people to download by hand.
+const upgradeNotes = version === FIRST_VERSION_AUTO_UPDATE_VERIFIES
+  ? [
+    '**本版本需要手动安装一次。** 1.1.3 及更早版本内置的是旧的更新签名公钥，无法验证本次发布的 update/latest.json。',
+    '',
+    '手动覆盖安装本版本后，之后的版本即可在应用内「检查更新」→「安装更新」自动升级。',
+  ]
+  : [
+    '已安装的用户在应用内「检查更新」时会看到本版本，点击「安装更新」即可原地升级。',
+    '',
+    '两个平台的安装包都上传后，CI 会签名发布 update/latest.json，应用按其中的 sha256 校验下载内容。',
+  ];
+
 lines.push(
   '',
   '### 安装包',
@@ -165,7 +185,9 @@ lines.push(
   `| macOS Apple Silicon | Aster-${version}-darwin-arm64.dmg |`,
   `| Windows x64 | Aster-${version}-win32-x64-setup.exe |`,
   '',
-  '自动更新清单 update/latest.json 若未随本次发布更新，旧版本请手动下载安装包',
+  '### 升级方式',
+  '',
+  ...upgradeNotes,
 );
 const result = `${lines.join('\n')}\n`;
 if (output) {
