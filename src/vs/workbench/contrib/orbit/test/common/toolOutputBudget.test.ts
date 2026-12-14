@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 import {
 	computeInputBudgetChars,
 	READ_FILE_MAX_LINES_HARD,
@@ -13,6 +14,7 @@ import {
 import { READ_FILE_DEFAULT_LIMIT, READ_FILE_MAX_TOTAL_CHARS } from '../../common/readFileToolHelpers.js';
 
 suite('ToolOutputBudget', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 
 	suite('computeInputBudgetChars', () => {
 		test('unknown window yields no budget', () => {

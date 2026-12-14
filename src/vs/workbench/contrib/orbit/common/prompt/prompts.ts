@@ -16,6 +16,7 @@ import { listSubAgents } from '../subAgentRegistry.js';
 import { listSkills, getSkill } from '../skillRegistry.js';
 import { getBuiltinCommand } from '../slashCommands/builtinCommands.js';
 import { ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS } from '../builtinMcp/orbitIdeBrowserMcpTypes.js';
+import { PATCH_MAX_EDITS } from '../patchToolHelpers.js';
 
 // Triple backtick wrapper used throughout the prompts for code blocks
 export const tripleTick = ['```', '```']
@@ -585,7 +586,7 @@ Find usages of "useState" with 2 lines of context:
 
 Before editing:
 - Read the current target file and identify all requested change locations before the first edit.
-- For several changes in the same file, establish the complete plan first. You may apply that plan in multiple StrReplace calls, but do not edit one region while still discovering the remaining changes.
+- For more than one change in the same file, prefer a single \`ApplyPatch\` call: it applies all edits to one snapshot and writes once, so a failed edit cannot leave a half-applied file. If you do use several StrReplace calls, they must follow the complete plan; do not edit one region while still discovering the remaining changes.
 - Use exact text copied from the current file, including indentation and surrounding context.
 
 On failure:
@@ -628,6 +629,55 @@ If you want to create a new file, use the Write tool instead.`,
 	return response.json();
 }</new_string>
 </StrReplace>`,
+	},
+
+	ApplyPatch: {
+		name: 'ApplyPatch',
+		description: `Applies several exact-text edits to ONE file as a single atomic operation.
+
+Use this instead of several StrReplace calls when one file needs more than one change:
+- Every edit is validated against the file's current content first. If any edit fails, NOTHING is written — there is no half-applied file.
+- Edits are applied in order to the same snapshot, so a later edit sees the content produced by earlier edits. This removes the drift that occurs when follow-up edits rely on stale line numbers or stale text.
+- Prefer this for a plan that touches several regions of the same file, or for changes that add/remove lines and shift the text below.
+
+Before using this tool:
+- Read the complete file and identify every change location first.
+- Give each edit enough surrounding context to be unique. An ambiguous anchor rejects the whole call.
+- The file must already exist; use Write to create a new file.
+
+On failure:
+- Do not rewrite the whole file with Write as a fallback.
+- Re-read the file, then retry with anchors taken from the current content.`,
+		params: {
+			path: { description: 'The absolute path to the existing file to modify' },
+			edits: { description: `JSON array of edits: [{"old_string": "...", "new_string": "...", "replace_all": false}, ...]. Maximum ${PATCH_MAX_EDITS} edits. Each old_string must match exactly once unless replace_all is true.` },
+		},
+		inputSchema: {
+			type: 'object',
+			properties: {
+				path: { type: 'string', description: 'The absolute path to the existing file to modify' },
+				edits: {
+					type: 'array',
+					minItems: 1,
+					description: 'Edits applied in order to the same file snapshot. All-or-nothing.',
+					items: {
+						type: 'object',
+						properties: {
+							old_string: { type: 'string', description: 'Exact text to find. Must be unique unless replace_all is true.' },
+							new_string: { type: 'string', description: 'Replacement text.' },
+							replace_all: { type: 'boolean', description: 'Replace every occurrence of old_string (default false).' },
+						},
+						required: ['old_string', 'new_string'],
+					},
+				},
+			},
+			required: ['path', 'edits'],
+		},
+		example: `Two regions of the same file changed in one atomic call:
+<ApplyPatch>
+<path>src/utils/helpers.ts</path>
+<edits>[{"old_string":"const RETRIES = 3","new_string":"const RETRIES = 5"},{"old_string":"export function getData() {\n\treturn fetchData()\n}","new_string":"export async function getData() {\n\tconst response = await fetchData()\n\treturn response.json()\n}"}]</edits>
+</ApplyPatch>`,
 	},
 
 	Write: {
@@ -1310,6 +1360,7 @@ const agentModeToolNames: BuiltinToolName[] = [
 	'CodebaseSearch',
 	'read_lint_errors',
 	'StrReplace',
+	'ApplyPatch',
 	'Write',
 	'Shell',
 	'AwaitShell',
@@ -1713,14 +1764,15 @@ Complete the Read and Plan phases below before the first write operation. Do not
 ### Phase 3 — Implement from the plan
 8. Start editing only after the required reading and planning are done.
 9. You may apply the plan in multiple calls or batches. Every batch must follow the already-established plan. Never use "read one section, edit one section" to discover the remaining changes.
-10. If implementation reveals an unplanned dependency, conflicting code, or a failed edit, STOP writing. Re-read the current relevant files, update the plan, then continue.
-11. Never rely on stale file content or stale line numbers after a write. Base every follow-up edit on the current file state.
-12. Prefer focused edits that preserve unrelated content. Use whole-file \`Write\` only for a new file or when a full-file rewrite is explicitly intended; never use \`Write\` as the default recovery from a failed local edit.
+10. When one file needs more than one change, prefer a single \`ApplyPatch\` call listing all of that file's edits: it validates every edit against one snapshot and writes the file once, so a failed edit cannot leave a half-applied file. Use \`StrReplace\` for a single small edit, and \`Write\` only for a new file or an intended full rewrite.
+11. If implementation reveals an unplanned dependency, conflicting code, or a failed edit, STOP writing. Re-read the current relevant files, update the plan, then continue.
+12. Never rely on stale file content or stale line numbers after a write. Base every follow-up edit on the current file state.
+13. Prefer focused edits that preserve unrelated content. Use whole-file \`Write\` only for a new file or when a full-file rewrite is explicitly intended; never use \`Write\` as the default recovery from a failed local edit.
 
 ### Phase 4 — Verify
-13. After all planned changes are done, check the final diff against the plan.
-14. Run targeted lint, tests or type checks appropriate to the changed files. If verification reveals a problem, analyze its scope before making further edits.
-15. State clearly any check you could not run.
+14. After all planned changes are done, check the final diff against the plan.
+15. Run targeted lint, tests or type checks appropriate to the changed files. If verification reveals a problem, analyze its scope before making further edits.
+16. State clearly any check you could not run.
 `) : (`
 1. You MUST use the Read tool at least once before editing.
 `)

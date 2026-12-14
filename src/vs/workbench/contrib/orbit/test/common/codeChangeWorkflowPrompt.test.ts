@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
+import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 import { builtinTools, chat_systemMessage } from '../../common/prompt/prompts.js';
 import { ChatMode } from '../../common/orbitSettingsTypes.js';
 
@@ -20,6 +21,7 @@ const systemPrompt = (chatMode: ChatMode) => chat_systemMessage({
 });
 
 suite('CodeChangeWorkflowPrompt', () => {
+	ensureNoDisposablesAreLeakedInTestSuite();
 
 	suite('agent mode: read -> plan -> implement', () => {
 		const prompt = systemPrompt('agent');
@@ -52,6 +54,11 @@ suite('CodeChangeWorkflowPrompt', () => {
 		test('forbids stale line numbers and whole-file rewrite as the default recovery', () => {
 			assert.ok(prompt.includes('Never rely on stale file content or stale line numbers'));
 			assert.ok(prompt.includes('never use `Write` as the default recovery from a failed local edit'));
+		});
+
+		test('prefers one atomic ApplyPatch for multi-edit files', () => {
+			assert.ok(prompt.includes('prefer a single `ApplyPatch` call'));
+			assert.ok(prompt.includes('cannot leave a half-applied file'));
 		});
 
 		test('no longer settles for a single Read before editing', () => {
@@ -91,6 +98,18 @@ suite('CodeChangeWorkflowPrompt', () => {
 			assert.ok(description.includes('Do not keep guessing with progressively smaller snippets'));
 			assert.ok(description.includes('Do not rewrite the entire file with Write as an automatic fallback'));
 			assert.ok(description.includes('retry using the current content'));
+		});
+
+		test('StrReplace points multi-edit work at ApplyPatch', () => {
+			assert.ok(builtinTools.StrReplace.description.includes('prefer a single `ApplyPatch` call'));
+		});
+
+		test('ApplyPatch documents atomicity and failure behavior', () => {
+			const description = builtinTools.ApplyPatch.description;
+			assert.ok(description.includes('single atomic operation'));
+			assert.ok(description.includes('NOTHING is written'));
+			assert.ok(description.includes('use Write to create a new file'));
+			assert.ok(description.includes('Do not rewrite the whole file with Write as a fallback'));
 		});
 
 		test('Write is limited to new files or intended full rewrites', () => {

@@ -21,6 +21,7 @@ import { voidOpenFileFn, getRelative, getBasename } from '../utils/fileUtils.js'
 import { EditTool } from '../components/editTool/EditTool.js';
 import { ShellToolCard } from '../components/toolResults/ShellToolCard.js';
 import { PlanCard } from '../components/toolResults/PlanCard.js';
+import { GenericToolWrapper } from '../components/toolResults/GenericToolWrapper.js';
 
 import { ToolHoverPreview } from '../components/toolWrappers/ToolHoverPreview.js';
 import { ResultWrapper } from '../types/toolWrapperTypes.js';
@@ -360,6 +361,13 @@ export const builtinToolNameToComponent: { [T in BuiltinToolName]: { resultWrapp
 	'StrReplace': {
 		resultWrapper: (params) => {
 			return <EditTool {...params} toolMessage={params.toolMessage as any} />
+		}
+	},
+	'ApplyPatch': {
+		resultWrapper: (params) => {
+			// Multi-edit patches render through the generic card for now (path + edit list +
+			// result). A dedicated multi-edit diff card is a follow-up.
+			return <GenericToolWrapper toolMessage={params.toolMessage as any} />
 		}
 	},
 	'Write': {

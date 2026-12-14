@@ -7,6 +7,14 @@ import * as assert from 'assert';
 import { availableTools, isLLMHiddenBuiltinToolName, llmVisibleBuiltinToolNames } from '../../common/prompt/prompts.js';
 
 suite('PlanModeToolPolicy', () => {
+	test('agent mode exposes ApplyPatch alongside StrReplace and Write', () => {
+		const tools = availableTools('agent', undefined) ?? [];
+		const names = tools.map(t => t.name);
+		assert.ok(names.includes('ApplyPatch'), 'ApplyPatch must be available for atomic multi-edit changes');
+		assert.ok(names.includes('StrReplace'));
+		assert.ok(names.includes('Write'));
+	});
+
 	test('plan mode excludes Shell and legacy plan tools from LLM', () => {
 		const tools = availableTools('plan', undefined) ?? [];
 		const names = tools.map(t => t.name);
@@ -28,6 +36,7 @@ suite('PlanModeToolPolicy', () => {
 		// File-editing tools are NOT available — the agent must use create_plan to
 		// author a plan, never edit code directly in plan mode.
 		assert.ok(!names.includes('StrReplace'), 'StrReplace must NOT be available in plan mode (forces create_plan)');
+		assert.ok(!names.includes('ApplyPatch'), 'ApplyPatch must NOT be available in plan mode (forces create_plan)');
 		assert.ok(!names.includes('Write'), 'Write must NOT be available in plan mode (forces create_plan)');
 	});
 
@@ -38,7 +47,7 @@ suite('PlanModeToolPolicy', () => {
 		// toolsService.ts (resolvePlanModeEditDecision + _isPlanMode checks).
 		const tools = availableTools('plan', undefined) ?? [];
 		const names = tools.map(t => t.name);
-		for (const blocked of ['StrReplace', 'Write', 'Shell', 'AwaitShell', 'update_plan_section', 'add_plan_todo', 'mark_plan_item_complete']) {
+		for (const blocked of ['StrReplace', 'ApplyPatch', 'Write', 'Shell', 'AwaitShell', 'update_plan_section', 'add_plan_todo', 'mark_plan_item_complete']) {
 			assert.ok(!names.includes(blocked as any), `${blocked} must NOT be available in plan mode`);
 		}
 	});
