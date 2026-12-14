@@ -17,6 +17,7 @@ import { ITerminalService, ITerminalInstance, ICreateTerminalOptions } from '../
 import { MAX_TERMINAL_CHARS } from '../common/prompt/prompts.js';
 import { timeout } from '../../../../base/common/async.js';
 import { validateShellRegexPattern } from '../common/shellToolHelpers.js';
+import { nextIncrementalRead } from '../common/terminalOutputCursor.js';
 import { assertNoWorkspaceSymlinkTraversal } from '../common/agentPathSecurity.js';
 
 export type ShellRunResult = {
@@ -61,6 +62,10 @@ export type ShellInstance = {
 	notifyWatchers: NotifyWatcher[];
 	commandFinishedDisposable: IDisposable | null;
 	outputBuffer: string;
+	/** Incremented whenever the retained output buffer is trimmed or replaced, invalidating cursors. */
+	bufferGeneration: number;
+	/** Cursor into the retained (ANSI-stripped) output, used by incremental AwaitShell reads. */
+	lastRead?: { generation: number; cursor: number };
 	onDataDisposable: IDisposable | null;
 	onExitDisposable: IDisposable | null;
 	/** Resolves an in-flight runShell/awaitShell wait without interrupting the shell. */
@@ -102,10 +107,10 @@ export interface ITerminalToolService {
 	awaitShell(
 		shellId: string | null,
 		threadId: string | null,
-		opts: { blockUntilMs: number; pattern: string | null }
+		opts: { blockUntilMs: number; pattern: string | null; sinceLastRead?: boolean }
 	): Promise<AwaitShellResult>;
 
-	readShell(shellId: string): Promise<string>;
+	readShell(shellId: string, opts?: { sinceLastRead?: boolean }): Promise<string>;
 	focusShell(shellId: string): Promise<void>;
 	/** Release a blocking runShell/awaitShell wait early (command keeps running). */
 	releaseShellWait(shellId: string | null | undefined): void;
@@ -277,6 +282,7 @@ export class TerminalToolService extends Disposable implements ITerminalToolServ
 			notifyWatchers: [],
 			commandFinishedDisposable: null,
 			outputBuffer: '',
+			bufferGeneration: 0,
 			onDataDisposable: null,
 			onExitDisposable: null,
 			abortWait: null,
@@ -325,24 +331,35 @@ export class TerminalToolService extends Disposable implements ITerminalToolServ
 		await this.terminalService.focusActiveInstance();
 	};
 
-	readShell: ITerminalToolService['readShell'] = async (shellId) => {
+	readShell: ITerminalToolService['readShell'] = async (shellId, opts) => {
 		const shell = this.shellInstanceOfId[shellId];
 		if (!shell) {
 			throw new Error(`Read Shell: Shell with ID ${shellId} does not exist.`);
 		}
 
+		let full: string;
 		if (!shell.terminal.xterm) {
-			return this._capOutput(removeAnsiEscapeCodes(shell.outputBuffer), shell.workingDirectory);
+			full = removeAnsiEscapeCodes(shell.outputBuffer);
+		} else {
+			const lines: string[] = [];
+			for (const line of shell.terminal.xterm.getBufferReverseIterator()) {
+				lines.unshift(line);
+			}
+
+			full = removeAnsiEscapeCodes(lines.join('\n'));
+			// Replacing the buffer changes the content cursors point into.
+			if (full !== shell.outputBuffer) shell.bufferGeneration += 1;
+			shell.outputBuffer = full;
 		}
 
-		const lines: string[] = [];
-		for (const line of shell.terminal.xterm.getBufferReverseIterator()) {
-			lines.unshift(line);
+		if (!opts?.sinceLastRead) {
+			shell.lastRead = { generation: shell.bufferGeneration, cursor: full.length };
+			return this._capOutput(full, shell.workingDirectory);
 		}
 
-		const result = removeAnsiEscapeCodes(lines.join('\n'));
-		shell.outputBuffer = result;
-		return this._capOutput(result, shell.workingDirectory);
+		const { text, state } = nextIncrementalRead(full, shell.bufferGeneration, shell.lastRead);
+		shell.lastRead = state;
+		return this._capOutput(text, shell.workingDirectory);
 	};
 
 	private async _capOutput(result: string, _workingDirectory?: string | null): Promise<string> {
@@ -382,6 +399,8 @@ export class TerminalToolService extends Disposable implements ITerminalToolServ
 			shell.outputBuffer += chunk;
 			if (shell.outputBuffer.length > MAX_TERMINAL_CHARS * 2) {
 				shell.outputBuffer = shell.outputBuffer.slice(-MAX_TERMINAL_CHARS);
+				// Dropped characters: any incremental cursor into the old buffer is invalid now.
+				shell.bufferGeneration += 1;
 			}
 			this._runNotifyWatchers(shell);
 		});
@@ -797,7 +816,7 @@ export class TerminalToolService extends Disposable implements ITerminalToolServ
 		}
 
 		if (opts.blockUntilMs === 0) {
-			const result = await this.readShell(shellId);
+			const result = await this.readShell(shellId, { sinceLastRead: opts.sinceLastRead });
 			return {
 				kind: 'timeout',
 				result,
@@ -835,7 +854,7 @@ export class TerminalToolService extends Disposable implements ITerminalToolServ
 		};
 
 		if (checkBufferForPattern()) {
-			const result = await this.readShell(shellId);
+			const result = await this.readShell(shellId, { sinceLastRead: opts.sinceLastRead });
 			return { kind: 'timeout', result, runningForMs: Date.now() - start, matchedPattern: true };
 		}
 
@@ -928,7 +947,7 @@ export class TerminalToolService extends Disposable implements ITerminalToolServ
 				return this._getBufferText(shell);
 			}
 			try {
-				return await this.readShell(shellId);
+				return await this.readShell(shellId, { sinceLastRead: opts.sinceLastRead });
 			} catch {
 				return this._getBufferText(shell);
 			}

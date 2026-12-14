@@ -729,6 +729,7 @@ Use notify_on_output when you need to wake on specific output (e.g. test failure
 <other-common-operations>
 - block_until_ms: 0 — background immediately and receive shell_id
 - AwaitShell — poll output or wait for a regex pattern on a prior shell
+- AwaitShell with since_last_read: true — poll only output produced since your previous read (use for repeated polling of long-running processes)
 - working_directory — optional cwd override
 </other-common-operations>
 
@@ -759,11 +760,23 @@ ${terminalDescHelper}`,
 
 	AwaitShell: {
 		name: 'AwaitShell',
-		description: `Poll a background shell. block_until_ms: 0 returns the current output immediately; with a pattern, blocks until the pattern matches or the timeout elapses.`,
+		description: `Poll a background shell. block_until_ms: 0 returns the current output immediately; with a pattern, blocks until the pattern matches or the timeout elapses.
+
+Incremental reads: pass since_last_read: true to receive only the output produced since your previous read of that shell. Use it when polling a long-running process (test run, build, dev server) repeatedly — each poll then costs only the new lines instead of resending the whole log. The first incremental read returns the retained tail, and if the buffer was trimmed you are told that earlier output is gone.`,
 		params: {
 			shell_id: { description: 'Optional shell id to poll. If omitted, this tool sleeps for the full block_until_ms duration and then returns.' },
 			block_until_ms: { description: 'Max sleep time to block before returning (in milliseconds). Defaults to 30000. Set to 0 for a non-blocking status check.' },
 			pattern: { description: 'Optional. Block until the regex matches stdout/stderr stream (or task completes). Matches anywhere in the shell output, not just new output.' },
+			since_last_read: { description: 'Optional. If true, return only output produced since the previous read of this shell. Defaults to false (return the retained buffer).' },
+		},
+		inputSchema: {
+			type: 'object',
+			properties: {
+				shell_id: { type: 'string', description: 'Optional shell id to poll. If omitted, this tool sleeps for the full block_until_ms duration and then returns.' },
+				block_until_ms: { type: 'integer', minimum: 0, description: 'Max sleep time to block before returning (in milliseconds). Defaults to 30000. Set to 0 for a non-blocking status check.' },
+				pattern: { type: 'string', description: 'Optional. Block until the regex matches stdout/stderr stream (or task completes). Matches anywhere in the shell output, not just new output.' },
+				since_last_read: { type: 'boolean', description: 'Optional. If true, return only output produced since the previous read of this shell. Defaults to false.' },
+			},
 		},
 		example: `<AwaitShell>
 <shell_id>abc-123</shell_id>
@@ -774,6 +787,12 @@ ${terminalDescHelper}`,
 <shell_id>abc-123</shell_id>
 <block_until_ms>60000</block_until_ms>
 <pattern>All tests passed</pattern>
+</AwaitShell>
+
+<AwaitShell>
+<shell_id>abc-123</shell_id>
+<block_until_ms>0</block_until_ms>
+<since_last_read>true</since_last_read>
 </AwaitShell>`,
 	},
 

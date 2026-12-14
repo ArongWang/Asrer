@@ -68,6 +68,16 @@ suite('ShellTool', () => {
 			assert.strictEqual(params.shellId, null);
 			assert.strictEqual(params.blockUntilMs, 5000);
 		});
+
+		test('since_last_read defaults to false (backwards compatible)', () => {
+			assert.strictEqual(validateAwaitShellParams({ shell_id: 'abc' }).sinceLastRead, false);
+			assert.strictEqual(validateAwaitShellParams({ shell_id: 'abc', since_last_read: 'false' }).sinceLastRead, false);
+		});
+
+		test('since_last_read accepts both boolean and XML string forms', () => {
+			assert.strictEqual(validateAwaitShellParams({ shell_id: 'abc', since_last_read: 'true' }).sinceLastRead, true);
+			assert.strictEqual(validateAwaitShellParams({ shell_id: 'abc', since_last_read: true as unknown as string }).sinceLastRead, true);
+		});
 	});
 
 	suite('resolveShellWorkingDirectory', () => {

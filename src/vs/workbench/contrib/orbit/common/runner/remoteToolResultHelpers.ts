@@ -56,6 +56,7 @@ export const normalizeRemoteToolStartParams = (
 				shellId: typeof args.shell_id === 'string' ? args.shell_id : null,
 				blockUntilMs: Number(args.block_until_ms) || 0,
 				pattern: typeof args.pattern === 'string' ? args.pattern : null,
+				sinceLastRead: args.since_last_read === true,
 			} satisfies BuiltinToolCallParams['AwaitShell'];
 		case 'Glob':
 			return {

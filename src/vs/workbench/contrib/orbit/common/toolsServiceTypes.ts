@@ -84,6 +84,8 @@ export type BuiltinToolCallParams = {
 		shellId: string | null;
 		blockUntilMs: number;
 		pattern: string | null;
+		/** Return only output produced since the previous read of this shell (default false). */
+		sinceLastRead?: boolean;
 	},
 	// ---
 	'TodoWrite': { todos: TodoWriteItem[], merge: boolean },
