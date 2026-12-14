@@ -5,7 +5,9 @@
 const crypto = require('crypto');
 const fs = require('fs');
 
-const PUBLIC_KEY_BASE64 = 'yB0jmEMM2ixRTT6kErwnirlg/BI//HY+YBkyS9OfneE=';
+// Rotated for v1.1.4 — keep in sync with ORBIT_UPDATE_PUBLIC_KEY_BASE64 in
+// src/vs/workbench/contrib/orbit/electron-main/orbitUpdateSignature.ts.
+const PUBLIC_KEY_BASE64 = 'QfQmySSqmCMbsX/L1/IcnM0g9+a09uW+1APcfvytwog=';
 const REPO = 'ArongWang/Asrer';
 
 function canonical(value) {
