@@ -80,6 +80,8 @@ jobs:
       - name: Build Windows installer
         env:
           SKIP_GH_RELEASE: '1'
+          # update/latest.json is published by release-manifest.yml, which waits
+          # for this platform and the macOS one before writing a signed manifest.
           SKIP_MANIFEST: '1'
         run: |
           set -o pipefail

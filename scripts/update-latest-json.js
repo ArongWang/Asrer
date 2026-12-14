@@ -18,6 +18,15 @@
  *  --from-release TAG  Fill every platform checksum from the GitHub release's
  *                      own asset ".digest" field, so publishing a manifest
  *                      needs no 300 MB local download. Requires `gh` auth.
+ *  --require-platforms LIST
+ *                      Comma-separated platform keys that must all be resolved
+ *                      before writing. Missing ones exit with code 3 instead of
+ *                      failing, so a publisher can poll until the build jobs
+ *                      have uploaded both installers.
+ *  --refuse-downgrade  Do not overwrite update/latest.json when it already names
+ *                      a newer version than the one being published.
+ *
+ *  Exit codes: 0 written, 1 error, 3 not ready yet (only with --require-platforms).
  *
  *  Signing requires ORBIT_UPDATE_SIGNING_KEY (or --signing-key): a PEM-encoded
  *  PKCS8 Ed25519 private key (the full "-----BEGIN PRIVATE KEY-----...-----END
@@ -35,6 +44,16 @@ const fs = require('fs');
 const path = require('path');
 
 const REPO = 'ArongWang/Asrer';
+
+// The release workflow polls for both platform installers to appear. Exit code 3
+// means "assets are not published yet, try again", every other failure stays 1
+// so a real error is never retried in a loop.
+const NOT_READY_EXIT_CODE = 3;
+
+function notReady(message) {
+	console.error(`update-latest-json: not ready: ${message}`);
+	process.exit(NOT_READY_EXIT_CODE);
+}
 const VALID_KEYS = new Set([
 	'darwin-arm64',
 	'darwin-x64',
@@ -125,6 +144,11 @@ function fetchReleaseDigests(tag, version) {
 		});
 	} catch (error) {
 		const detail = error.stderr ? String(error.stderr).trim() : error.message;
+		if (/not found|HTTP 404/i.test(detail)) {
+			const pending = new Error(`release ${tag} does not exist yet: ${detail}`);
+			pending.notReady = true;
+			throw pending;
+		}
 		throw new Error(`could not read release ${tag} (is it published, and is gh authenticated?): ${detail}`);
 	}
 
@@ -174,6 +198,8 @@ function parseArgs(argv) {
 		allowUnsigned: false,
 		signingKeyPath: '',
 		fromRelease: '',
+		requirePlatforms: [],
+		refuseDowngrade: false,
 		assets: {},
 		digests: {},
 	};
@@ -184,6 +210,10 @@ function parseArgs(argv) {
 			opts.merge = true;
 		} else if (arg === '--allow-unsigned') {
 			opts.allowUnsigned = true;
+		} else if (arg === '--refuse-downgrade') {
+			opts.refuseDowngrade = true;
+		} else if (arg === '--require-platforms') {
+			opts.requirePlatforms = (argv[++i] || '').split(',').map(value => value.trim()).filter(Boolean);
 		} else if (arg === '--signing-key') {
 			opts.signingKeyPath = argv[++i];
 		} else if (arg === '--from-release') {
@@ -231,6 +261,18 @@ function loadExistingManifest(manifestPath) {
 	return JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 }
 
+function compareVersions(left, right) {
+	const a = left.split('.').map(Number);
+	const b = right.split('.').map(Number);
+	for (let i = 0; i < 3; i++) {
+		const diff = (a[i] || 0) - (b[i] || 0);
+		if (diff !== 0) {
+			return diff;
+		}
+	}
+	return 0;
+}
+
 function main() {
 	const opts = parseArgs(process.argv);
 	const root = process.cwd();
@@ -255,8 +297,24 @@ function main() {
 		if (opts.fromRelease !== opts.tag) {
 			throw new Error(`--from-release must name the release being published (${opts.tag}), got ${opts.fromRelease}`);
 		}
-		for (const [platformKey, digest] of Object.entries(fetchReleaseDigests(opts.fromRelease, opts.version))) {
+		let fetched;
+		try {
+			fetched = fetchReleaseDigests(opts.fromRelease, opts.version);
+		} catch (error) {
+			if (error.notReady) {
+				notReady(error.message);
+			}
+			throw error;
+		}
+		for (const [platformKey, digest] of Object.entries(fetched)) {
 			opts.digests[platformKey] ??= digest;
+		}
+	}
+
+	if (opts.requirePlatforms.length) {
+		const missing = opts.requirePlatforms.filter(platformKey => !opts.digests[platformKey]);
+		if (missing.length) {
+			notReady(`release ${opts.tag} is missing ${missing.join(', ')}`);
 		}
 	}
 	if (opts.commit && !/^[0-9a-f]{7,40}$/i.test(opts.commit)) {
@@ -264,6 +322,12 @@ function main() {
 	}
 
 	const existing = opts.merge ? loadExistingManifest(manifestPath) : { assets: {} };
+	if (opts.refuseDowngrade && existing.version && compareVersions(existing.version, opts.version) > 0) {
+		throw new Error(
+			`update/latest.json already advertises ${existing.version}, which is newer than ${opts.version}; ` +
+			'refusing to downgrade it (drop --refuse-downgrade if this is intentional)'
+		);
+	}
 	// Never carry packages from an older release into a new version. Doing so
 	// labels stale binaries as the new release and can downgrade installations.
 	const assets = opts.merge && existing.version === opts.version ? { ...existing.assets } : {};

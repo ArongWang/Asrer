@@ -81,6 +81,8 @@ jobs:
           VERSION: ${{ steps.version.outputs.value }}
           ALLOW_LEGACY_SINGLE_ARCH_RELEASE: '1'
           SKIP_GH_RELEASE: '1'
+          # update/latest.json is published by release-manifest.yml, which waits
+          # for this platform and the Windows one before writing a signed manifest.
           SKIP_MANIFEST: '1'
           MACOS_CODESIGN_IDENTITY: ${{ secrets.MACOS_CODESIGN_IDENTITY }}
         run: |
