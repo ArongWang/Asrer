@@ -1,4 +1,5 @@
-import { CancellationToken } from '../../../../base/common/cancellation.js';
+import { CancellationToken, CancellationTokenSource } from '../../../../base/common/cancellation.js';
+import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { Position } from '../../../../editor/common/core/position.js';
 import { DocumentSymbol, SymbolKind } from '../../../../editor/common/languages.js';
 import { ITextModel } from '../../../../editor/common/model.js';
@@ -10,6 +11,7 @@ import { InstantiationType, registerSingleton } from '../../../../platform/insta
 import { IModelService } from '../../../../editor/common/services/model.js';
 import { ICodeEditorService } from '../../../../editor/browser/services/codeEditorService.js';
 import { URI } from '../../../../base/common/uri.js';
+import { IVoidSettingsService } from '../common/orbitSettingsService.js';
 
 
 // make sure snippet logic works
@@ -35,41 +37,87 @@ class ContextGatheringService extends Disposable implements IContextGatheringSer
 	_serviceBrand: undefined;
 	private readonly _NUM_LINES = 3;
 	private readonly _MAX_SNIPPET_LINES = 7;  // Reasonable size for context
+	private readonly _MAX_REFERENCE_QUERIES = 8;
+	private _referenceQueriesRemaining = 0;
+	private readonly _updateScheduler: RunOnceScheduler;
+	private _activeUpdate: CancellationTokenSource | undefined;
+	private _updateVersion = 0;
 	// Cache holds the most recent list of snippets.
 	private _cache: string[] = [];
-	private _snippetIntervals: IVisitedInterval[] = [];
 
 	constructor(
 		@ILanguageFeaturesService private readonly _langFeaturesService: ILanguageFeaturesService,
 		@IModelService private readonly _modelService: IModelService,
-		@ICodeEditorService private readonly _codeEditorService: ICodeEditorService
+		@ICodeEditorService private readonly _codeEditorService: ICodeEditorService,
+		@IVoidSettingsService private readonly _settingsService: IVoidSettingsService
 	) {
 		super();
+		this._updateScheduler = this._register(new RunOnceScheduler(() => {
+			const editor = this._codeEditorService.getFocusedCodeEditor();
+			const model = editor?.getModel();
+			const position = editor?.getPosition();
+			if (model && position) {
+				void this.updateCache(model, position);
+			}
+		}, 500));
+		this._register({ dispose: () => this._cancelPendingUpdate() });
+		this._register(this._settingsService.onDidChangeState(() => {
+			if (!this._settingsService.state.globalSettings.enableAutocomplete) {
+				this._cancelPendingUpdate();
+				this._cache = [];
+			}
+		}));
 		this._modelService.getModels().forEach(model => this._subscribeToModel(model));
 		this._register(this._modelService.onModelAdded(model => this._subscribeToModel(model)));
 	}
 
+	private _cancelPendingUpdate(): void {
+		this._updateScheduler.cancel();
+		this._updateVersion++;
+		this._activeUpdate?.dispose(true);
+		this._activeUpdate = undefined;
+	}
+
 	private _subscribeToModel(model: ITextModel): void {
 		this._register(model.onDidChangeContent(() => {
+			if (!this._settingsService.state.globalSettings.enableAutocomplete) {
+				return;
+			}
 			const editor = this._codeEditorService.getFocusedCodeEditor();
-			if (editor && editor.getModel() === model) {
-				const pos = editor.getPosition();
-				if (pos) {
-					this.updateCache(model, pos);
-				}
+			if (editor && editor.getModel() === model && editor.getPosition()) {
+				this._activeUpdate?.cancel();
+				this._updateScheduler.schedule();
 			}
 		}));
 	}
 
 	public async updateCache(model: ITextModel, pos: Position): Promise<void> {
+		if (!this._settingsService.state.globalSettings.enableAutocomplete) {
+			return;
+		}
+
+		this._activeUpdate?.dispose(true);
+		const source = new CancellationTokenSource();
+		this._activeUpdate = source;
+		const version = ++this._updateVersion;
 		const snippets = new Set<string>();
-		this._snippetIntervals = []; // Reset intervals for new cache update
+		const visited: IVisitedInterval[] = [];
+		this._referenceQueriesRemaining = this._MAX_REFERENCE_QUERIES;
 
-		await this._gatherNearbySnippets(model, pos, this._NUM_LINES, 3, snippets, this._snippetIntervals);
-		await this._gatherParentSnippets(model, pos, this._NUM_LINES, 3, snippets, this._snippetIntervals);
-
-		// Convert to array and filter overlapping snippets
-		this._cache = Array.from(snippets);
+		try {
+			await this._gatherNearbySnippets(model, pos, this._NUM_LINES, 3, snippets, visited, source.token);
+			if (!source.token.isCancellationRequested) {
+				await this._gatherParentSnippets(model, pos, this._NUM_LINES, 3, snippets, visited, source.token);
+			}
+			if (!source.token.isCancellationRequested && version === this._updateVersion) {
+				this._cache = Array.from(snippets);
+			}
+		} finally {
+			if (this._activeUpdate === source) {
+				this._activeUpdate = undefined;
+			}
+			source.dispose();
+		}
 	}
 
 	public getCachedSnippets(): string[] {
@@ -138,9 +186,10 @@ class ContextGatheringService extends Disposable implements IContextGatheringSer
 		numLines: number,
 		depth: number,
 		snippets: Set<string>,
-		visited: IVisitedInterval[]
+		visited: IVisitedInterval[],
+		token: CancellationToken
 	): Promise<void> {
-		if (depth <= 0) return;
+		if (depth <= 0 || token.isCancellationRequested) return;
 
 		const startLine = Math.max(pos.lineNumber - numLines, 1);
 		const endLine = Math.min(pos.lineNumber + numLines, model.getLineCount());
@@ -148,15 +197,16 @@ class ContextGatheringService extends Disposable implements IContextGatheringSer
 
 		this._addSnippetIfNotOverlapping(model, range, snippets, visited);
 
-		const symbols = await this._getSymbolsNearPosition(model, pos, numLines);
+		const symbols = await this._getSymbolsNearPosition(model, pos, numLines, token);
 		for (const sym of symbols) {
-			const defs = await this._getDefinitionSymbols(model, sym);
+			if (token.isCancellationRequested) return;
+			const defs = await this._getDefinitionSymbols(model, sym, token);
 			for (const def of defs) {
 				const defModel = this._modelService.getModel(def.uri);
 				if (defModel) {
 					const defPos = new Position(def.range.startLineNumber, def.range.startColumn);
 					this._addSnippetIfNotOverlapping(defModel, def.range, snippets, visited);
-					await this._gatherNearbySnippets(defModel, defPos, numLines, depth - 1, snippets, visited);
+					await this._gatherNearbySnippets(defModel, defPos, numLines, depth - 1, snippets, visited, token);
 				}
 			}
 		}
@@ -168,31 +218,33 @@ class ContextGatheringService extends Disposable implements IContextGatheringSer
 		numLines: number,
 		depth: number,
 		snippets: Set<string>,
-		visited: IVisitedInterval[]
+		visited: IVisitedInterval[],
+		token: CancellationToken
 	): Promise<void> {
-		if (depth <= 0) return;
+		if (depth <= 0 || token.isCancellationRequested) return;
 
-		const container = await this._findContainerFunction(model, pos);
+		const container = await this._findContainerFunction(model, pos, token);
 		if (!container) return;
 
 		const containerRange = container.kind === SymbolKind.Method ? container.selectionRange : container.range;
 		this._addSnippetIfNotOverlapping(model, containerRange, snippets, visited);
 
-		const symbols = await this._getSymbolsNearRange(model, containerRange, numLines);
+		const symbols = await this._getSymbolsNearRange(model, containerRange, numLines, token);
 		for (const sym of symbols) {
-			const defs = await this._getDefinitionSymbols(model, sym);
+			if (token.isCancellationRequested) return;
+			const defs = await this._getDefinitionSymbols(model, sym, token);
 			for (const def of defs) {
 				const defModel = this._modelService.getModel(def.uri);
 				if (defModel) {
 					const defPos = new Position(def.range.startLineNumber, def.range.startColumn);
 					this._addSnippetIfNotOverlapping(defModel, def.range, snippets, visited);
-					await this._gatherNearbySnippets(defModel, defPos, numLines, depth - 1, snippets, visited);
+					await this._gatherNearbySnippets(defModel, defPos, numLines, depth - 1, snippets, visited, token);
 				}
 			}
 		}
 
 		const containerPos = new Position(containerRange.startLineNumber, containerRange.startColumn);
-		await this._gatherParentSnippets(model, containerPos, numLines, depth - 1, snippets, visited);
+		await this._gatherParentSnippets(model, containerPos, numLines, depth - 1, snippets, visited, token);
 	}
 
 	private _isRangeVisited(uri: string, startLine: number, endLine: number, visited: IVisitedInterval[]): boolean {
@@ -202,27 +254,28 @@ class ContextGatheringService extends Disposable implements IContextGatheringSer
 		);
 	}
 
-	private async _getSymbolsNearPosition(model: ITextModel, pos: Position, numLines: number): Promise<DocumentSymbol[]> {
+	private async _getSymbolsNearPosition(model: ITextModel, pos: Position, numLines: number, token: CancellationToken): Promise<DocumentSymbol[]> {
 		const startLine = Math.max(pos.lineNumber - numLines, 1);
 		const endLine = Math.min(pos.lineNumber + numLines, model.getLineCount());
 		const range = new Range(startLine, 1, endLine, model.getLineMaxColumn(endLine));
-		return this._getSymbolsInRange(model, range);
+		return this._getSymbolsInRange(model, range, token);
 	}
 
-	private async _getSymbolsNearRange(model: ITextModel, range: IRange, numLines: number): Promise<DocumentSymbol[]> {
+	private async _getSymbolsNearRange(model: ITextModel, range: IRange, numLines: number, token: CancellationToken): Promise<DocumentSymbol[]> {
 		const centerLine = Math.floor((range.startLineNumber + range.endLineNumber) / 2);
 		const startLine = Math.max(centerLine - numLines, 1);
 		const endLine = Math.min(centerLine + numLines, model.getLineCount());
 		const searchRange = new Range(startLine, 1, endLine, model.getLineMaxColumn(endLine));
-		return this._getSymbolsInRange(model, searchRange);
+		return this._getSymbolsInRange(model, searchRange, token);
 	}
 
-	private async _getSymbolsInRange(model: ITextModel, range: IRange): Promise<DocumentSymbol[]> {
+	private async _getSymbolsInRange(model: ITextModel, range: IRange, token: CancellationToken): Promise<DocumentSymbol[]> {
 		const symbols: DocumentSymbol[] = [];
 		const providers = this._langFeaturesService.documentSymbolProvider.ordered(model);
 		for (const provider of providers) {
+			if (token.isCancellationRequested) return symbols;
 			try {
-				const result = await provider.provideDocumentSymbols(model, CancellationToken.None);
+				const result = await provider.provideDocumentSymbols(model, token);
 				if (result) {
 					const flat = this._flattenSymbols(result);
 					const intersecting = flat.filter(sym => this._rangesIntersect(sym.range, range));
@@ -234,16 +287,19 @@ class ContextGatheringService extends Disposable implements IContextGatheringSer
 		}
 		// Also check reference providers.
 		const refProviders = this._langFeaturesService.referenceProvider.ordered(model);
-		for (let line = range.startLineNumber; line <= range.endLineNumber; line++) {
+		for (let line = range.startLineNumber; line <= range.endLineNumber && this._referenceQueriesRemaining > 0; line++) {
 			const content = model.getLineContent(line);
 			const words = content.match(/[a-zA-Z_]\w*/g) || [];
 			for (const word of words) {
+				if (token.isCancellationRequested || this._referenceQueriesRemaining <= 0) return symbols;
 				const startColumn = content.indexOf(word) + 1;
 				const pos = new Position(line, startColumn);
 				if (!this._positionInRange(pos, range)) continue;
 				for (const provider of refProviders) {
+					if (token.isCancellationRequested || this._referenceQueriesRemaining <= 0) return symbols;
+					this._referenceQueriesRemaining--;
 					try {
-						const refs = await provider.provideReferences(model, pos, { includeDeclaration: true }, CancellationToken.None);
+						const refs = await provider.provideReferences(model, pos, { includeDeclaration: true }, token);
 						if (refs) {
 							const filtered = refs.filter(ref => this._rangesIntersect(ref.range, range));
 							for (const ref of filtered) {
@@ -295,13 +351,14 @@ class ContextGatheringService extends Disposable implements IContextGatheringSer
 	}
 
 	// Get definition symbols for a given symbol.
-	private async _getDefinitionSymbols(model: ITextModel, symbol: DocumentSymbol): Promise<(DocumentSymbol & { uri: URI })[]> {
+	private async _getDefinitionSymbols(model: ITextModel, symbol: DocumentSymbol, token: CancellationToken): Promise<(DocumentSymbol & { uri: URI })[]> {
 		const pos = new Position(symbol.range.startLineNumber, symbol.range.startColumn);
 		const providers = this._langFeaturesService.definitionProvider.ordered(model);
 		const defs: (DocumentSymbol & { uri: URI })[] = [];
 		for (const provider of providers) {
+			if (token.isCancellationRequested) break;
 			try {
-				const res = await provider.provideDefinition(model, pos, CancellationToken.None);
+				const res = await provider.provideDefinition(model, pos, token);
 				if (res) {
 					const links = Array.isArray(res) ? res : [res];
 					defs.push(...links.map(link => ({
@@ -322,13 +379,13 @@ class ContextGatheringService extends Disposable implements IContextGatheringSer
 		return defs;
 	}
 
-	private async _findContainerFunction(model: ITextModel, pos: Position): Promise<DocumentSymbol | null> {
+	private async _findContainerFunction(model: ITextModel, pos: Position, token: CancellationToken): Promise<DocumentSymbol | null> {
 		const searchRange = new Range(
 			Math.max(pos.lineNumber - 1, 1), 1,
 			Math.min(pos.lineNumber + 1, model.getLineCount()),
 			model.getLineMaxColumn(pos.lineNumber)
 		);
-		const symbols = await this._getSymbolsInRange(model, searchRange);
+		const symbols = await this._getSymbolsInRange(model, searchRange, token);
 		const funcs = symbols.filter(s =>
 			(s.kind === SymbolKind.Function || s.kind === SymbolKind.Method) &&
 			this._positionInRange(pos, s.range)
