@@ -53,7 +53,13 @@ import type { AskQuestionItem, AskQuestionResult, TodoWriteItem } from './chatTh
 
 // PARAMS OF TOOL CALL
 export type BuiltinToolCallParams = {
-	'Read': { uri: URI, offset: number, limit: number },
+	'Read': {
+		uri: URI,
+		offset: number,
+		limit: number,
+		/** Set by the validator when the model omitted `limit` (context-sized default applies). */
+		limitWasOmitted?: boolean,
+	},
 	'Glob': { globPattern: string, targetDirectory: URI | null },
 	'Grep': { pattern: string, path: URI | null, glob: string | null, outputMode: GrepOutputMode, beforeContext: number, afterContext: number, caseInsensitive: boolean, type: string | null, headLimit: number | null, offset: number, multiline: boolean },
 	'CodebaseSearch': { query: string, path: URI | null, topK: number },
@@ -184,6 +190,13 @@ export interface IToolsService {
 	 * each builtin tool call and reset to null in the finally block. #4.
 	 */
 	currentToolThreadId: string | null;
+	/**
+	 * Character budget for the whole request of the tool call currently executing, as derived
+	 * from the active model's capabilities. Null when the model is unknown; tools then fall back
+	 * to their conservative defaults. Used to size large tool results (e.g. Read) so a big
+	 * context window is actually usable, while the same hard safety caps still apply.
+	 */
+	currentToolInputBudgetChars: number | null;
 }
 
 export const IToolsService = createDecorator<IToolsService>('ToolsService');

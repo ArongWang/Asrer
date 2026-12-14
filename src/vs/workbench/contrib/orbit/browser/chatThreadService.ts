@@ -17,6 +17,7 @@ import { AnthropicReasoning, getErrorMessage, LLMUsage, RawToolCallObj, RawToolP
 import { generateUuid, isUUID } from '../../../../base/common/uuid.js';
 import { FeatureName, ModelSelection, ModelSelectionOptions } from '../common/orbitSettingsTypes.js';
 import { getModelCapabilities } from '../common/modelCapabilities.js';
+import { computeInputBudgetChars } from '../common/toolOutputBudget.js';
 import { selectCompactionBoundary } from '../common/compactionHelpers.js';
 import { IVoidSettingsService } from '../common/orbitSettingsService.js';
 import { mapWithConcurrency, withTimeout } from '../common/asyncUtils.js';
@@ -1886,6 +1887,22 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 		return { modelSelection, modelSelectionOptions }
 	}
 
+	/**
+	 * Character budget of the request currently running, used to size large tool results (e.g.
+	 * Read) against the active model instead of a fixed constant. Returns null when the model is
+	 * unknown so tools keep their conservative defaults.
+	 */
+	private _toolInputBudgetCharsFor = (modelSelection: ModelSelection | null): number | null => {
+		if (!modelSelection) return null
+		const caps = getModelCapabilities(modelSelection.providerName, modelSelection.modelName, this._settingsService.state.overridesOfModel)
+		const chars = computeInputBudgetChars({
+			contextWindow: caps.contextWindow,
+			reservedOutputTokenSpace: caps.reservedOutputTokenSpace,
+			maxInputTokens: caps.maxInputTokens,
+		})
+		return chars > 0 ? chars : null
+	}
+
 
 
 	private _swapOutLatestStreamingToolWithResult = (threadId: string, tool: ChatMessage & { role: 'tool' }) => {
@@ -2346,6 +2363,12 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 				// Tie workspace-folder resolution (Glob/Grep/CodebaseSearch/Shell cwd)
 				// to THIS executing thread, not whichever thread the user is viewing.
 				this._toolsService.currentToolThreadId = threadId;
+				// Size large tool results (Read) against the model that is driving this turn.
+				this._toolsService.currentToolInputBudgetChars = this._toolInputBudgetCharsFor(
+					(!opts.preapproved && opts.executionContext?.modelSelection)
+					|| this._settingsService.state.modelSelectionOfFeature.Chat
+					|| null
+				);
 				const toolParamsForCall = builtinToolName === 'task'
 					? { ...(toolParams as BuiltinToolCallParams['task']), internalToolId: toolId, internalThreadId: threadId }
 					: toolParams
@@ -2360,6 +2383,7 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 						this._toolsService.currentShellThreadId = null;
 					}
 					this._toolsService.currentToolThreadId = null;
+					this._toolsService.currentToolInputBudgetChars = null;
 				}
 				const interruptor = () => { interrupted = true; interruptTool?.() }
 				resolveInterruptor(interruptor)

@@ -33,6 +33,7 @@ import {
 	sliceFileLines,
 	validateReadToolParams,
 } from '../common/readFileToolHelpers.js'
+import { readLimitsForInputBudget } from '../common/toolOutputBudget.js'
 import { updatePlanSection, addTodoToChecklist, markTodoComplete, isValidSectionName, PlanSection, injectOverviewIntoPlan, validateTodos, TodoItem as PlanTodoItem } from '../common/planTemplate.js'
 import {
 	applyStringReplaceToContent,
@@ -196,6 +197,7 @@ export class ToolsService implements IToolsService {
 	 * Glob/Grep/Shell run against whatever thread the user is now viewing.
 	 */
 	public currentToolThreadId: string | null = null;
+	public currentToolInputBudgetChars: number | null = null;
 
 	// Mutex to serialize mutating/terminal tool calls
 	private _mutatingToolInProgress: boolean = false;
@@ -524,7 +526,10 @@ export class ToolsService implements IToolsService {
 
 
 		this.callTool = {
-			Read: async ({ uri, offset, limit }) => {
+			Read: async ({ uri, offset, limit, limitWasOmitted }) => {
+				// Capture the request budget before any await: parallel tool calls reset the shared
+				// field when they finish, so reading it later could see a nulled-out value.
+				const inputBudgetChars = this.currentToolInputBudgetChars
 				await assertAgentPathSafe(uri)
 				const ext = fileExtensionFromUri(uri)
 
@@ -571,7 +576,11 @@ export class ToolsService implements IToolsService {
 					return { result: { kind: 'text', fileContents: '', totalNumLines: 0, firstLineNumber: 1 } }
 				}
 
-				const { contentLines, startLineIndex, totalNumLines, lineTruncatedCount, stoppedByCharLimit } = sliceFileLines(raw, offset, limit)
+				// Size the result against the model's request budget so a large context window can read
+				// more in one call. Hard caps still apply, and unknown models keep the conservative defaults.
+				const { maxChars, maxLines } = readLimitsForInputBudget(inputBudgetChars)
+				const effectiveLimit = limitWasOmitted ? Math.max(limit, maxLines) : limit
+				const { contentLines, startLineIndex, totalNumLines, lineTruncatedCount, stoppedByCharLimit } = sliceFileLines(raw, offset, effectiveLimit, maxChars)
 				return {
 					result: {
 						kind: 'text',

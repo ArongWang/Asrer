@@ -7,11 +7,17 @@ import * as crypto from 'crypto';
 import { IAsterUpdateManifest, orbitManifestSigningPayload } from '../common/orbitUpdateManifest.js';
 
 // Public key only — safe to ship in source. The matching private key is
-// held outside this repo as orbit-update-private.pem / ORBIT_UPDATE_SIGNING_KEY
+// held outside this repo as aster-update-private.pem / ORBIT_UPDATE_SIGNING_KEY
 // (never commit the PEM). See scripts/update-latest-json.js for signing.
-// Rotated for v0.5.0 so Mac builds on main and the published manifest share
-// one key (prior Windows KEY_B signatures did not verify against main's KEY_A).
-const ORBIT_UPDATE_PUBLIC_KEY_BASE64 = 'yB0jmEMM2ixRTT6kErwnirlg/BI//HY+YBkyS9OfneE=';
+//
+// Key history:
+//   v0.5.0  yB0jmEMM…OfneE= (inherited from upstream Orbit; private key lost,
+//           and the published 0.5.4 manifest never verified against it)
+//   v1.1.4  rotated to this key. Builds at or below 1.1.3 embed the old key, so
+//           they cannot verify manifests signed from here on — they were already
+//           unable to auto-update, so those users need one manual install.
+// Keep in sync with PUBLIC_KEY_BASE64 in scripts/verify-update-manifest.js.
+const ORBIT_UPDATE_PUBLIC_KEY_BASE64 = 'QfQmySSqmCMbsX/L1/IcnM0g9+a09uW+1APcfvytwog=';
 
 function toSpkiDer(rawPublicKey: Buffer): Buffer {
 	// Ed25519 SubjectPublicKeyInfo prefix for a raw 32-byte public key (RFC 8410).

@@ -22,6 +22,8 @@ import { IVoidNativeNotificationService } from './nativeNotificationService.js';
 import { withTimeout } from '../common/asyncUtils.js';
 import { CancellationTokenSource } from '../../../../base/common/cancellation.js';
 import { getPathAccessApprovalReason } from '../common/agentToolSecurity.js';
+import { getModelCapabilities } from '../common/modelCapabilities.js';
+import { computeInputBudgetChars } from '../common/toolOutputBudget.js';
 import { IChatThreadService } from './chatThreadService.js';
 
 export interface ISubAgentService {
@@ -490,6 +492,17 @@ export class SubAgentService extends Disposable implements ISubAgentService {
 						// Scope Glob/Grep/Shell/CodebaseSearch to THIS parent thread —
 						// not whichever thread the user is currently viewing.
 						toolsService.currentToolThreadId = threadId;
+						// Size large tool results (Read) against the model this sub-agent runs on.
+						toolsService.currentToolInputBudgetChars = (() => {
+							if (!modelSelection) return null;
+							const caps = getModelCapabilities(modelSelection.providerName, modelSelection.modelName, overridesOfModel);
+							const chars = computeInputBudgetChars({
+								contextWindow: caps.contextWindow,
+								reservedOutputTokenSpace: caps.reservedOutputTokenSpace,
+								maxInputTokens: caps.maxInputTokens,
+							});
+							return chars > 0 ? chars : null;
+						})();
 						if (builtinName === 'Shell') {
 							toolsService.currentShellThreadId = threadId;
 						}
@@ -506,6 +519,7 @@ export class SubAgentService extends Disposable implements ISubAgentService {
 								toolsService.currentShellThreadId = null;
 							}
 							toolsService.currentToolThreadId = null;
+							toolsService.currentToolInputBudgetChars = null;
 						}
 					} else {
 						const agentWorkspaceId = this._getChatThreadService().getThread(threadId)?.agentWorkspaceId;

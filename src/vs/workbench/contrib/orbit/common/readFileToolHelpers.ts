@@ -75,6 +75,8 @@ export type ReadToolValidatedParams = {
 	uri: URI;
 	offset: number;
 	limit: number;
+	/** True when the model omitted `limit`, so the caller may substitute a context-sized default. */
+	limitWasOmitted: boolean;
 };
 
 const isFalsy = (value: unknown) => !value || value === 'null' || value === 'undefined';
@@ -129,13 +131,14 @@ export const validateReadToolParams = (params: RawToolParamsObj): ReadToolValida
 	assertNoParentTraversal(uri);
 	const offset = parseInteger(params.offset, 0);
 	const limitRaw = params.limit;
-	const limit = isFalsy(limitRaw) ? READ_FILE_DEFAULT_LIMIT : parseInteger(limitRaw, READ_FILE_DEFAULT_LIMIT);
+	const limitWasOmitted = isFalsy(limitRaw);
+	const limit = limitWasOmitted ? READ_FILE_DEFAULT_LIMIT : parseInteger(limitRaw, READ_FILE_DEFAULT_LIMIT);
 
 	if (!Number.isInteger(limit) || limit < 1) {
 		throw new Error(`Invalid 'limit': must be a positive integer`);
 	}
 
-	return { uri, offset, limit };
+	return { uri, offset, limit, limitWasOmitted };
 };
 
 export type SliceFileLinesResult = {
@@ -155,7 +158,7 @@ export type SliceFileLinesResult = {
  * - positive offset → 1-indexed start line
  * - negative offset → count backwards from end (-1 = last line)
  */
-export const sliceFileLines = (rawContent: string, offset: number, limit: number): SliceFileLinesResult => {
+export const sliceFileLines = (rawContent: string, offset: number, limit: number, maxTotalChars: number = READ_FILE_MAX_TOTAL_CHARS): SliceFileLinesResult => {
 	if (rawContent.length === 0) {
 		return { contentLines: [], startLineIndex: 0, endLineIndex: 0, totalNumLines: 0, lineTruncatedCount: 0, stoppedByCharLimit: false };
 	}
@@ -184,7 +187,7 @@ export const sliceFileLines = (rawContent: string, offset: number, limit: number
 		}
 		// Always include at least the first line so we never return an empty
 		// slice for a single over-long line.
-		if (contentLines.length > 0 && totalChars + line.length > READ_FILE_MAX_TOTAL_CHARS) {
+		if (contentLines.length > 0 && totalChars + line.length > maxTotalChars) {
 			stoppedByCharLimit = true;
 			break;
 		}
