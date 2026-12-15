@@ -937,7 +937,11 @@
 .void-agent-workspace-explorer-row:hover {
 	background: var(--vscode-list-hoverBackground);
 }
-.void-agent-workspace-explorer-row.void-selected,
+.void-agent-workspace-explorer-row.void-selected {
+	background: var(--vscode-list-inactiveSelectionBackground, var(--vscode-list-hoverBackground));
+	color: var(--vscode-list-inactiveSelectionForeground, var(--vscode-foreground));
+}
+.void-agent-workspace-explorer-tree:focus-within .void-agent-workspace-explorer-row.void-selected,
 .void-agent-workspace-explorer-row:focus {
 	background: var(--vscode-list-activeSelectionBackground, var(--vscode-list-hoverBackground));
 	color: var(--vscode-list-activeSelectionForeground, var(--vscode-foreground));
