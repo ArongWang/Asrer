@@ -279,6 +279,89 @@ const getOptionsAtPath = async (accessor: ReturnType<typeof useAccessor>, path: 
 
 }
 
+/** One resource result for the rich composer's `@` menu. */
+export type ComposerResourceOption = {
+	uri: URI;
+	kind: 'file' | 'folder';
+	label: string;
+	/** Workspace-relative path, shown next to the label in the menu. */
+	pathLabel: string;
+};
+
+/**
+ * Flat file/folder search used by the rich composer's `@` menu (the classic textarea composer
+ * uses the breadcrumb `getOptionsAtPath` menu instead). Returns files plus the folders they
+ * live in, best match first.
+ */
+export const searchComposerResources = async (
+	accessor: ReturnType<typeof useAccessor>,
+	query: string,
+): Promise<ComposerResourceOption[]> => {
+	const toolsService = accessor.get('IToolsService');
+	let uris: URI[] = [];
+	try {
+		const result = await toolsService.callTool.Glob({
+			globPattern: toFilenameSearchGlobPattern(query),
+			targetDirectory: null,
+		});
+		uris = (await result.result).uris;
+	} catch (error) {
+		console.error('Error searching resources for the composer:', error);
+		return [];
+	}
+
+	const options: ComposerResourceOption[] = [];
+	const seenFolders = new Set<string>();
+	const workspaceFolders = accessor.get('IWorkspaceContextService').getWorkspace().folders;
+	for (const uri of uris.slice(0, 60)) {
+		const pathLabel = getRelativeWorkspacePath(accessor, uri);
+		options.push({
+			uri,
+			kind: 'file',
+			label: getAbbreviatedName(pathLabel),
+			pathLabel,
+		});
+
+		const lastSlash = pathLabel.lastIndexOf('/');
+		if (lastSlash <= 0) {
+			continue;
+		}
+		const relativeFolderPath = pathLabel.slice(0, lastSlash);
+		const root = [...workspaceFolders]
+			.sort((a, b) => b.uri.fsPath.length - a.uri.fsPath.length)
+			.find(folder => {
+				const rootPath = folder.uri.fsPath.replace(/\/+$/, '');
+				return uri.fsPath === rootPath || uri.fsPath.startsWith(`${rootPath}/`);
+			});
+		if (!root) {
+			continue;
+		}
+		const folderPath = workspaceFolders.length > 1
+			? relativeFolderPath.slice(root.name.length).replace(/^\/+/, '')
+			: relativeFolderPath;
+		if (!folderPath || seenFolders.has(`${root.uri.toString()}:${folderPath}`)) {
+			continue;
+		}
+		seenFolders.add(`${root.uri.toString()}:${folderPath}`);
+		try {
+			const folderUri = URI.joinPath(root.uri, folderPath);
+			const folderPathLabel = getRelativeWorkspacePath(accessor, folderUri);
+			if (!options.some(option => option.kind === 'folder' && option.uri.toString() === folderUri.toString())) {
+				options.push({
+					uri: folderUri,
+					kind: 'folder',
+					label: getAbbreviatedName(folderPathLabel),
+					pathLabel: folderPathLabel,
+				});
+			}
+		} catch {
+			// Non-fatal: the file entry is already listed.
+		}
+	}
+
+	return options.slice(0, numOptionsToShow);
+};
+
 
 
 export type TextAreaFns = { setValue: (v: string) => void, enable: () => void, disable: () => void }

@@ -167,18 +167,10 @@ export class MCPChannel implements IServerChannel {
 	}
 
 	/**
-	 * Emits add events for every enabled built-in server. Called once after the
-	 * renderer's IMCPService connects, so built-in tools appear alongside
-	 * external MCP tools without requiring a config-file change.
+	 * Emits the current state of every built-in server after the renderer connects.
 	 */
 	emitBuiltinServers(): void {
-		if (!this.builtinRegistry) {
-			return;
-		}
-		for (const { name, server } of this.builtinRegistry.listEnabledServers()) {
-			this._knownBuiltinNames.add(name);
-			this.mcpEmitters.serverEvent.onAdd.fire({ response: { name, newServer: server } });
-		}
+		this.builtinRegistry?.emitAll();
 	}
 
 	// browser uses this to listen for changes
@@ -208,6 +200,9 @@ export class MCPChannel implements IServerChannel {
 			else if (command === 'toggleMCPServer') {
 				await this._toggleMCPServer(params.serverName, params.isOn)
 			}
+			else if (command === 'reloadMCPServer') {
+				await this._reloadMCPServer(params.serverName)
+			}
 		else if (command === 'callTool') {
 			const p: MCPToolCallParams = params
 			const response = await this._safeCallTool(p.serverName, p.toolName, p.params, cancellationToken)
@@ -226,6 +221,7 @@ export class MCPChannel implements IServerChannel {
 			// a restart (avoiding Cursor's toggle-requires-restart bug).
 			this._browserAutomationEnabled = params?.enabled === true
 			this._onBrowserAutomationEnabledChange?.(this._browserAutomationEnabled)
+			this.builtinRegistry?.emitAll()
 		}
 		else if (command === 'getBuiltinInstructions') {
 			// Returns the MCP instructions text for a built-in server, used to
@@ -239,7 +235,8 @@ export class MCPChannel implements IServerChannel {
 		}
 		}
 		catch (e) {
-			console.error('mcp channel: Call Error:', e)
+			console.error('mcp channel: Call Error:', e);
+			throw e;
 		}
 	}
 
@@ -504,6 +501,27 @@ export class MCPChannel implements IServerChannel {
 		console.log(`Closed MCP server ${serverName}`);
 	}
 
+
+	private async _reloadMCPServer(serverName: string): Promise<void> {
+		const entry = this.infoOfClientId[serverName];
+		if (!entry) {
+			this.emitBuiltinServers();
+			return;
+		}
+		const wasEnabled = entry.mcpServer.status !== 'offline';
+		const prevServer = entry.mcpServer;
+		this.mcpEmitters.serverEvent.onUpdate.fire({ response: { name: serverName, newServer: { status: 'loading', tools: [] }, prevServer } });
+		await this._closeClient(serverName);
+		try {
+			const next = await this._createClient(entry.mcpServerEntryJSON, serverName, wasEnabled);
+			this.infoOfClientId[serverName] = next;
+			this.mcpEmitters.serverEvent.onUpdate.fire({ response: { name: serverName, newServer: next.mcpServer, prevServer } });
+		} catch (error) {
+			const failed: MCPServerError = { status: 'error', error: error instanceof Error ? error.message : String(error), command: entry.mcpServer.command };
+			this.infoOfClientId[serverName] = { ...entry, mcpServer: failed };
+			this.mcpEmitters.serverEvent.onUpdate.fire({ response: { name: serverName, newServer: failed, prevServer } });
+		}
+	}
 
 	private async _toggleMCPServer(serverName: string, isOn: boolean) {
 		const entry = this.infoOfClientId[serverName]

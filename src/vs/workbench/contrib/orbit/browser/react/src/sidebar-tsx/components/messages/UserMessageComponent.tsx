@@ -316,8 +316,8 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 			// mounted in the IDE and Agents window simultaneously, so the service's
 			// legacy single mounted ref is not sufficient to choose the right surface.
 			connectedDocument.defaultView?.requestAnimationFrame(() => {
-				const composer = connectedDocument.querySelector<HTMLTextAreaElement>(
-					'textarea[data-orbit-thread-composer="true"]',
+				const composer = connectedDocument.querySelector<HTMLElement>(
+					'[data-orbit-thread-composer="true"]',
 				)
 				focusInConnectedWindow(composer)
 				scrollActions?.scrollToTurnAnchor()

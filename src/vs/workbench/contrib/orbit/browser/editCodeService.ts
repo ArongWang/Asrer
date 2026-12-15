@@ -1682,7 +1682,9 @@ class EditCodeService extends Disposable implements IEditCodeService {
 				// Unreachable: the caller only picks this branch for a real CtrlKZone.
 				if (!ctrlKZoneIfQuickEdit) throw new Error('QuickEdit zone is missing')
 				const { _mountInfo } = ctrlKZoneIfQuickEdit
-				const instructions = _mountInfo?.textAreaRef.current?.value ?? ''
+				// Quick Edit always mounts the plain textarea composer.
+				const quickEditComposer = _mountInfo?.textAreaRef.current as HTMLTextAreaElement | null | undefined
+				const instructions = quickEditComposer?.value ?? ''
 
 				const startLine = startRange === 'fullFile' ? 1 : startRange[0]
 				const endLine = startRange === 'fullFile' ? model.getLineCount() : startRange[1]

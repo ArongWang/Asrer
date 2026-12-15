@@ -3514,3 +3514,134 @@ select:-webkit-autofill:focus {
 		grid-template-columns: 1fr;
 	}
 }
+
+/* ---------------------------------------------------------------------------
+   Rich chat composer (contentEditable) with inline file/folder chips.
+
+   Chips are real DOM inside the editable element (not React children) so the
+   browser keeps caret movement, deletion and undo native. They are styled via
+   data attributes: class names can be rewritten by scope-tailwind, attributes
+   cannot.
+   --------------------------------------------------------------------------- */
+.void-composer-editor {
+	position: relative;
+	display: block;
+	width: 100%;
+	max-height: 500px;
+	overflow-y: auto;
+	outline: none !important;
+	box-shadow: none !important;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+	line-height: 1.45;
+	color: var(--vscode-input-foreground, var(--void-fg-1));
+	caret-color: var(--vscode-input-foreground, var(--void-fg-1));
+}
+
+.void-composer-editor[data-composer-empty='true']::before {
+	content: attr(data-placeholder);
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block-start: 0;
+	color: var(--void-fg-4);
+	opacity: 0.65;
+	pointer-events: none;
+	user-select: none;
+}
+
+.void-composer-editor:focus,
+.void-composer-editor:focus-visible {
+	outline: none !important;
+	box-shadow: none !important;
+}
+
+[data-composer-chip='true'] {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	box-sizing: border-box;
+	min-height: 1.45em;
+	max-width: min(260px, 100%);
+	vertical-align: middle;
+	line-height: 1;
+	margin: 0 1px;
+	padding: 0 4px 0 2px;
+	white-space: nowrap;
+	font-size: 0.95em;
+	color: var(--void-fg-1);
+	background: var(--void-bg-2, var(--vscode-input-background));
+	border: 1px solid var(--void-border-2);
+	border-radius: 4px;
+	cursor: default;
+}
+
+[data-composer-chip='true']:hover,
+[data-composer-chip='true']:focus-within {
+	border-color: var(--void-border-1);
+	background: var(--void-bg-3, var(--void-dropdown-hover-bg));
+}
+
+.void-composer-editor[data-drag-over='true'] {
+	outline: 1px dashed var(--void-border-1);
+	outline-offset: 2px;
+	background: color-mix(in srgb, var(--void-bg-2) 45%, transparent);
+}
+
+.void-composer-drop-message {
+	position: absolute;
+	inset-block-end: 100%;
+	inset-inline-start: 0;
+	z-index: 101;
+	padding: 3px 7px;
+	color: var(--void-fg-2);
+	background: var(--void-bg-1);
+	border: 1px solid var(--void-border-2);
+	border-radius: 4px;
+	font-size: 11px;
+	pointer-events: none;
+}
+
+[data-composer-chip='true']:focus-visible {
+	outline: 1px solid var(--void-border-1);
+	outline-offset: 1px;
+}
+
+[data-composer-chip-remove='true'] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 12px;
+	height: 12px;
+	margin: 0 1px 0 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	color: var(--void-fg-3);
+	background: transparent;
+	font: inherit;
+	font-size: 13px;
+	line-height: 10px;
+	cursor: pointer;
+}
+
+[data-composer-chip-remove='true']:hover,
+[data-composer-chip-remove='true']:focus-visible {
+	color: var(--void-fg-1);
+	background: var(--void-bg-3, var(--void-dropdown-hover-bg));
+	outline: none;
+}
+
+[data-composer-chip-icon='true'] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+}
+
+[data-composer-chip-label='true'] {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

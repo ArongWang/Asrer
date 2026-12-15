@@ -52,6 +52,10 @@ export interface IMCPService {
 	/** Opens the mcp.json for the given scope (defaults to user) in the editor. */
 	revealMCPConfigFile(scope?: MCPScope, projectFolderUri?: string): Promise<void>;
 	toggleServerIsOn(serverName: string, isOn: boolean): Promise<void>;
+	/** Re-read MCP configs and refresh all configured server connections. */
+	refreshMCPServers(): Promise<void>;
+	/** Restart one configured MCP server without changing its enabled state. */
+	reloadMCPServer(serverName: string): Promise<void>;
 	/** Run the OAuth login for a remote server that reported 'needs-auth'. */
 	authenticateMCPServer(serverName: string): Promise<{ ok: boolean; error?: string }>;
 
@@ -646,7 +650,7 @@ class MCPService extends Disposable implements IMCPService {
 		const combinedUserStateOfName: MCPUserStateOfName = {}
 		for (const [name, isOn] of Object.entries(runtimeIsOn)) { combinedUserStateOfName[name] = { isOn } }
 
-		this.channel.call('refreshMCPServers', {
+		await this.channel.call('refreshMCPServers', {
 			mcpConfigFileJSON: { mcpServers: runtimeServers },
 			addedServerNames,
 			removedServerNames,
@@ -671,6 +675,25 @@ class MCPService extends Disposable implements IMCPService {
 			toolResultStr = JSON.stringify(result)
 		}
 		return toolResultStr
+	}
+
+	public async refreshMCPServers(): Promise<void> {
+		await this._refreshMCPServers();
+		await this.channel.call('emitBuiltinServers', {});
+	}
+
+	public async reloadMCPServer(serverName: string): Promise<void> {
+		const runtimeName = this.logicalRuntimeNameByContext.get(IDE_MCP_CONTEXT)?.[serverName] ?? serverName;
+		const current = this.runtimeServerOfName[runtimeName];
+		if (this.knownExternalRuntimeNames.has(runtimeName)) {
+			this._setRuntimeMCPServerState(runtimeName, { status: 'loading', tools: [] });
+			await this.channel.call('reloadMCPServer', { serverName: runtimeName });
+		} else {
+			await this.channel.call('emitBuiltinServers', {});
+		}
+		if (!current) {
+			await this._refreshMCPServers();
+		}
 	}
 
 	// toggle MCP server and persist isOn in the right store for its scope

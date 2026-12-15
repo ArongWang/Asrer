@@ -9,11 +9,12 @@ import { ProviderName, providerNames, displayInfoOfProviderName, displayInfoOfFe
 import ErrorBoundary from '../sidebar-tsx/ErrorBoundary.js'
 import { VoidButtonBgDarken, VoidCustomDropdownBox, VoidInputBox2, VoidSimpleInputBox, VoidSwitch } from '../util/inputs.js'
 import { useAccessor, useIsDark, useSettingsState } from '../util/services.js'
-import { X, RefreshCw, Loader2, Check, Asterisk, Plus, Boxes, Cloud, Sparkles, Settings2, Puzzle, LayoutList, BookOpen, Bot, Trash2, Download, Search, Pause, Play, AlertTriangle, Database, type LucideIcon } from 'lucide-react'
+import { X, RefreshCw, Loader2, Check, Asterisk, Plus, Boxes, Cloud, Sparkles, Settings2, Puzzle, LayoutList, BookOpen, Bot, Trash2, Download, Search, Pause, Play, AlertTriangle, Database, ExternalLink, type LucideIcon } from 'lucide-react'
 import { listSkills, onSkillsChanged } from '../../../../common/skillRegistry.js'
 import type { SkillDefinition } from '../../../../common/orbitSkillTypes.js'
 import { listSubAgents, type ResolvedSubAgentDefinition } from '../../../../common/subAgentRegistry.js'
 import { URI } from '../../../../../../../base/common/uri.js'
+import { ConfigurationTarget } from '../../../../../../../platform/configuration/common/configuration.js';
 import { ModelDropdown } from './ModelDropdown.js'
 import { ChatMarkdownRender } from '../markdown/ChatMarkdownRender.js'
 import { WarningBox } from './WarningBox.js'
@@ -24,6 +25,7 @@ import Severity from '../../../../../../../base/common/severity.js'
 import { getModelCapabilities, modelOverrideKeys, ModelOverrides } from '../../../../common/modelCapabilities.js';
 import { TransferEditorType, TransferFilesInfo } from '../../../extensionTransferTypes.js';
 import { MCPServer } from '../../../../common/mcpServiceTypes.js';
+import { MCPScope, IMCPService } from '../../../../common/mcpService.js';
 import { useMCPServiceState } from '../util/services.js';
 import { consumePendingAsterSettingsTab } from '../../../orbitSettingsNavigation.js';
 import { ProvidersSection } from './ProvidersSection.js';
@@ -808,101 +810,129 @@ export const OneClickSwitchButton = ({ fromEditor = 'VS Code', className = '' }:
 
 // full settings
 
+const MCPStatusBadge = ({ status }: { status: MCPServer['status'] }) => {
+	const config: Record<MCPServer['status'], { label: string; classes: string; dot: string }> = {
+		loading: { label: t('settings.mcp.status.loading'), classes: 'border-sky-500/20 bg-sky-500/10 text-sky-400', dot: 'bg-sky-400 animate-pulse' },
+		success: { label: t('settings.mcp.status.running'), classes: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400', dot: 'bg-emerald-400' },
+		offline: { label: t('settings.mcp.status.stopped'), classes: 'border-void-border-2 bg-void-bg-1 text-void-fg-3', dot: 'bg-void-fg-3' },
+		'needs-auth': { label: t('settings.mcp.status.auth'), classes: 'border-red-500/20 bg-red-500/10 text-red-400', dot: 'bg-red-400' },
+		error: { label: t('settings.mcp.status.error'), classes: 'border-red-500/20 bg-red-500/10 text-red-400', dot: 'bg-red-400' },
+	};
+	const item = config[status];
+	return <span className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold ${item.classes}`}>
+		<span aria-hidden='true' className={`size-2 rounded-full ring-2 ring-current/20 ${item.dot}`} />{item.label}
+	</span>;
+};
+
 // MCP Server component
-const MCPServerComponent = ({ name, server }: { name: string, server: MCPServer }) => {
+const MCPServerComponent = ({ name, server, scope, isOn }: { name: string, server: MCPServer, scope?: MCPScope, isOn: boolean }) => {
 	const accessor = useAccessor();
 	const mcpService = accessor.get('IMCPService');
-
-	const voidSettings = useSettingsState()
-	const isOn = voidSettings.mcpUserStateOfName[name]?.isOn
-
-	const removeUniquePrefix = (name: string) => name.split('_').slice(1).join('_')
+	const dialogService = accessor.get('IDialogService');
+	const [busy, setBusy] = useState(false);
+	const settingsState = useSettingsState();
+	const canManage = scope !== undefined;
+	const isBrowserAutomation = name === 'orbit-ide-browser';
+	const removeUniquePrefix = (name: string) => name.split('_').slice(1).join('_');
+	const runAction = async (action: () => Promise<void>) => {
+		setBusy(true);
+		try { await action(); }
+		catch (error) {
+			accessor.get('INotificationService').notify({ message: t('settings.mcp.actionFailed'), source: error instanceof Error ? error.message : String(error), severity: Severity.Error });
+		} finally { setBusy(false); }
+	};
+	const removeServer = async () => {
+		if (!scope) return;
+		const result = await dialogService.confirm({
+			type: 'warning',
+			message: t('settings.mcp.remove.title', { name }),
+			detail: t('settings.mcp.remove.detail'),
+			primaryButton: t('settings.mcp.remove.confirm'),
+		});
+		if (result.confirmed) await runAction(() => mcpService.removeMCPServer(name, scope, mcpService.state.projectFolderOfName[name]));
+	};
 
 	return (
-		<div className={`@@provider-card my-2${server.status === 'success' ? ' @@configured' : ''}`}>
-			<div className="@@provider-card-body">
-				<div className="@@settings-card-row">
-					<div className="flex items-center gap-2 min-w-0">
-						<div className={`@@settings-status-dot${server.status === 'success' ? '' : ''}`} />
-						<div className="@@settings-card-label truncate">{name}</div>
-					</div>
-					<VoidSwitch
-						value={isOn ?? false}
-						size='xs'
-						disabled={server.status === 'error'}
-						onChange={() => mcpService.toggleServerIsOn(name, !isOn)}
-					/>
+		<div className='group border-b border-void-border-3 last:border-b-0 px-4 py-3.5 transition-colors hover:bg-[color-mix(in_srgb,var(--void-fg-1)_3%,transparent)]'>
+			<div className='flex items-start gap-3'>
+				<div className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg border ${server.status === 'success' ? 'border-emerald-500/15 bg-emerald-500/8 text-emerald-400' : 'border-void-border-3 bg-void-bg-1 text-void-fg-3'}`}>
+					<Puzzle className='size-4' aria-hidden='true' />
 				</div>
-
-				{isOn && (
-					<div className="mt-3">
-						<div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
-							{(server.tools ?? []).length > 0 ? (
-								(server.tools ?? []).map((tool: { name: string; description?: string }) => (
-									<span
-										key={tool.name}
-										className="px-2 py-0.5 text-void-fg-3 rounded text-xs"
-										style={{ background: 'color-mix(in srgb, var(--void-fg-1) 5%, transparent)' }}
-
-										data-tooltip-id='void-tooltip'
-										data-tooltip-content={tool.description || ''}
-										data-tooltip-class-name='void-max-w-[300px]'
-									>
-										{removeUniquePrefix(tool.name)}
-									</span>
-								))
-							) : (
-								<span className="text-xs text-void-fg-3">{t('settings.mcp.noTools')}</span>
-							)}
-						</div>
+				<div className='min-w-0 flex-1'>
+					<div className='flex flex-wrap items-center gap-2'>
+						<div className='truncate text-sm font-medium text-void-fg-1'>{name}</div>
+						{scope && <span className='rounded border border-void-border-3 px-1.5 py-0.5 text-[10px] text-void-fg-4'>{scope === 'project' ? t('settings.mcp.scope.project') : t('settings.mcp.scope.user')}</span>}
+						<MCPStatusBadge status={server.status} />
 					</div>
-				)}
-
-				{isOn && server.command && (
-					<div className="mt-3">
-						<div className="@@settings-stat-label mb-1">{t('settings.mcp.command')}</div>
-						<div className="px-2 py-1 text-xs font-mono overflow-x-auto whitespace-nowrap text-void-fg-2 rounded"
-							style={{ background: 'color-mix(in srgb, var(--void-fg-1) 5%, transparent)' }}>
-							{server.command}
-						</div>
+					<div className='mt-1 text-[11px] text-void-fg-3'>
+						{server.status === 'success' ? t('settings.mcp.toolsAvailable', { count: server.tools?.length ?? 0 }) : server.status === 'offline' ? t('settings.mcp.status.stopped') : server.status === 'loading' ? t('settings.mcp.status.loading') : server.status === 'needs-auth' ? t('settings.mcp.status.auth') : t('settings.mcp.status.error')}
 					</div>
-				)}
-
-				{server.error && (
-					<div className="mt-3">
-						<WarningBox text={server.error} />
-					</div>
-				)}
+				</div>
+				<div className='flex shrink-0 items-center gap-1'>
+					<button type='button' disabled={busy} onClick={() => void runAction(() => mcpService.reloadMCPServer(name))} title={t('settings.mcp.action.reload')} aria-label={t('settings.mcp.action.reload')} className='rounded-md p-1.5 text-void-fg-3 transition-colors hover:bg-void-bg-2 hover:text-void-fg-1 disabled:opacity-40'>
+						<RefreshCw className={`size-3.5 ${busy ? 'animate-spin' : ''}`} />
+					</button>
+					{scope && <VoidSwitch value={isOn} size='xs' aria-label={`${name}: ${isOn ? t('settings.mcp.action.disable') : t('settings.mcp.action.enable')}`} onChange={() => void runAction(() => mcpService.toggleServerIsOn(name, !isOn))} />}
+					{isBrowserAutomation && <VoidSwitch value={settingsState.globalSettings.browserAutomationEnabled} size='xs' aria-label={`${name}: ${settingsState.globalSettings.browserAutomationEnabled ? t('settings.mcp.action.disable') : t('settings.mcp.action.enable')}`} onChange={(enabled) => void accessor.get('IVoidSettingsService').setGlobalSetting('browserAutomationEnabled', enabled)} />}
+					{scope && <button type='button' onClick={() => void mcpService.revealMCPConfigFile(scope, mcpService.state.projectFolderOfName[name])} title={t('settings.mcp.action.edit')} aria-label={t('settings.mcp.action.edit')} className='rounded-md p-1.5 text-void-fg-3 transition-colors hover:bg-void-bg-2 hover:text-void-fg-1'>
+						<ExternalLink className='size-3.5' />
+					</button>}
+					{canManage && <button type='button' disabled={busy} onClick={() => void removeServer()} title={t('settings.mcp.action.remove')} aria-label={t('settings.mcp.action.remove')} className='rounded-md p-1.5 text-void-fg-3 transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40'>
+						<Trash2 className='size-3.5' />
+					</button>}
+				</div>
 			</div>
+			{server.command && <div className='ml-12 mt-2 truncate rounded-md border border-void-border-3 bg-void-bg-1/60 px-2.5 py-1.5 font-mono text-[10px] text-void-fg-3' title={server.command}>{server.command}</div>}
+			{server.tools?.length ? <div className='ml-12 mt-2 flex flex-wrap gap-1.5'>
+				{server.tools.slice(0, 16).map(tool => <span key={tool.name} title={tool.description || tool.name} className='rounded-md border border-void-border-3 bg-void-bg-1 px-2 py-0.5 text-[10px] text-void-fg-3'>{removeUniquePrefix(tool.name)}</span>)}
+				{server.tools.length > 16 && <span className='px-1 py-0.5 text-[10px] text-void-fg-4'>{t('settings.mcp.moreTools', { count: server.tools.length - 16 })}</span>}
+			</div> : null}
+			{server.error && <div className='ml-12 mt-2 rounded-md border border-red-500/15 bg-red-500/5 px-2.5 py-2 text-xs text-red-300 break-words'>{server.error}</div>}
 		</div>
 	);
 };
 
 // Main component that renders the list of servers
 const MCPServersList = () => {
-	const mcpServiceState = useMCPServiceState()
+	const mcpServiceState = useMCPServiceState();
+	const accessor = useAccessor();
+	const mcpService = accessor.get('IMCPService');
+	const notificationService = accessor.get('INotificationService');
+	const [refreshing, setRefreshing] = useState(false);
+	const refresh = async () => {
+		setRefreshing(true);
+		try { await mcpService.refreshMCPServers(); }
+		catch (error) { notificationService.error(`MCP refresh failed: ${error instanceof Error ? error.message : String(error)}`); }
+		finally { setRefreshing(false); }
+	};
 
-	let content: React.ReactNode
+	let content: React.ReactNode;
 	if (mcpServiceState.error) {
-		content = <div className="text-void-fg-3 text-sm mt-2">
-			{mcpServiceState.error}
-		</div>
-	}
-	else {
-		const entries = Object.entries(mcpServiceState.mcpServerOfName)
+		content = <div className="rounded-xl border border-red-500/15 bg-red-500/5 px-4 py-3 text-sm text-red-300">{mcpServiceState.error}</div>;
+	} else {
+		const entries = Object.entries(mcpServiceState.mcpServerOfName);
 		if (entries.length === 0) {
-			content = <div className="text-void-fg-3 text-sm mt-2">
-				{t('settings.mcp.noServers')}
-			</div>
-		}
-		else {
-			content = entries.map(([name, server]) => (
-				<MCPServerComponent key={name} name={name} server={server} />
-			))
+			content = <div className="rounded-xl border border-void-border-3 bg-void-bg-2 px-4 py-8 text-center text-void-fg-3 text-sm">{t('settings.mcp.noServers')}</div>;
+		} else {
+			content = <div className='overflow-hidden rounded-xl border border-void-border-3 bg-void-bg-2'>
+				{entries.map(([name, server]) => {
+					const scope = mcpServiceState.scopeOfName[name];
+					const isOn = mcpServiceState.isOnOfName[name] ?? server.status !== 'offline';
+					return <MCPServerComponent key={name} name={name} server={server} scope={scope} isOn={isOn} />;
+				})}
+			</div>;
 		}
 	}
 
-	return <div className="my-2">{content}</div>
+	return <div className="mt-3 space-y-3">
+		<div className='flex items-center justify-between gap-3 rounded-xl border border-void-border-3 bg-void-bg-2 px-3.5 py-2.5'>
+			<div className='text-xs text-void-fg-3'>{t('settings.mcp.serverCount', { count: Object.keys(mcpServiceState.mcpServerOfName).length })}</div>
+			<VoidButtonBgDarken className='inline-flex items-center gap-1.5 px-2.5 py-1 text-xs' disabled={refreshing} onClick={() => void refresh()}>
+				<RefreshCw className={`size-3.5 ${refreshing ? 'animate-spin' : ''}`} />{t('settings.mcp.action.refresh')}
+			</VoidButtonBgDarken>
+		</div>
+		{content}
+	</div>;
 };
 
 // Settings Section Component (Cursor-style)
@@ -1167,6 +1197,28 @@ const AgentsListView = ({ agents, onToggle }: {
 	)
 }
 
+const EditorThemeDropdown = () => {
+	const themeService = useAccessor().get('IWorkbenchThemeService');
+	const [themes, setThemes] = useState<Awaited<ReturnType<typeof themeService.getColorThemes>>>([]);
+	const [selected, setSelected] = useState(themeService.getColorTheme().settingsId);
+	useEffect(() => {
+		let active = true;
+		void themeService.getColorThemes().then(items => { if (active) setThemes(items); }).catch(() => { /* Keep the selector empty if theme discovery fails. */ });
+		const listener = themeService.onDidColorThemeChange(theme => setSelected(theme.settingsId));
+		return () => { active = false; listener.dispose(); };
+	}, [themeService]);
+	const options = useMemo(() => themes.filter(theme => !!theme.settingsId), [themes]);
+	return <VoidCustomDropdownBox
+		options={options}
+		selectedOption={options.find(theme => theme.settingsId === selected)}
+		onChangeOption={theme => { void themeService.setColorTheme(theme, ConfigurationTarget.USER); }}
+		getOptionDisplayName={theme => theme.label}
+		getOptionDropdownName={theme => theme.label}
+		getOptionsEqual={(a, b) => a.settingsId === b.settingsId}
+		className='text-xs text-void-fg-3 bg-void-bg-1 border border-void-border-1 rounded p-0.5 px-1'
+	/>;
+};
+
 const SettingsLanguageDropdown = () => {
 	const accessor = useAccessor()
 	const voidSettingsService = accessor.get('IVoidSettingsService')
@@ -1398,8 +1450,8 @@ export const Settings = () => {
 										{/* AI Features Section */}
 										<ErrorBoundary>
 										<SettingsSection title={t('settings.features.section.ai')}>
+										{false && <>
 												<SettingsCell
-													label={displayInfoOfFeatureName('Autocomplete')}
 													description={
 														<>
 											<span>{t('settings.features.autocomplete.experimental')}</span>
@@ -1431,7 +1483,8 @@ export const Settings = () => {
 													</div>
 												)}
 
-												<SettingsCell
+										</>}
+										<SettingsCell
 													label={displayInfoOfFeatureName('Apply')}
 											description={t('settings.features.apply.syncDescription')}
 													showDivider
@@ -1635,6 +1688,16 @@ export const Settings = () => {
 									</SettingsCell>
 								</ErrorBoundary>
 
+							{/* Editor theme selector */}
+							<ErrorBoundary>
+								<SettingsCell
+									label={t('settings.general.editorTheme.label')}
+									description={t('settings.general.editorTheme.description')}
+								>
+									<EditorThemeDropdown />
+								</SettingsCell>
+							</ErrorBoundary>
+
 							{/* One-Click Switch section */}
 							<div>
 								<ErrorBoundary>
@@ -1646,7 +1709,6 @@ export const Settings = () => {
 									<div className='flex flex-col gap-2'>
 										<OneClickSwitchButton className='w-48' fromEditor="VS Code" />
 										<OneClickSwitchButton className='w-48' fromEditor="Cursor" />
-										<OneClickSwitchButton className='w-48' fromEditor="Windsurf" />
 									</div>
 								</ErrorBoundary>
 							</div>

@@ -49,8 +49,59 @@ export const getConnectedWindow = (node: Node | null | undefined): Window => {
  * does — so querying `globalThis.document` can never find a composer that's actually
  * connected in the aux window's tree. Query the target window's own document instead.
  */
-export const findThreadComposerInWindow = (targetWindow: Window): HTMLTextAreaElement | undefined => {
-	return targetWindow.document.querySelector<HTMLTextAreaElement>('textarea[data-orbit-thread-composer="true"]') ?? undefined;
+export const findThreadComposerInWindow = (targetWindow: Window): HTMLElement | undefined => {
+	// The thread composer is a contentEditable rich editor (inline file/folder chips); other
+	// composers (Quick Edit, message editing, settings) are still plain textareas.
+	return targetWindow.document.querySelector<HTMLElement>('[data-orbit-thread-composer="true"]') ?? undefined;
+};
+
+/** Read a composer's text, whatever kind of element it is. */
+export const readComposerText = (element: HTMLElement | null | undefined): string => {
+	if (!element) {
+		return '';
+	}
+	if (element instanceof HTMLTextAreaElement) {
+		return element.value;
+	}
+	let text = '';
+	const walk = (node: Node): void => {
+		if (node.nodeType === Node.TEXT_NODE) {
+			text += (node.nodeValue ?? '').replace(/\u200B/g, '');
+			return;
+		}
+		if (node.nodeType !== Node.ELEMENT_NODE) {
+			return;
+		}
+		const child = node as HTMLElement;
+		if (child.dataset.composerChip === 'true') {
+			text += child.dataset.chipName ?? '';
+			return;
+		}
+		if (child.tagName === 'BR') {
+			text += '\n';
+			return;
+		}
+		child.childNodes.forEach(walk);
+	};
+	element.childNodes.forEach(walk);
+	return text;
+};
+
+/**
+ * Replace a composer's text (used when ⌘⇧L carries a draft into a new thread). The rich
+ * composer is React-owned, so notify it with an `input` event after writing the DOM.
+ */
+export const writeComposerText = (element: HTMLElement | null | undefined, text: string): void => {
+	if (!element) {
+		return;
+	}
+	if (element instanceof HTMLTextAreaElement) {
+		element.value = text;
+		return;
+	}
+	element.textContent = text;
+	// The native Event is sufficient: the rich composer only needs an input notification.
+	element.dispatchEvent(new Event('input', { bubbles: true }));
 };
 
 /** Focus an element while keeping OS window focus on the window it is painted in. */

@@ -28,6 +28,7 @@ import { IAgentWindowService } from './agentWindowService.js';
 import { IAgentProjectWorkspaceService } from './agentProjectWorkspaceService.js';
 import { isAuxiliaryWindow } from '../../../../base/browser/window.js';
 import { getActiveWindow as getActiveDomWindow } from '../../../../base/browser/dom.js';
+import { readComposerText, writeComposerText } from './connectedWindowDom.js';
 
 // ---------- Register commands and keybindings ----------
 
@@ -292,7 +293,7 @@ registerAction2(class extends Action2 {
 			: await oldThread?.state.mountedInfo?.whenMounted
 
 		const oldSelns = oldThread?.state.stagingSelections
-		const oldVal = oldUI?.textAreaRef?.current?.value
+		const oldVal = readComposerText(oldUI?.textAreaRef?.current)
 
 		// open and focus new thread
 		if (invokedFromAgentWindow) {
@@ -321,7 +322,7 @@ registerAction2(class extends Action2 {
 		if (oldSelns) {
 			chatThreadsService.setThreadState(newThreadId, { stagingSelections: oldSelns })
 		}
-		if (newUI?.textAreaRef?.current && oldVal) newUI.textAreaRef.current.value = oldVal
+		if (newUI?.textAreaRef?.current && oldVal) writeComposerText(newUI.textAreaRef.current, oldVal)
 
 		// The editor-selection carry-over below only applies to the IDE: the Agents window has no
 		// "current editor" (its file panel is addressed with ⌘L instead).

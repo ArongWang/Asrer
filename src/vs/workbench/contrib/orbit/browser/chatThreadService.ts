@@ -248,7 +248,7 @@ const defaultMessageState: UserMessageState = {
 // a 'thread' means a chat message history
 
 type WhenMounted = {
-	textAreaRef: { current: HTMLTextAreaElement | null }; // the textarea that this thread has, gets set in SidebarChat
+	textAreaRef: { current: HTMLElement | null }; // the composer element this thread has (rich editor or textarea), gets set in SidebarChat
 	scrollToBottom: () => void;
 }
 

@@ -3,7 +3,7 @@
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------*/
 
-import React, { Fragment, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 // Services and hooks
 import { useAccessor, useChatThreadsState, useThreadRunningState, useSettingsState, useCommandBarState, useMCPServiceState, useQueuedUserMessages, useIsQueuePaused, useRemoteTasks } from '../util/services.js';
@@ -20,12 +20,21 @@ import { RemoteSubmitProgress } from './components/runner/RemoteSubmitProgress.j
 // Common imports
 import { URI } from '../../../../../../../base/common/uri.js';
 import { ChatMessage, StagingSelectionItem, TextQuoteAttachment } from '../../../../common/chatThreadServiceTypes.js';
+import {
+	composerResourceFromSelection,
+	composerResourcePathLabel,
+	ComposerResource,
+	isResourceStagingSelection,
+	addComposerResources,
+	removeComposerResources,
+} from '../../../../common/composerResources.js';
 import { appendTextQuotesToPrompt, quotePreviewTitle, textQuotesEqual } from '../../../../common/textQuoteAttachments.js';
 import { ThreadType } from '../../../chatThreadService.js';
 import { isFeatureNameDisabled } from '../../../../common/orbitSettingsTypes.js';
 import { isABuiltinToolName } from '../../../../common/prompt/prompts.js';
 
-import { TextAreaFns, VoidInputBox2 } from '../util/inputs.js';
+import { ComposerEditor, ComposerEditorFns } from './components/chat/ComposerEditor.js';
+import { SelectedFiles } from './components/files/SelectedFiles.js';
 import { focusInConnectedWindow, downscaleImageDataUrl } from '../util/helpers.js';
 
 // External components (not extracted)
@@ -179,8 +188,8 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 	onImagesChange?: (images: readonly string[]) => void;
 	onSessionDirtyChange?: (dirty: boolean) => void;
 }) => {
-	const textAreaRef = useRef<HTMLTextAreaElement | null>(null)
-	const textAreaFnsRef = useRef<TextAreaFns | null>(null)
+	const textAreaRef = useRef<HTMLDivElement | null>(null)
+	const textAreaFnsRef = useRef<ComposerEditorFns | null>(null)
 
 	const accessor = useAccessor()
 	const commandService = accessor.get('ICommandService')
@@ -198,6 +207,42 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 
 	const selections = currentThread.state.stagingSelections
 	const setSelections = (s: StagingSelectionItem[]) => { chatThreadsService.setThreadState(currentThread.id, { stagingSelections: s }) }
+
+	// Inline file/folder chips. `stagingSelections` stays the single source of truth, so the
+	// composer, the submit snapshot, the queue and the remote guards all agree.
+	const workspaceContextService = accessor.get('IWorkspaceContextService')
+	const languageServiceForSelections = accessor.get('ILanguageService')
+	const resourceSelections = useMemo(
+		() => selections.filter(isResourceStagingSelection),
+		[selections],
+	)
+	const composerResources = useMemo<ComposerResource[]>(() => {
+		const folders = workspaceContextService.getWorkspace().folders.map(folder => ({ name: folder.name, uri: folder.uri }))
+		return resourceSelections.map(selection => composerResourceFromSelection(
+			selection,
+			composerResourcePathLabel(selection.uri, folders),
+		))
+	}, [resourceSelections, workspaceContextService])
+	const nonResourceSelections = useMemo(
+		() => selections.filter(selection => !isResourceStagingSelection(selection)),
+		[selections],
+	)
+	const languageOfUri = useCallback(
+		(uri: URI) => languageServiceForSelections.guessLanguageIdByFilepathOrFirstLine(uri) || '',
+		[languageServiceForSelections],
+	)
+	const addResourcesToComposer = useCallback((added: ComposerResource[]) => {
+		const current = chatThreadsService.state.allThreads[currentThread.id]?.state.stagingSelections ?? []
+		setSelections(addComposerResources(current, added, languageOfUri))
+	}, [chatThreadsService, currentThread.id, languageOfUri])
+	const removeComposerResourceItems = useCallback((removed: ComposerResource[]) => {
+		const current = chatThreadsService.state.allThreads[currentThread.id]?.state.stagingSelections ?? []
+		setSelections(removeComposerResources(current, removed))
+	}, [chatThreadsService, currentThread.id])
+	const setNonResourceSelections = useCallback((next: StagingSelectionItem[]) => {
+		const current = chatThreadsService.state.allThreads[currentThread.id]?.state.stagingSelections ?? []
+		setSelections([...next, ...current.filter(isResourceStagingSelection)])
+	}, [chatThreadsService, currentThread.id])
 
 	const threadId = currentThread.id
 	const localIsRunning = useThreadRunningState(threadId)
@@ -239,7 +284,7 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 		setTextQuotes(update)
 	}, [])
 
-	const isDisabled = (instructionsAreEmpty && textQuotes.length === 0) || !!isFeatureNameDisabled('Chat', settingsState)
+	const isDisabled = (instructionsAreEmpty && textQuotes.length === 0 && selections.length === 0) || !!isFeatureNameDisabled('Chat', settingsState)
 
 	const sidebarRef = useRef<HTMLDivElement>(null)
 	const scrollContainerRef = useRef<HTMLDivElement | null>(null)
@@ -532,7 +577,7 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 		const threadId = currentThread.id
 
 		// send message to LLM
-		const userMessage = _forceSubmit || textAreaRef.current?.value || ''
+		const userMessage = _forceSubmit || textAreaFnsRef.current?.getText() || ''
 		const imagesToSend = _images ?? images.map(im => im.url)
 
 		// Self-hosted runner: same composer — auto-detect workspace git remote + branch.
@@ -701,7 +746,7 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 				setImages([])
 				updateTextQuotes(() => [])
 				setEditingImageTarget(null)
-				textAreaFnsRef.current?.setValue('')
+				textAreaFnsRef.current?.clear()
 				focusInConnectedWindow(textAreaRef.current)
 				if (!hasSubmittedRef.current) {
 					hasSubmittedRef.current = true
@@ -739,7 +784,7 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 		setImages([]) // clear images
 		updateTextQuotes(() => [])
 		setEditingImageTarget(null)
-		textAreaFnsRef.current?.setValue('')
+		textAreaFnsRef.current?.clear()
 		focusInConnectedWindow(textAreaRef.current) // focus input after submit (keeps Agents pop-out frontmost)
 		if (!hasSubmittedRef.current) {
 			hasSubmittedRef.current = true
@@ -829,10 +874,20 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 	/>
 
 
-	const onChangeText = useCallback((newStr: string) => {
-		setInstructionsAreEmpty(!newStr)
-		onDraftTextChangeRef.current?.(newStr)
-	}, [])
+	const onChangeText = useCallback((change: { text: string; resources: ComposerResource[] }) => {
+		setInstructionsAreEmpty(change.text.length === 0 && change.resources.length === 0)
+		onDraftTextChangeRef.current?.(change.text)
+		// Native contentEditable deletion can remove an atom before a key handler sees it.
+		// Reconcile thread staging from the actual chips so no orphaned file context is sent.
+		const present = new Set(change.resources.map(resource => `${resource.kind}:${resource.uri.toString()}`))
+		const current = chatThreadsService.state.allThreads[currentThread.id]?.state.stagingSelections ?? []
+		const next = current.filter(selection => {
+			if (!isResourceStagingSelection(selection)) return true
+			const kind = selection.type === 'File' ? 'file' : 'folder'
+			return present.has(`${kind}:${selection.uri.toString()}`)
+		})
+		if (next.length !== current.length) setSelections(next)
+	}, [chatThreadsService, currentThread.id, setSelections])
 	const addQuoteToComposer = useCallback((quote: TextQuoteAttachment) => {
 		updateTextQuotes(current => current.some(existing => textQuotesEqual(existing, quote)) ? current : [...current, quote])
 		focusInConnectedWindow(textAreaRef.current)
@@ -840,13 +895,11 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 	const addQuoteToSideChat = useCallback((quote: TextQuoteAttachment) => {
 		agentWindowService.requestWorkspacePanel('sideChat', undefined, { parentThreadId: threadId, initialQuotes: [quote] })
 	}, [agentWindowService, threadId])
-	const onKeyDown = useCallback((e: KeyboardEvent<HTMLTextAreaElement>) => {
-		if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-			onSubmit()
-		} else if (e.key === 'Escape' && isComposerRunning) {
+	const onComposerEscape = useCallback(() => {
+		if (isComposerRunning) {
 			onAbort()
 		}
-	}, [onSubmit, onAbort, isComposerRunning])
+	}, [isComposerRunning, onAbort])
 
 	// Handle image file selection
 	const handleImageSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -855,26 +908,6 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 		e.target.value = ''
 	}, [processImageFiles])
 
-	// Handle paste event for images
-	const handlePaste = useCallback((e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-		if (isRemoteTarget) {
-			return
-		}
-		const clipboardData = e.clipboardData
-		if (!clipboardData) return
-
-		// Check if clipboard contains files (images)
-		const files = clipboardData.files
-		if (files && files.length > 0) {
-			// Check if any files are images
-			const hasImages = Array.from(files).some(file => file.type.startsWith('image/'))
-			if (hasImages) {
-				e.preventDefault() // Prevent default paste behavior
-				processImageFiles(files)
-			}
-		}
-		// Allow normal text paste if no images
-	}, [isRemoteTarget, processImageFiles])
 
 	// Unified drag and drop handlers for images (reusable across all elements)
 	// Check if the drag contains image files
@@ -991,8 +1024,8 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 		onAbort={onAbort}
 		isStreaming={isComposerRunning}
 		isDisabled={isDisabled || isRemoteRunning || remoteSubmitPending}
-		hasMessageToSubmit={!instructionsAreEmpty || textQuotes.length > 0}
-		showSelections={true}
+		hasMessageToSubmit={!instructionsAreEmpty || textQuotes.length > 0 || selections.length > 0}
+		showSelections={false}
 		// showProspectiveSelections={previousMessagesHTML.length === 0}
 		selections={selections}
 		setSelections={setSelections}
@@ -1031,26 +1064,34 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 			onDrop={dragHandlers.handleDrop}
 		>
 			<TextQuoteCards quotes={textQuotes} onRemove={id => updateTextQuotes(current => current.filter(quote => quote.id !== id))} />
-			<VoidInputBox2
-				isThreadComposer
-				enableAtToMention
-				enableSlashCommands
-				initValue={initVal}
-className={`min-h-[40px] px-0.5 py-0.5 resize-none placeholder:text-void-fg-4`}
+			{nonResourceSelections.length > 0 && (
+				<SelectedFiles
+					type='staging'
+					selections={nonResourceSelections}
+					setSelections={setNonResourceSelections}
+				/>
+			)}
+			<ComposerEditor
+				initText={initVal}
+				resources={composerResources}
 				placeholder={isSideChat ? 'Send a follow-up' : 'Plan, Build, / for skills, @ for context'}
-				onChangeText={onChangeText}
-				onKeyDown={onKeyDown}
-				onFocus={() => { chatThreadsService.setThreadFocusedMessageIdx(threadId, undefined) }}
-				onPaste={handlePaste}
-				onDragEnter={dragHandlers.handleDragEnter}
-				onDragOver={dragHandlers.handleDragOver}
-				onDragLeave={dragHandlers.handleDragLeave}
-				onDrop={dragHandlers.handleDrop}
-				ref={textAreaRef}
+				className='min-h-[40px] px-0.5 py-0.5'
+				editorRef={textAreaRef}
 				fnsRef={textAreaFnsRef}
 				threadId={threadId}
 				composerSurface={chatSurface}
-				multiline={true}
+				onChange={onChangeText}
+				onSubmit={() => onSubmit()}
+				onEscape={onComposerEscape}
+				onFocus={() => { chatThreadsService.setThreadFocusedMessageIdx(threadId, undefined) }}
+				onAddResources={addResourcesToComposer}
+				onRemoveResources={removeComposerResourceItems}
+				allowResourceDrop={!isRemoteTarget && !remoteSubmitPending}
+				onBlockedResourceDrop={() => setRemoteSubmitError('Self-hosted Runner does not support context attachments yet. Switch to Local to drop files or folders.')}
+				onPasteImages={isRemoteTarget ? undefined : files => processImageFiles(files)}
+				onDropImages={isRemoteTarget ? undefined : files => processImageFiles(files)}
+				enableMentions
+				enableSlashCommands
 			/>
 
 			{/* Image preview */}
