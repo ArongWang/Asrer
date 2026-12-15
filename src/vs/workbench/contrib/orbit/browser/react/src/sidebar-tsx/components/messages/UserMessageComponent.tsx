@@ -6,6 +6,7 @@
 import React, { KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Pencil, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { ChatMessage, StagingSelectionItem, TodoItem } from '../../../../../../common/chatThreadServiceTypes.js';
+import { composerResourceBasename, isResourceStagingSelection } from '../../../../../../common/composerResources.js';
 import { parseSlashTokenNames } from '../../../../../../common/slashCommands/slashTokens.js';
 import { TodoMessageAttachment } from '../toolResults/todo/TodoMessageAttachment.js';
 import { useAccessor, useRemoteTasks } from '../../../util/services.js';
@@ -20,6 +21,42 @@ import { Checkpoint } from '../chatComponents/Checkpoint.js';
 import { ChatScrollActions } from '../../utils/scrollUtils.js';
 import { RunnerThreadCloudIcon } from '../runner/RunnerThreadCloudIcon.js';
 import { TextQuoteCards } from '../chat/TextQuoteCards.js';
+import { VsCodeFileIcon } from '../../utils/fileIcons.js';
+
+const InlineMessageResources = ({ text, selections }: { text: string; selections: StagingSelectionItem[] }) => {
+	const resources = selections.filter(isResourceStagingSelection).map(selection => ({
+		selection,
+		name: composerResourceBasename(selection.uri),
+	})).filter(resource => resource.name.length > 0);
+	const matches = resources
+		.map((resource, order) => ({ ...resource, order, start: text.indexOf(resource.name) }))
+		.filter(resource => resource.start >= 0)
+		.sort((a, b) => a.start - b.start || b.name.length - a.name.length || a.order - b.order);
+	const runs: React.ReactNode[] = [];
+	let cursor = 0;
+	let matchIndex = 0;
+	for (const match of matches) {
+		if (match.start < cursor) continue;
+		if (match.start > cursor) {
+			runs.push(<SlashTokenContent key={`text-${matchIndex}`} text={text.slice(cursor, match.start)} />);
+		}
+		const uri = match.selection.uri;
+		runs.push(
+			<span
+				key={`resource-${matchIndex++}`}
+				className='void-message-resource-chip'
+				title={uri.fsPath}
+				aria-label={`${match.name}, ${match.selection.type === 'Folder' ? 'folder' : 'file'}`}
+			>
+				<VsCodeFileIcon filename={match.name} uri={uri} size={13} isFolder={match.selection.type === 'Folder'} />
+				<span className='truncate'>{match.name}</span>
+			</span>,
+		);
+		cursor = match.start + match.name.length;
+	}
+	if (cursor < text.length) runs.push(<SlashTokenContent key='text-tail' text={text.slice(cursor)} />);
+	return <>{runs}</>;
+};
 
 type ChatBubbleMode = 'display' | 'edit'
 
@@ -230,7 +267,12 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 	if (mode === 'display') {
 		chatbubbleContents = <>
 			<TextQuoteCards quotes={chatMessage.textQuotes ?? []} compact />
-			<SelectedFiles type='past' messageIdx={messageIdx} selections={chatMessage.selections || []} />
+			<SelectedFiles
+				type='past'
+				messageIdx={messageIdx}
+				selections={(chatMessage.selections || []).filter(selection => !isResourceStagingSelection(selection))}
+			/>
+
 			{/* Display images if present */}
 			{chatMessage.images && chatMessage.images.length > 0 && (
 				<div className='flex flex-wrap gap-1.5 px-0.5 mb-1'>
@@ -256,7 +298,10 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 						wordBreak: 'break-word',
 					}}
 				>
-					<SlashTokenContent text={chatMessage.displayContent || ''} />
+					<InlineMessageResources
+						text={chatMessage.displayContent || ''}
+						selections={chatMessage.selections || []}
+					/>
 				</div>
 				{shouldTruncate && (
 					<button

@@ -709,20 +709,16 @@ export class MCPChannel implements IServerChannel {
 
 			let errorMessage: string;
 
-			if (typeof err === 'object' && err !== null && (err as { code?: unknown }).code) {
-				const code = (err as { code?: number }).code
-				let codeDescription = ''
-				if (code === -32700)
-					codeDescription = 'Parse Error';
-				if (code === -32600)
-					codeDescription = 'Invalid Request';
-				if (code === -32601)
-					codeDescription = 'Method Not Found';
-				if (code === -32602)
-					codeDescription = 'Invalid Parameters';
-				if (code === -32603)
-					codeDescription = 'Internal Error';
-				errorMessage = `${codeDescription}. Full response:\n${JSON.stringify(err, null, 2)}`
+			if (typeof err === 'object' && err !== null && 'code' in err && typeof (err as { code?: unknown }).code === 'number') {
+				const mcpError = err as { code: number; message?: string; data?: unknown };
+				const codeDescription = mcpError.code === -32700 ? 'Parse Error'
+					: mcpError.code === -32600 ? 'Invalid Request'
+						: mcpError.code === -32601 ? 'Method Not Found'
+							: mcpError.code === -32602 ? 'Invalid Parameters'
+								: mcpError.code === -32603 ? 'Internal Error' : 'MCP Error';
+				const details = [mcpError.message, mcpError.data === undefined ? undefined : JSON.stringify(mcpError.data, null, 2)]
+					.filter(Boolean).join('\n');
+				errorMessage = `${codeDescription} (code ${mcpError.code})${details ? `:\n${details}` : ''}`;
 			}
 			// Check if it's an MCP error with a code
 			else if (typeof err === 'string') {

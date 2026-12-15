@@ -4,6 +4,11 @@
  *--------------------------------------------------------------------------------------*/
 
 
+import { CommandsRegistry } from '../../../../platform/commands/common/commands.js'
+
+// pen.dev's design-mode toggle hides the primary assistant sidebar.
+CommandsRegistry.registerCommandAlias('aichat.close-sidebar', 'workbench.action.closeSidebar')
+
 // register inline diffs
 import './editCodeService.js'
 

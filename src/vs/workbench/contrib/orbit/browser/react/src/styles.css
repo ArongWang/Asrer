@@ -3574,16 +3574,16 @@ select:-webkit-autofill:focus {
 	white-space: nowrap;
 	font-size: 0.95em;
 	color: var(--void-fg-1);
-	background: var(--void-bg-2, var(--vscode-input-background));
-	border: 1px solid var(--void-border-2);
+	background: transparent;
+	border: 0;
 	border-radius: 4px;
 	cursor: default;
 }
 
 [data-composer-chip='true']:hover,
 [data-composer-chip='true']:focus-within {
-	border-color: var(--void-border-1);
-	background: var(--void-bg-3, var(--void-dropdown-hover-bg));
+	border-color: transparent;
+	background: transparent;
 }
 
 .void-composer-editor[data-drag-over='true'] {
@@ -3620,6 +3620,8 @@ select:-webkit-autofill:focus {
 	height: 12px;
 	margin: 0 1px 0 0;
 	padding: 0;
+	align-self: center;
+	transform: translateY(0.5px);
 	border: 0;
 	border-radius: 50%;
 	color: var(--void-fg-3);
@@ -3648,4 +3650,23 @@ select:-webkit-autofill:focus {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.void-message-resource-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	max-width: min(260px, 100%);
+	margin: 0 2px;
+	vertical-align: middle;
+	white-space: nowrap;
+	color: inherit;
+}
+
+.void-message-resource-chip > span:last-child {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
