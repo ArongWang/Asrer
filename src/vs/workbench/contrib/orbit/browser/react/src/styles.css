@@ -113,7 +113,7 @@
 }
 
 .void-theme-orbit-dark {
-	--void-sidebar-shell-bg: color-mix(in srgb, var(--vscode-sideBar-background) 92%, var(--vscode-editor-background) 8%);
+	--void-sidebar-shell-bg: #181818;
 	--void-sidebar-surface-border: color-mix(in srgb, var(--vscode-input-border, #2D333B) 90%, var(--vscode-editorWidget-border, transparent) 10%);
 	--void-sidebar-surface-border-hover: color-mix(in srgb, var(--vscode-input-placeholderForeground, #636E7B) 46%, var(--vscode-input-border, #2D333B) 54%);
 	--void-sidebar-pill-bg: color-mix(in srgb, var(--vscode-input-background) 82%, var(--vscode-sideBar-background) 18%);
@@ -125,6 +125,10 @@
 
 	--void-slash-token-fg: #e0a86b;
 	--void-slash-token-fg-muted: color-mix(in srgb, #e0a86b 65%, var(--void-fg-3));
+}
+
+.void-theme-orbit-light {
+	--void-sidebar-shell-bg: #FAFAFA;
 }
 
 .select-child-restyle select {

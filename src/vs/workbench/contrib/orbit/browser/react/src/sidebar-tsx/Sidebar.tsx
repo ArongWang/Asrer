@@ -32,10 +32,11 @@ export const Sidebar = ({ className, isAgentWindow = false, explicitThreadId, ch
 
 	const isDark = useIsDark()
 	const themeSettingsId = useThemeSettingsId()
-	const isAsterDarkTheme = /orbit dark/i.test(themeSettingsId)
+	const isAsterDarkTheme = /aster dark/i.test(themeSettingsId)
+	const isAsterLightTheme = /aster light/i.test(themeSettingsId)
 
 	return <div
-		className={`@@void-scope ${isDark ? 'dark' : ''} ${isAsterDarkTheme ? 'void-theme-orbit-dark' : ''}`}
+		className={`@@void-scope ${isDark ? 'dark' : ''} ${isAsterDarkTheme ? 'void-theme-orbit-dark' : ''} ${isAsterLightTheme ? 'void-theme-orbit-light' : ''}`}
 		style={{ width: '100%', height: '100%' }}
 	>
 		<div
