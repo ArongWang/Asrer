@@ -44,10 +44,9 @@ const ringColorFor = (fraction: number): string => {
  * Hover / focus / click opens a narrow, text-only detail panel (context used & limit, usage %,
  * the previous completed reply's tok/s, compaction count and current turn).
  *
- * The panel is portal-rendered into the React root (`.void-scope`) and positioned with inline
- * `position: fixed` styles. It cannot live inside the composer (which clips overflow), and the
- * project's Tailwind utilities are scoped under `.void-scope`, so a body-level portal would lose
- * its z-index/background/border styling.
+ * The panel is portal-rendered into the document body and positioned with inline
+ * `position: fixed` styles. It cannot live inside the composer (which clips overflow), and a body
+ * portal keeps its fixed coordinates in the same viewport space used by getBoundingClientRect.
  */
 export const ContextUsageIndicator = ({ featureName, threadId, className }: {
 	featureName: FeatureName;
@@ -64,8 +63,8 @@ export const ContextUsageIndicator = ({ featureName, threadId, className }: {
 	useChatThreadsStreamState(threadId ?? '');
 
 	const [open, setOpen] = useState(false);
-	// Portal into the React root (`.void-scope`), not <body>: the Tailwind classes are scoped
-	// under `.void-scope`, so a body-level portal loses z-index/background/border styling.
+	// The panel uses inline styles, so it can live at the document body without scoped Tailwind
+	// selectors. This keeps fixed viewport coordinates independent from workbench layout ancestors.
 	const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
 	const [panelPos, setPanelPos] = useState<{ right: number; bottom: number } | null>(null);
 	const anchorEl = useRef<HTMLElement | null>(null);
@@ -73,7 +72,7 @@ export const ContextUsageIndicator = ({ featureName, threadId, className }: {
 
 	const anchorRef = useCallback((el: HTMLElement | null) => {
 		anchorEl.current = el;
-		if (el) setPortalHost((el.closest('.void-scope') as HTMLElement | null) ?? el.ownerDocument.body);
+		if (el) setPortalHost(el.ownerDocument.body);
 	}, []);
 
 	const cancelHideTimer = useCallback(() => {

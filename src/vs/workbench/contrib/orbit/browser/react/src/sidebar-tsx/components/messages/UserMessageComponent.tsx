@@ -516,7 +516,7 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 			className={`
             text-left rounded-xl max-w-full
 			${mode === 'edit' ? ''
-					: mode === 'display' ? `relative p-2 flex flex-col bg-vscode-input-bg text-void-fg-1 overflow-x-auto ${remoteIsRunning ? 'cursor-default' : 'cursor-pointer'} border border-void-border-2 shadow-sm` : ''
+					: mode === 'display' ? `relative p-2 flex flex-col bg-[var(--void-chat-input-bg,var(--vscode-input-background))] text-void-fg-1 overflow-x-auto ${remoteIsRunning ? 'cursor-default' : 'cursor-pointer'} border border-void-border-2 shadow-sm` : ''
 				}
         `}
 			onClick={() => {

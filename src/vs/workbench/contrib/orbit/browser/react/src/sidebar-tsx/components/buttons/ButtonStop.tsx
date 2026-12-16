@@ -22,7 +22,7 @@ export const ButtonStop = ({ className, onClick, ...props }: ButtonHTMLAttribute
 	}, [isAborting, onClick])
 
 	return <button
-		className={`void-composer-action void-composer-action--stop flex-shrink-0 ${isAborting ? 'opacity-50 cursor-default' : 'cursor-pointer'} ${className ?? ''}`}
+		className={`@@void-composer-action @@void-composer-action--stop flex-shrink-0 ${isAborting ? 'opacity-50 cursor-default' : 'cursor-pointer'} ${className ?? ''}`}
 		type='button'
 		disabled={isAborting}
 		onClick={handleClick}

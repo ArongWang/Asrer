@@ -614,7 +614,7 @@ export const useCtrlKZoneStreamingState = (listener: (diffareaid: number, s: boo
 	}, [listener, ctrlKZoneStreamingStateListeners])
 }
 
-export const useIsDark = () => {
+export const useColorScheme = () => {
 	const [s, ss] = useState(colorThemeState)
 	useEffect(() => {
 		ss(colorThemeState)
@@ -622,9 +622,12 @@ export const useIsDark = () => {
 		return () => { colorThemeStateListeners.delete(ss) }
 	}, [ss])
 
-	// s is the theme, return isDark instead of s
-	const isDark = s === ColorScheme.DARK || s === ColorScheme.HIGH_CONTRAST_DARK
-	return isDark
+	return s
+}
+
+export const useIsDark = () => {
+	const scheme = useColorScheme()
+	return scheme === ColorScheme.DARK || scheme === ColorScheme.HIGH_CONTRAST_DARK
 }
 
 export const useTerminalVibeState = () => {
