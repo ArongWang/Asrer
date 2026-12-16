@@ -112,7 +112,8 @@ const chineseTitles = new Map([
   ['Improve resource chips, MCP handling, and sidebar compatibility', '改进资源标签、MCP 处理和侧边栏兼容性'],
   ['align Aster themes with Modern variants', '为 Aster 主题适配 Modern 变体'],
   ['keep explorer selection visible when unfocused', '资源管理器失焦时仍保持所选项目可见'],
-  ['generate bilingual Chinese and English release notes', '生成中英文双语发布说明'],
+  ['generate bilingual release notes without update reminder', '生成中英文双语发布说明，并移除版本更新提醒'],
+  ['translate bilingual notes change entry', '翻译双语发布说明的变更条目'],
 ]);
 for (const hash of commits) {
   let content;
