@@ -1,0 +1,110 @@
+name: Publish successful release build
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful release.yml workflow run containing all platform artifacts
+        required: true
+        type: string
+      version:
+        description: Release version without a leading v
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate source run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")"
+          test "$(jq -r '.conclusion' <<< "$run")" = success
+          test "$(jq -r '.name' <<< "$run")" = Release
+          test "$(jq -r '.head_repository.full_name' <<< "$run")" = "$GITHUB_REPOSITORY"
+          test "$(jq -r '.event' <<< "$run")" = workflow_dispatch
+
+      - uses: actions/download-artifact@v4
+        with:
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          pattern: aster-*
+          path: dist
+          merge-multiple: true
+
+      - name: Verify complete installer set
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(node -p "require('./product.json').orbitVersion")" = "$VERSION"
+          expected=(
+            "Aster-$VERSION-darwin-arm64.dmg"
+            "Aster-$VERSION-darwin-x64.dmg"
+            "Aster-$VERSION-win32-x64-setup.exe"
+            "Aster-$VERSION-win32-arm64-setup.exe"
+            "Aster-$VERSION-linux-x64.deb"
+            "Aster-$VERSION-linux-x64.rpm"
+            "Aster-$VERSION-linux-x64.AppImage"
+            "Aster-$VERSION-linux-arm64.deb"
+            "Aster-$VERSION-linux-arm64.rpm"
+            "Aster-$VERSION-linux-arm64.AppImage"
+          )
+          for file in "${expected[@]}"; do
+            test -s "dist/$file" || { echo "::error::Missing or empty installer: $file"; exit 1; }
+          done
+
+      - name: Generate bilingual release notes
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/generate-release-notes.mjs --version "$VERSION" --output release-notes.md
+
+      - name: List every installer in release notes
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const version = process.env.VERSION;
+          const rows = [
+            [`| Windows x64（64 位） |`, [
+              `| macOS Intel | Aster-${version}-darwin-x64.dmg |`,
+              `| Windows ARM64 | Aster-${version}-win32-arm64-setup.exe |`,
+              `| Linux x64 DEB / RPM / AppImage | Aster-${version}-linux-x64.{deb,rpm,AppImage} |`,
+              `| Linux ARM64 DEB / RPM / AppImage | Aster-${version}-linux-arm64.{deb,rpm,AppImage} |`,
+            ]],
+            [`| Windows x64 |`, [
+              `| macOS Intel | Aster-${version}-darwin-x64.dmg |`,
+              `| Windows ARM64 | Aster-${version}-win32-arm64-setup.exe |`,
+              `| Linux x64 DEB / RPM / AppImage | Aster-${version}-linux-x64.{deb,rpm,AppImage} |`,
+              `| Linux ARM64 DEB / RPM / AppImage | Aster-${version}-linux-arm64.{deb,rpm,AppImage} |`,
+            ]],
+          ];
+          const lines = fs.readFileSync('release-notes.md', 'utf8').trimEnd().split('\n');
+          const output = [];
+          for (const line of lines) {
+            output.push(line);
+            const insert = rows.find(([anchor]) => line.startsWith(anchor));
+            if (insert) output.push(...insert[1]);
+          }
+          fs.writeFileSync('release-notes.md', `${output.join('\n')}\n`);
+          NODE
+
+      - name: Upload installers and publish release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          TAG="v$VERSION"
+          gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Aster $VERSION" --notes-file release-notes.md
