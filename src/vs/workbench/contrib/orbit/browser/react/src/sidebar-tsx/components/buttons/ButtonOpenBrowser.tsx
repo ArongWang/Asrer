@@ -10,8 +10,9 @@ import { DEFAULT_BUTTON_SIZE } from './constants.js';
 export const ButtonOpenBrowser = ({ className, onClick, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) => {
 	return <button
 		type='button'
-		className={`void-composer-action void-composer-action--ghost flex-shrink-0 cursor-pointer ${className ?? ''}`}
+		className={`@@void-composer-action @@void-composer-action--ghost @@void-composer-browser flex-shrink-0 cursor-pointer ${className ?? ''}`}
 		onClick={onClick}
+		aria-label='Open browser'
 		{...props}
 		data-tooltip-id='void-tooltip'
 		data-tooltip-content='Open browser'

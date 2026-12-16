@@ -9,6 +9,7 @@ import { defaultCheckboxStyles, defaultInputBoxStyles, defaultSelectBoxStyles } 
 import { SelectBox } from '../../../../../../../base/browser/ui/selectBox/selectBox.js';
 import { IDisposable } from '../../../../../../../base/common/lifecycle.js';
 import { Checkbox } from '../../../../../../../base/browser/ui/toggle/toggle.js';
+import { createPortal } from 'react-dom';
 
 import { CodeEditorWidget } from '../../../../../../../editor/browser/widget/codeEditor/codeEditorWidget.js'
 import { useAccessor } from './services.js';
@@ -29,6 +30,7 @@ import { toFilenameSearchGlobPattern } from '../../../../common/globToolHelpers.
 import { UnifiedDiffView } from '../sidebar-tsx/components/editTool/UnifiedDiffView.js';
 import { isSubsequence, scoreSubsequence } from './fuzzy.js';
 import { getConnectedDocument, getConnectedWindow, focusInConnectedWindow } from './helpers.js';
+import { getThemedPortalHost } from './connectedWindow.js';
 import { useSlashMenu } from './slashMenu/useSlashMenu.js';
 import { SlashMenuPopup } from './slashMenu/SlashMenuPopup.js';
 import { HighlightOverlay } from './slashMenu/HighlightOverlay.js';
@@ -1668,8 +1670,10 @@ export const VoidCustomDropdownBox = <T extends NonNullable<any>>({
 
 	if (selectedOption === undefined)
 		return null
+	const portalHost = refs.reference.current ? getThemedPortalHost(refs.reference.current) : null;
 
 	return (
+		<>
 		<div className={`inline-block relative ${className}`}>
 			{/* Hidden measurement div */}
 			<div
@@ -1698,6 +1702,7 @@ export const VoidCustomDropdownBox = <T extends NonNullable<any>>({
 			<button
 				type='button'
 				ref={refs.setReference}
+				aria-expanded={isOpen}
 				className="flex flex-row items-center h-4 bg-transparent whitespace-nowrap hover:brightness-90 w-full text-void-fg-1"
 				style={{ opacity: opacity / 100 }}
 				onClick={() => setIsOpen(!isOpen)}
@@ -1724,8 +1729,11 @@ export const VoidCustomDropdownBox = <T extends NonNullable<any>>({
 				</svg>
 			</button>
 
-			{/* Dropdown Menu */}
-			{isOpen && (
+		</div>
+		{isOpen && portalHost && createPortal(
+			<div className="@@void-scope">
+				{/* Floating UI returns viewport coordinates. Keep the popup outside the
+					composer's transformed layout subtree so fixed positioning uses that same viewport. */}
 				<div
 					ref={refs.setFloating}
 					className="@@void-dropdown-surface z-[100] rounded-lg border shadow-lg overflow-hidden"
@@ -1808,7 +1816,6 @@ export const VoidCustomDropdownBox = <T extends NonNullable<any>>({
 						})}
 					</div>
 				</div>
-			)}
 
 			{/* Hover Info Panel */}
 			{hoveredOption && isOpen && getOptionDropdownDetail && (
@@ -1830,8 +1837,11 @@ export const VoidCustomDropdownBox = <T extends NonNullable<any>>({
 						</div>
 					</div>
 				</div>
-			)}
-		</div>
+				)}
+			</div>,
+			portalHost,
+		)}
+		</>
 	);
 };
 

@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import React, { ButtonHTMLAttributes } from 'react';
-import { IconArrowUp } from '../icons/IconArrowUp.js';
+import { ArrowUp } from 'lucide-react';
 import { DEFAULT_BUTTON_SIZE } from './constants.js';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>
@@ -18,7 +18,7 @@ export const ButtonSubmit = ({ className, disabled, tooltip = 'Send', ...props }
 
 	return <button
 		type='button'
-		className={`void-composer-action void-composer-action--send flex-shrink-0 ${disabled ? 'opacity-60 cursor-default' : 'cursor-pointer'} ${className ?? ''}`}
+		className={`@@void-composer-action @@void-composer-action--send flex-shrink-0 ${disabled ? 'opacity-60 cursor-default' : 'cursor-pointer'} ${className ?? ''}`}
 		disabled={disabled}
 		data-tooltip-id='void-tooltip'
 		data-tooltip-content={tooltip}
@@ -26,6 +26,6 @@ export const ButtonSubmit = ({ className, disabled, tooltip = 'Send', ...props }
 		aria-label={props['aria-label'] ?? tooltip}
 		{...props}
 	>
-		<IconArrowUp size={DEFAULT_BUTTON_SIZE} className="stroke-[2] p-[3px] text-current" />
+		<ArrowUp size={DEFAULT_BUTTON_SIZE} strokeWidth={2.4} aria-hidden />
 	</button>
 }

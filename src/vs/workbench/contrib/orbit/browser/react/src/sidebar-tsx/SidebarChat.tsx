@@ -6,7 +6,7 @@
 import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 // Services and hooks
-import { useAccessor, useChatThreadsState, useThreadRunningState, useSettingsState, useCommandBarState, useMCPServiceState, useQueuedUserMessages, useIsQueuePaused, useRemoteTasks } from '../util/services.js';
+import { useAccessor, useChatThreadsState, useThreadRunningState, useSettingsState, useCommandBarState, useMCPServiceState, useQueuedUserMessages, useIsQueuePaused, useRemoteTasks, useColorScheme } from '../util/services.js';
 import { parseExecutionTargetId, runnerIdFromExecutionTarget, makeRunnerExecutionTarget } from '../../../../common/runner/runnerTypes.js';
 import { useWorkspaceGitForRunner } from './components/chat/RunnerBranchDropdown.js';
 import { buildRunnerGitSpec } from '../../../../common/runner/gitRemoteHelpers.js';
@@ -197,6 +197,7 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 
 	const settingsState = useSettingsState()
 	const mcpServiceState = useMCPServiceState()
+	const colorScheme = useColorScheme()
 	// ----- HIGHER STATE -----
 
 	// threads state
@@ -1014,14 +1015,7 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 		setSelections={setSelections}
 		onClickAnywhere={() => { focusInConnectedWindow(textAreaRef.current) }}
 		divRef={chatAreaRef}
-			imageButton={
-				isRemoteTarget ? (
-					// Self-hosted runner has no image/browser tool surface — keep the toolbar clean.
-					undefined
-				) : (
-					<ButtonOpenBrowser onClick={handleBrowserButtonClick} />
-				)
-			}
+		browserButton={!isRemoteTarget && <ButtonOpenBrowser onClick={handleBrowserButtonClick} />}
 		onDragEnter={isRemoteTarget ? undefined : dragHandlers.handleDragEnter}
 		onDragOver={isRemoteTarget ? undefined : dragHandlers.handleDragOver}
 		onDragLeave={isRemoteTarget ? undefined : dragHandlers.handleDragLeave}
@@ -1281,7 +1275,7 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 				onDismiss={() => setRemoteSubmitError(null)}
 			/>
 		)}
-		<div className='px-2 pb-2'>
+		<div className='@@void-chat-composer-frame px-2 pb-2'>
 			{inputChatArea}
 		</div>
 	</div>
@@ -1319,7 +1313,7 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 
 	const landingPageContent = <div
 		ref={sidebarRef}
-		className='w-full h-full max-h-full flex flex-col overflow-auto px-4'
+		className='@@void-chat-landing w-full h-full max-h-full flex flex-col overflow-auto px-4'
 	>
 		<ErrorBoundary>
 			{landingPageInput}
@@ -1359,7 +1353,7 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 
 
 	return (
-		<div className='w-full h-full flex flex-col overflow-hidden'>
+		<div data-chat-theme={colorScheme} className='w-full h-full flex flex-col overflow-hidden'>
 			{inAgentWindow && <ChatSelectionToolbar threadId={threadId} onAddToChat={addQuoteToComposer} onAddToSideChat={chatSurface === 'agent-main' ? addQuoteToSideChat : undefined} />}
 			<TodoProvider
 				threadId={threadId}
