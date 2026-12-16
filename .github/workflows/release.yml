@@ -25,7 +25,7 @@ jobs:
   build:
     name: Build ${{ matrix.platform }}
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - platform: darwin-arm64
@@ -237,7 +237,9 @@ jobs:
         with:
           name: aster-${{ matrix.platform }}
           if-no-files-found: error
-          path: Aster-${{ steps.version.outputs.value }}-${{ matrix.platform }}.*
+          path: |
+            Aster-${{ steps.version.outputs.value }}-${{ matrix.platform }}.*
+            Aster-${{ steps.version.outputs.value }}-${{ matrix.platform }}-setup.exe
           retention-days: 14
 
   publish:
