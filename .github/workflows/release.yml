@@ -57,6 +57,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            build/package-lock.json
 
       - name: Assert runner architecture
         run: |
@@ -77,6 +80,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config dbus xvfb libgtk-3-dev \
             libxkbfile-dev libkrb5-dev libgbm-dev libsecret-1-dev rpm
+          # The sysroot helper and setup-env.sh load dependencies from build/node_modules.
+          npm ci --prefix build
           SYSROOT_ARCH="$VSCODE_ARCH"
           if [ "$SYSROOT_ARCH" = x64 ]; then SYSROOT_ARCH=amd64; fi
           export VSCODE_SYSROOT_DIR="$PWD/.build/sysroots"
