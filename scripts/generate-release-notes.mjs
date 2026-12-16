@@ -2,11 +2,6 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
-// Builds up to and including 1.1.3 embed the pre-rotation update signing key, so
-// the first release signed with the current key has to be installed by hand once.
-// Keep in sync with the rotation note in orbitUpdateSignature.ts.
-const FIRST_VERSION_AUTO_UPDATE_VERIFIES = '1.1.4';
-
 function fail(message) {
   console.error(`generate-release-notes: ${message}`);
   process.exit(1);
@@ -110,6 +105,15 @@ const groups = new Map([
 ]);
 const groupFor = type => ({ feat: '新功能', fix: '修复', perf: '性能', build: '构建与发布', ci: '构建与发布', refactor: '重构' }[type] ?? '其它');
 const versionNotes = [];
+const chineseTitles = new Map([
+  ['add Aster QQ group links to both READMEs', '在中英文 README 中添加 Aster QQ 群链接'],
+  ['Improve inline chat attachments and queue controls, and rename browser MCP', '改进聊天附件和队列控制，并重命名浏览器 MCP'],
+  ['allow copying assistant responses', '允许复制助手回复'],
+  ['Improve resource chips, MCP handling, and sidebar compatibility', '改进资源标签、MCP 处理和侧边栏兼容性'],
+  ['align Aster themes with Modern variants', '为 Aster 主题适配 Modern 变体'],
+  ['keep explorer selection visible when unfocused', '资源管理器失焦时仍保持所选项目可见'],
+  ['generate bilingual Chinese and English release notes', '生成中英文双语发布说明'],
+]);
 for (const hash of commits) {
   let content;
   try {
@@ -146,50 +150,66 @@ for (const hash of commits) {
     }
     current = null;
   }
-  const item = [`- ${theme}`, ...bullets.map(bullet => `  - ${bullet.text}`)].join('\n');
-  groups.get(conventional ? groupFor(conventional[1].toLowerCase()) : '其它').push(item);
+  const englishItem = [`- ${theme}`, ...bullets.map(bullet => `  - ${bullet.text}`)].join('\n');
+  const chineseTheme = chineseTitles.get(theme) ?? theme;
+  const chineseItem = [`- ${chineseTheme}`, ...bullets.map(bullet => `  - ${bullet.text}`)].join('\n');
+  groups.get(conventional ? groupFor(conventional[1].toLowerCase()) : '其它').push({ chinese: chineseItem, english: englishItem });
 }
 
 const previousLabel = previousTag ? (typeof previousTag === 'string' && previousTag.startsWith('v') ? previousTag : base) : '首个提交';
 const currentLabel = currentTag;
+const sectionTitles = new Map([
+  ['新功能', ['新功能', 'Features']],
+  ['修复', ['修复', 'Fixes']],
+  ['性能', ['性能优化', 'Performance']],
+  ['构建与发布', ['构建与发布', 'Build and Release']],
+  ['重构', ['重构', 'Refactoring']],
+  ['其它', ['其它', 'Other Changes']],
+]);
+const chineseCount = `本次发布涵盖 **${previousLabel} → ${currentLabel}** 的改动（${commits.length} 个提交，${counts.files} 个文件，+${counts.insertions} / −${counts.deletions}）。`;
+const englishCount = `This release includes changes from **${previousLabel} → ${currentLabel}** (${commits.length} commits, ${counts.files} files, +${counts.insertions} / −${counts.deletions}).`;
 const lines = [
   `## Aster ${version}`,
   '',
-  `本次发布涵盖 **${previousLabel} → ${currentLabel}** 的改动（${commits.length} 个提交，${counts.files} 个文件，+${counts.insertions} / −${counts.deletions}）。`,
+  '### 中文',
+  '',
+  chineseCount,
 ];
 if (versionNotes.length) lines.push('', ...versionNotes);
-for (const [heading, items] of groups) {
-  if (items.length) lines.push('', `### ${heading}`, '', ...items.flatMap((item, index) => index ? ['', item] : [item]));
+for (const [key, items] of groups) {
+  if (items.length) {
+    const [chineseHeading] = sectionTitles.get(key);
+    lines.push('', `#### ${chineseHeading}`, '', ...items.flatMap((item, index) => index ? ['', item.chinese] : [item.chinese]));
+  }
 }
-// The manifest is published by .github/workflows/release-manifest.yml once both
-// installers are attached, so the notes should describe automatic updates rather
-// than telling people to download by hand.
-const upgradeNotes = version === FIRST_VERSION_AUTO_UPDATE_VERIFIES
-  ? [
-    '**本版本需要手动安装一次。** 1.1.3 及更早版本内置的是旧的更新签名公钥，无法验证本次发布的 update/latest.json。',
-    '',
-    '手动覆盖安装本版本后，之后的版本即可在应用内「检查更新」→「安装更新」自动升级。',
-  ]
-  : [
-    '1.1.3 及更早版本内置的是旧的更新签名公钥，无法自动安装本次发布；这些版本需要手动下载安装本版本一次。',
-    '',
-    '已安装 1.1.4 或更新版本的用户，可在应用内「检查更新」后点击「安装更新」升级。',
-    '',
-    '两个平台的安装包都上传后，CI 会签名发布 update/latest.json，应用按其中的 sha256 校验下载内容。',
-  ];
-
 lines.push(
   '',
-  '### 安装包',
+  '#### 安装包',
   '',
   '| 平台 | 安装包 |',
   '| --- | --- |',
+  `| macOS Apple Silicon（苹果芯片） | Aster-${version}-darwin-arm64.dmg |`,
+  `| Windows x64（64 位） | Aster-${version}-win32-x64-setup.exe |`,
+  '',
+  '### English',
+  '',
+  englishCount,
+);
+if (versionNotes.length) lines.push('', `- Version updated to ${version}`);
+for (const [key, items] of groups) {
+  if (items.length) {
+    const [, englishHeading] = sectionTitles.get(key);
+    lines.push('', `#### ${englishHeading}`, '', ...items.flatMap((item, index) => index ? ['', item.english] : [item.english]));
+  }
+}
+lines.push(
+  '',
+  '#### Installers',
+  '',
+  '| Platform | Installer |',
+  '| --- | --- |',
   `| macOS Apple Silicon | Aster-${version}-darwin-arm64.dmg |`,
   `| Windows x64 | Aster-${version}-win32-x64-setup.exe |`,
-  '',
-  '### 升级方式',
-  '',
-  ...upgradeNotes,
 );
 const result = `${lines.join('\n')}\n`;
 if (output) {
