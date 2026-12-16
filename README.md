@@ -1,3 +1,5 @@
+[Join the Aster Editor QQ group](https://qm.qq.com/q/M5XjA2QukO)
+
 **English** · [简体中文](./README.zh-CN.md)
 
 <div align="center">
@@ -6,7 +8,7 @@
 
 **An open-source, local-first AI code editor. Your machine, your keys, your code.**
 
-[Download](#download) · [Features](#features) · [Models](#models--providers) · [Build from source](#build-from-source) · [Docs](#documentation) · [Contact](mailto:3312428832@qq.com)
+[Download](#download) · [Features](#features) · [Models](#models--providers) · [Build from source](#build-from-source) · [Docs](#documentation) · [QQ Group](https://qm.qq.com/q/M5XjA2QukO) · [Contact](mailto:3312428832@qq.com)
 
 </div>
 
@@ -216,7 +218,8 @@ See [LICENSE.txt](./LICENSE.txt), [LICENSE-VS-Code.txt](./LICENSE-VS-Code.txt), 
 ## Support
 
 - [GitHub issues](https://github.com/ArongWang/Asrer/issues) — bugs and feature requests
-- [3312428832@qq.com](mailto:3312428832@qq.com) — community help, discussion, and direct contact
+- [Join the Aster Editor QQ group](https://qm.qq.com/q/M5XjA2QukO) — community support and discussion
+- [3312428832@qq.com](mailto:3312428832@qq.com) — direct contact
 - [SECURITY.md](./SECURITY.md) — private vulnerability reporting
 
 <div align="center">

@@ -1,3 +1,5 @@
+[点击链接加入群聊【Aster 编辑器】](https://qm.qq.com/q/M5XjA2QukO)
+
 [English](./README.md) · **简体中文**
 
 <div align="center">
@@ -6,7 +8,7 @@
 
 **开源的本地优先 AI 代码编辑器。你的机器、你的密钥、你的代码。**
 
-[下载](#下载) · [功能](#功能) · [模型](#模型与服务商) · [从源码构建](#从源码构建) · [文档](#文档) · [联系](mailto:3312428832@qq.com)
+[下载](#下载) · [功能](#功能) · [模型](#模型与服务商) · [从源码构建](#从源码构建) · [文档](#文档) · [QQ 交流群](https://qm.qq.com/q/M5XjA2QukO) · [联系](mailto:3312428832@qq.com)
 
 </div>
 
@@ -216,7 +218,8 @@ Aster 的新增与修改部分采用 **Apache License 2.0**。VS Code 基线为 
 ## 支持
 
 - [GitHub issues](https://github.com/ArongWang/Asrer/issues) — 缺陷与功能请求
-- [3312428832@qq.com](mailto:3312428832@qq.com) — 社区互助、讨论与直接联系
+- [点击链接加入群聊【Aster 编辑器】](https://qm.qq.com/q/M5XjA2QukO) — 社区交流与互助
+- [3312428832@qq.com](mailto:3312428832@qq.com) — 直接联系
 - [SECURITY.md](./SECURITY.md) — 私下上报安全漏洞
 
 <div align="center">
