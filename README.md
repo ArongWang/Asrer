@@ -23,8 +23,9 @@ Start with a question about a function, turn the answer into a plan, then let an
 Choose an installer from [GitHub Releases](https://github.com/ArongWang/Asrer/releases):
 
 - **macOS · Apple Silicon** — `Aster-<version>-darwin-arm64.dmg`
-- **Windows · x64** — `Aster-<version>-win32-x64-setup.exe`
-- **Linux** — [Build from source](#build-from-source).
+- **macOS · Intel** — `Aster-<version>-darwin-x64.dmg`
+- **Windows · x64 / ARM64** — `Aster-<version>-win32-x64-setup.exe` / `Aster-<version>-win32-arm64-setup.exe`
+- **Linux · x64 / ARM64** — DEB, RPM, or AppImage packages for each architecture.
 
 > **Upgrading from v1.1.3 or earlier?** Install a newer release manually once. Older clients cannot verify updates signed with the new key.
 
@@ -59,6 +60,8 @@ Choose a mode in the chat box. For example, to investigate a slow search page:
 - **Drag and drop files inline.** Drop a file or folder into the chat box to insert a reference where you release it. Place each reference next to the instruction it belongs to, even when one message covers several files.
 - You can now select and copy text from assistant replies.
 - The file explorer keeps the selected item highlighted when focus moves elsewhere.
+- Chat composer controls now have clearer states, spacing, and context usage feedback.
+- Installers are available for macOS Intel and Apple Silicon, Windows x64 and ARM64, and Linux x64 and ARM64.
 
 ### [v1.1.6](https://github.com/ArongWang/Asrer/releases/tag/v1.1.6) · Inline references and MCP settings
 
