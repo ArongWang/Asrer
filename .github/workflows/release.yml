@@ -49,6 +49,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      npm_config_disturl: https://artifacts.electronjs.org/headers/dist
     defaults:
       run:
         shell: bash
