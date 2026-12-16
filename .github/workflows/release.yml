@@ -1,0 +1,302 @@
+name: Release
+
+# Build every supported desktop architecture, then publish all assets from one
+# job. Platform jobs must never race to create or mutate the same GitHub Release.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Aster version to build for a no-publish matrix smoke test
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aster-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: darwin-arm64
+            runner: macos-15-intel
+            npm_arch: arm64
+          - platform: darwin-x64
+            runner: macos-15-intel
+            npm_arch: x64
+          - platform: win32-x64
+            runner: windows-2022
+            npm_arch: x64
+          - platform: win32-arm64
+            runner: windows-2022
+            npm_arch: arm64
+          - platform: linux-x64
+            runner: ubuntu-24.04
+            npm_arch: x64
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+            npm_arch: arm64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Assert runner architecture
+        run: |
+          echo "runner=$(uname -s)/$(uname -m) target=${{ matrix.platform }}"
+          case "${{ matrix.platform }}" in
+            darwin-x64|linux-x64|win32-x64) test "$(uname -m)" = x86_64 ;;
+            linux-arm64) test "$(uname -m)" = aarch64 ;;
+            win32-arm64) test "$(uname -m)" = x86_64 ;; # cross-build on windows-2022
+            darwin-arm64) test "$(uname -m)" = x86_64 ;; # cross-build on macOS Intel
+          esac
+
+      - name: Install Linux build dependencies and target sysroot
+        if: startsWith(matrix.platform, 'linux-')
+        env:
+          VSCODE_ARCH: ${{ matrix.npm_arch }}
+          npm_config_arch: ${{ matrix.npm_arch }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config dbus xvfb libgtk-3-dev \
+            libxkbfile-dev libkrb5-dev libgbm-dev libsecret-1-dev rpm
+          SYSROOT_ARCH="$VSCODE_ARCH"
+          if [ "$SYSROOT_ARCH" = x64 ]; then SYSROOT_ARCH=amd64; fi
+          export VSCODE_SYSROOT_DIR="$PWD/.build/sysroots"
+          SYSROOT_ARCH="$SYSROOT_ARCH" node -e 'require("./build/linux/debian/install-sysroot.js").getVSCodeSysroot(process.env.SYSROOT_ARCH).catch(e => { console.error(e); process.exit(1); })'
+          source ./build/azure-pipelines/linux/setup-env.sh
+          npm ci
+
+      - name: Install macOS / Windows dependencies
+        if: startsWith(matrix.platform, 'darwin-') || startsWith(matrix.platform, 'win32-')
+        env:
+          npm_config_arch: ${{ matrix.npm_arch }}
+          GYP_DEFINES: kerberos_use_rtld=false
+        run: |
+          if [[ "${{ matrix.platform }}" == win32-* ]]; then
+            git config --global core.longpaths true
+          fi
+          npm ci
+
+      - name: Resolve version
+        id: version
+        env:
+          VERSION_FROM_TAG: ${{ github.ref_name }}
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            VERSION="${VERSION_INPUT#v}"
+          else
+            VERSION="${VERSION_FROM_TAG#v}"
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid release tag $VERSION"
+            exit 1
+          fi
+          PRODUCT_VERSION="$(node -p "require('./product.json').orbitVersion")"
+          if [ "$PRODUCT_VERSION" != "$VERSION" ]; then
+            echo "::error::Tag version $VERSION does not match product.json orbitVersion $PRODUCT_VERSION"
+            exit 1
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build platform package
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          PLATFORM: ${{ matrix.platform }}
+          VSCODE_ARCH: ${{ matrix.npm_arch }}
+          npm_config_arch: ${{ matrix.npm_arch }}
+          ALLOW_LEGACY_SINGLE_ARCH_RELEASE: '1'
+          SKIP_GH_RELEASE: '1'
+          SKIP_MANIFEST: '1'
+          MACOS_CODESIGN_IDENTITY: ${{ secrets.MACOS_CODESIGN_IDENTITY }}
+        run: |
+          if [[ "$PLATFORM" == linux-* ]]; then
+            export VSCODE_SYSROOT_DIR="$PWD/.build/sysroots"
+            source ./build/azure-pipelines/linux/setup-env.sh
+          fi
+          if [[ "$PLATFORM" == win32-arm64 ]]; then
+            npm run buildreact
+            NODE_OPTIONS="--max-old-space-size=8192" npm run gulp -- vscode-win32-arm64-min
+            NODE_OPTIONS="--max-old-space-size=8192" npm run gulp -- vscode-win32-arm64-inno-updater
+            NODE_OPTIONS="--max-old-space-size=8192" npm run gulp -- vscode-win32-arm64-system-setup
+            mv .build/win32-arm64/system-setup/VSCodeSetup.exe "$PWD/Aster-$VERSION-win32-arm64-setup.exe"
+          else
+            bash scripts/release-local.sh "$VERSION" "$PLATFORM"
+          fi
+
+      - name: Verify macOS app architecture and signature
+        if: startsWith(matrix.platform, 'darwin-')
+        env:
+          APP_PATH: ../Aster-${{ matrix.platform }}/Aster.app
+          ARCH: ${{ matrix.npm_arch }}
+        run: |
+          node build/darwin/verify-macho.js "$ARCH"
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+          hdiutil verify "Aster-${{ steps.version.outputs.value }}-${{ matrix.platform }}.dmg"
+
+      - name: Verify Windows packaged executable architecture
+        if: startsWith(matrix.platform, 'win32-')
+        env:
+          ARCH: ${{ matrix.npm_arch }}
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const exe = path.resolve(`../Aster-win32-${process.env.ARCH}/Aster.exe`);
+          const data = fs.readFileSync(exe);
+          if (data.toString('ascii', 0, 2) !== 'MZ') throw new Error(`Not a PE executable: ${exe}`);
+          const peOffset = data.readUInt32LE(0x3c);
+          if (data.readUInt32LE(peOffset) !== 0x00004550) throw new Error(`Invalid PE header: ${exe}`);
+          const machine = data.readUInt16LE(peOffset + 4);
+          const expected = process.env.ARCH === 'arm64' ? 0xaa64 : 0x8664;
+          if (machine !== expected) throw new Error(`Expected ${process.env.ARCH} PE machine 0x${expected.toString(16)}, got 0x${machine.toString(16)}`);
+          console.log(`Verified ${process.env.ARCH} PE executable: ${exe}`);
+          NODE
+
+      - name: Verify Linux packages and architecture
+        if: startsWith(matrix.platform, 'linux-')
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          ARCH="${PLATFORM#linux-}"
+          EXPECTED_DEB_ARCH=amd64
+          EXPECTED_RPM_ARCH=x86_64
+          EXPECTED_ELF_ARCH='x86-64'
+          if [ "$ARCH" = arm64 ]; then
+            EXPECTED_DEB_ARCH=arm64
+            EXPECTED_RPM_ARCH=aarch64
+            EXPECTED_ELF_ARCH='ARM aarch64'
+          fi
+          test "$(dpkg-deb -f "Aster-$VERSION-linux-$ARCH.deb" Architecture)" = "$EXPECTED_DEB_ARCH"
+          test "$(rpm -qp --qf '%{ARCH}' "Aster-$VERSION-linux-$ARCH.rpm")" = "$EXPECTED_RPM_ARCH"
+          file "Aster-$VERSION-linux-$ARCH.AppImage" | grep -q "$EXPECTED_ELF_ARCH"
+          test -x "Aster-$VERSION-linux-$ARCH.AppImage"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aster-${{ matrix.platform }}
+          if-no-files-found: error
+          path: Aster-${{ steps.version.outputs.value }}-${{ matrix.platform }}.*
+          retention-days: 14
+
+  publish:
+    name: Publish complete GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: aster-*
+          path: dist
+          merge-multiple: true
+
+      - name: Resolve version and verify complete artifact set
+        id: version
+        env:
+          VERSION_FROM_TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${VERSION_FROM_TAG#v}"
+          expected=(
+            "Aster-$VERSION-darwin-arm64.dmg"
+            "Aster-$VERSION-darwin-x64.dmg"
+            "Aster-$VERSION-win32-x64-setup.exe"
+            "Aster-$VERSION-win32-arm64-setup.exe"
+            "Aster-$VERSION-linux-x64.deb"
+            "Aster-$VERSION-linux-x64.rpm"
+            "Aster-$VERSION-linux-x64.AppImage"
+            "Aster-$VERSION-linux-arm64.deb"
+            "Aster-$VERSION-linux-arm64.rpm"
+            "Aster-$VERSION-linux-arm64.AppImage"
+          )
+          for file in "${expected[@]}"; do
+            if [ ! -s "dist/$file" ]; then
+              echo "::error::Missing or empty release artifact: $file"
+              exit 1
+            fi
+          done
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Generate bilingual release notes
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: node scripts/generate-release-notes.mjs --version "$VERSION" --output release-notes.md
+
+      - name: Add every supported platform to both installer tables
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const file = 'release-notes.md';
+          const lines = fs.readFileSync(file, 'utf8').trimEnd().split('\n');
+          const inserts = new Map([
+            ['| Windows x64（64 位） |', [
+              `| macOS Intel | Aster-${process.env.VERSION}-darwin-x64.dmg |`,
+              `| Windows ARM64 | Aster-${process.env.VERSION}-win32-arm64-setup.exe |`,
+              `| Linux x64 DEB / RPM / AppImage | Aster-${process.env.VERSION}-linux-x64.{deb,rpm,AppImage} |`,
+              `| Linux ARM64 DEB / RPM / AppImage | Aster-${process.env.VERSION}-linux-arm64.{deb,rpm,AppImage} |`,
+            ]],
+            ['| Windows x64 |', [
+              `| macOS Intel | Aster-${process.env.VERSION}-darwin-x64.dmg |`,
+              `| Windows ARM64 | Aster-${process.env.VERSION}-win32-arm64-setup.exe |`,
+              `| Linux x64 DEB / RPM / AppImage | Aster-${process.env.VERSION}-linux-x64.{deb,rpm,AppImage} |`,
+              `| Linux ARM64 DEB / RPM / AppImage | Aster-${process.env.VERSION}-linux-arm64.{deb,rpm,AppImage} |`,
+            ]],
+          ]);
+          const result = [];
+          for (const line of lines) {
+            result.push(line);
+            for (const [anchor, rows] of inserts) {
+              if (line.startsWith(anchor)) {
+                result.push(...rows);
+                break;
+              }
+            }
+          }
+          fs.writeFileSync(file, `${result.join('\n')}\n`);
+          NODE
+
+      - name: Create or update release once with all assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          TAG="v$VERSION"
+          shopt -s nullglob
+          assets=(dist/*)
+          if [ "${#assets[@]}" -ne 10 ]; then
+            echo "::error::Expected 10 release assets, found ${#assets[@]}"
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Aster $VERSION" --notes-file release-notes.md
+          else
+            gh release create "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --title "Aster $VERSION" --notes-file release-notes.md
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'

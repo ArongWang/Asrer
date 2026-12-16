@@ -1,11 +1,7 @@
 name: Release Windows amd64
 
-# Packages Aster for Windows x64 (win32-x64) as an Inno Setup installer and, on
-# tag pushes, attaches Aster-<version>-win32-x64-setup.exe to the GitHub release.
-#
-# Runs the same packaging entry point used locally
-# (scripts/release-local.sh <version> win32-x64) so CI and local builds produce
-# identical artifacts.
+# Manual Windows x64 rebuild. Tag releases are handled by release.yml so the
+# platform build jobs never race to create or mutate the same GitHub Release.
 
 on:
   workflow_dispatch:
@@ -14,9 +10,6 @@ on:
         description: Aster version without a leading v
         required: true
         type: string
-  push:
-    tags:
-      - 'v*'
 
 permissions:
   contents: write

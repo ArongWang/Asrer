@@ -1,15 +1,14 @@
 name: Release manifest
 
-# Publishes update/latest.json — the file every running app polls — once BOTH
-# platform installers are attached to the release.
+# Publishes update/latest.json — the file every running app polls — once all
+# supported architecture/package installers are attached to the release.
 #
-# The platform workflows build with SKIP_MANIFEST=1 on purpose. A manifest that
-# lists only the platform whose build finished first would silently strand every
-# user on the other one (and a re-release would then advertise the wrong
-# checksum), so the two digests have to land before this job may write anything.
+# The Release workflow builds each target with SKIP_MANIFEST=1. A partial
+# manifest could strand users on a platform whose artifact is not published, so
+# every configured platform digest must be present before the signed manifest is written.
 #
 # Checksums come from the release assets' own `digest` field through gh, so this
-# never downloads the ~400 MB of installers just to hash them.
+# never downloads the installer artifacts just to hash them.
 
 on:
   push:
@@ -37,7 +36,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
-      PLATFORMS: darwin-arm64,win32-x64
+      PLATFORMS: darwin-arm64,darwin-x64,win32-x64,win32-arm64,linux-x64-deb,linux-x64-rpm,linux-x64-appimage,linux-arm64-deb,linux-arm64-rpm,linux-arm64-appimage
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,7 +84,7 @@ jobs:
             local failed
             failed=$(gh run list --repo "$GITHUB_REPOSITORY" --limit 40 \
               --json workflowName,headBranch,conclusion \
-              --jq "[.[] | select(.headBranch == \"v$VERSION\" and (.workflowName == \"Release macOS arm64\" or .workflowName == \"Release Windows amd64\")) | select(.conclusion == \"failure\" or .conclusion == \"cancelled\" or .conclusion == \"timed_out\")] | length")
+              --jq "[.[] | select(.headBranch == \"v$VERSION\" and .workflowName == \"Release\") | select(.conclusion == \"failure\" or .conclusion == \"cancelled\" or .conclusion == \"timed_out\")] | length")
             [ "${failed:-0}" != "0" ]
           }
 

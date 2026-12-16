@@ -1,8 +1,7 @@
 name: Release macOS arm64
 
-# Packages Aster for Apple Silicon macOS (darwin-arm64) and, on tag pushes,
-# attaches Aster-<version>-darwin-arm64.dmg to the GitHub release. Manual
-# runs can also replace an existing release asset without moving its tag.
+# Manual macOS arm64 rebuild. Tag releases are handled by release.yml so the
+# platform build jobs never race to create or mutate the same GitHub Release.
 #
 # Signing: scripts/codesign-macos.sh ad-hoc signs the bundle when
 # MACOS_CODESIGN_IDENTITY is not configured, so this runs without an Apple
@@ -20,9 +19,6 @@ on:
         required: true
         default: false
         type: boolean
-  push:
-    tags:
-      - 'v*'
 
 permissions:
   contents: write
