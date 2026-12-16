@@ -47,6 +47,8 @@ jobs:
             runner: ubuntu-24.04-arm
             npm_arch: arm64
     runs-on: ${{ matrix.runner }}
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     defaults:
       run:
         shell: bash
@@ -95,7 +97,9 @@ jobs:
           export VSCODE_SYSROOT_DIR="$PWD/.build/sysroots"
           mkdir -p "$VSCODE_SYSROOT_DIR"
           SYSROOT_ARCH="$SYSROOT_ARCH" node -e 'require("./build/linux/debian/install-sysroot.js").getVSCodeSysroot(process.env.SYSROOT_ARCH).catch(e => { console.error(e); process.exit(1); })'
-          source ./build/azure-pipelines/linux/setup-env.sh
+          # Install native host dependencies before loading the target
+          # sysroot toolchain. On the native ARM64 runner, loading the
+          # cross-toolchain first makes node-gyp invoke the wrong compiler.
           npm ci
 
       - name: Install macOS / Windows dependencies
