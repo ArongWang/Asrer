@@ -91,7 +91,15 @@ jobs:
           sudo apt-get install -y build-essential pkg-config dbus xvfb libgtk-3-dev \
             libxkbfile-dev libkrb5-dev libgbm-dev libsecret-1-dev rpm
           # The sysroot helper and setup-env.sh load dependencies from build/node_modules.
-          npm ci --prefix build
+          for attempt in {1..5}; do
+            npm ci --prefix build && break
+            if [ "$attempt" -eq 5 ]; then
+              echo "Build dependency installation failed after 5 attempts" >&2
+              exit 1
+            fi
+            echo "Build dependency installation failed on attempt $attempt, retrying..."
+            sleep 10
+          done
           SYSROOT_ARCH="$VSCODE_ARCH"
           if [ "$SYSROOT_ARCH" = x64 ]; then SYSROOT_ARCH=amd64; fi
           export VSCODE_SYSROOT_DIR="$PWD/.build/sysroots"
@@ -100,7 +108,15 @@ jobs:
           # Install native host dependencies before loading the target
           # sysroot toolchain. On the native ARM64 runner, loading the
           # cross-toolchain first makes node-gyp invoke the wrong compiler.
-          npm ci
+          for attempt in {1..5}; do
+            npm ci && break
+            if [ "$attempt" -eq 5 ]; then
+              echo "Dependency installation failed after 5 attempts" >&2
+              exit 1
+            fi
+            echo "Dependency installation failed on attempt $attempt, retrying..."
+            sleep 10
+          done
 
       - name: Install macOS / Windows dependencies
         if: startsWith(matrix.platform, 'darwin-') || startsWith(matrix.platform, 'win32-')
@@ -111,7 +127,15 @@ jobs:
           if [[ "${{ matrix.platform }}" == win32-* ]]; then
             git config --global core.longpaths true
           fi
-          npm ci
+          for attempt in {1..5}; do
+            npm ci && break
+            if [ "$attempt" -eq 5 ]; then
+              echo "Dependency installation failed after 5 attempts" >&2
+              exit 1
+            fi
+            echo "Dependency installation failed on attempt $attempt, retrying..."
+            sleep 10
+          done
 
       - name: Resolve version
         id: version
