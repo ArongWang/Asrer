@@ -44,10 +44,10 @@ import ErrorBoundary from './ErrorBoundary.js';
 
 // Extracted components - Icons
 import { IconX } from './components/icons/IconX.js';
+import { IconArrowUp } from './components/icons/IconArrowUp.js';
 import { IconLoading } from './components/icons/IconLoading.js';
 
 // Extracted components - Buttons
-import { ButtonAddImage } from './components/buttons/ButtonAddImage.js';
 import { ButtonOpenBrowser } from './components/buttons/ButtonOpenBrowser.js';
 
 // Extracted components - Wrappers
@@ -98,7 +98,6 @@ export { CircleSpinner } from './components/icons/CircleSpinner.js';
 // Re-export Buttons
 export { ButtonSubmit } from './components/buttons/ButtonSubmit.js';
 export { ButtonStop } from './components/buttons/ButtonStop.js';
-export { ButtonAddImage } from './components/buttons/ButtonAddImage.js';
 export { ButtonOpenBrowser } from './components/buttons/ButtonOpenBrowser.js';
 
 // Re-export Wrappers
@@ -901,14 +900,6 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 		}
 	}, [isComposerRunning, onAbort])
 
-	// Handle image file selection
-	const handleImageSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-		processImageFiles(e.target.files)
-		// Reset input
-		e.target.value = ''
-	}, [processImageFiles])
-
-
 	// Unified drag and drop handlers for images (reusable across all elements)
 	// Check if the drag contains image files
 	const hasImageFiles = useCallback((e: React.DragEvent): boolean => {
@@ -994,14 +985,6 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 	const editingImageIndex = editingImageId ? images.findIndex(image => image.id === editingImageId) : -1
 	const editingImage = editingImageIndex >= 0 ? images[editingImageIndex] : undefined
 
-	// File input ref for image button
-	const fileInputRef = useRef<HTMLInputElement | null>(null)
-
-	const handleImageButtonClick = useCallback(() => {
-		fileInputRef.current?.click()
-	}, [])
-
-
 	const chatAreaRef = useRef<HTMLDivElement | null>(null)
 
 	const handleBrowserButtonClick = useCallback(() => {
@@ -1031,25 +1014,14 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 		setSelections={setSelections}
 		onClickAnywhere={() => { focusInConnectedWindow(textAreaRef.current) }}
 		divRef={chatAreaRef}
-		imageButton={
-			isRemoteTarget ? (
-				// Self-hosted runner has no image/browser tool surface — keep the toolbar clean.
-				undefined
-			) : (
-			<>
-				<input
-					ref={fileInputRef}
-					type='file'
-					accept='image/*'
-					multiple
-					onChange={handleImageSelect}
-					className='hidden'
-				/>
-				<ButtonAddImage onClick={handleImageButtonClick} />
-				<ButtonOpenBrowser onClick={handleBrowserButtonClick} />
-			</>
-			)
-		}
+			imageButton={
+				isRemoteTarget ? (
+					// Self-hosted runner has no image/browser tool surface — keep the toolbar clean.
+					undefined
+				) : (
+					<ButtonOpenBrowser onClick={handleBrowserButtonClick} />
+				)
+			}
 		onDragEnter={isRemoteTarget ? undefined : dragHandlers.handleDragEnter}
 		onDragOver={isRemoteTarget ? undefined : dragHandlers.handleDragOver}
 		onDragLeave={isRemoteTarget ? undefined : dragHandlers.handleDragLeave}
@@ -1216,6 +1188,19 @@ const SidebarChatLoaded = ({ isAgentWindow = false, currentThread, chatSurface, 
 								data-tooltip-place='top'
 							>{q.userMessage}</span>
 							{attachmentCount > 0 && <span className='shrink-0 text-void-fg-4 text-[11px] select-none' title={`${attachmentCount} attachment${attachmentCount === 1 ? '' : 's'}`}>{attachmentCount} file{attachmentCount === 1 ? '' : 's'}</span>}
+							<button
+								type='button'
+								className={`${VOID_MESSAGE_QUEUE_ACTION} shrink-0 opacity-60 hover:opacity-100 transition-opacity`}
+								title='Stop the current response and send this message now'
+								aria-label='Send queued message now'
+								onClick={() => {
+									void chatThreadsService.sendQueuedUserMessageNow(threadId, i).catch(error => {
+										console.error('Failed to send queued message immediately:', error)
+									})
+								}}
+							>
+								<IconArrowUp size={14} />
+							</button>
 							<button
 								type='button'
 								className={`${VOID_MESSAGE_QUEUE_ACTION} shrink-0 opacity-60 hover:opacity-100 transition-opacity`}

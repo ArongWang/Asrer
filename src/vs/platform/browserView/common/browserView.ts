@@ -10,7 +10,7 @@ export const IBrowserViewService = createDecorator<IBrowserViewService>('browser
 
 /**
  * IPC channel names for main→renderer browser-tab orchestration (open / select / close).
- * The built-in `orbit-ide-browser` MCP server (main process) dispatches these; the renderer
+ * The built-in `aster-ide-browser` MCP server (main process) dispatches these; the renderer
  * `BrowserTabRegistryService` handles them and replies on a per-call reply channel.
  *
  * They MUST start with `vscode:` — the sandbox preload's `validateIPC` THROWS for any other
@@ -231,7 +231,7 @@ export interface IBrowserViewService {
 	// --- Agent automation primitives (Phase 1 of the built-in browser MCP) ---
 	// These are thin passthroughs to IBrowserAutomationService; the IPC channel
 	// exposes them so the renderer-side BrowserTabRegistryService and the
-	// built-in `orbit-ide-browser` MCP server (which calls the main-process
+	// built-in `aster-ide-browser` MCP server (which calls the main-process
 	// service directly) can share one implementation.
 
 	/** Returns metadata for every open browser tab across all windows. */

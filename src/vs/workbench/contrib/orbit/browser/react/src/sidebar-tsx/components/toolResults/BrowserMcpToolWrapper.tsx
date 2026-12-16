@@ -23,10 +23,10 @@ type WrapperProps<T extends ToolName> = {
 	compact?: boolean,
 }
 
-const ORBIT_IDE_BROWSER_SERVER = 'orbit-ide-browser'
+const ASTER_IDE_BROWSER_SERVER = 'aster-ide-browser'
 
 /**
- * First-class renderer for tools exposed by the built-in `orbit-ide-browser`
+ * First-class renderer for tools exposed by the built-in `aster-ide-browser`
  * MCP server. Falls back to the generic text/code rendering for textual
  * results, but renders screenshot image results inline instead of the
  * `[Image: image/png]` placeholder the generic wrapper produces.
@@ -189,4 +189,4 @@ export const BrowserMcpToolWrapper: ResultWrapper<string> = ({ toolMessage }: Wr
 }
 
 export const isAsterIdeBrowserTool = (toolMessage: { mcpServerName?: string }): boolean =>
-	toolMessage.mcpServerName === ORBIT_IDE_BROWSER_SERVER
+	toolMessage.mcpServerName === ASTER_IDE_BROWSER_SERVER

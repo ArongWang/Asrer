@@ -161,7 +161,7 @@ export class CodeApplication extends Disposable {
 	private browserViewMainService: BrowserViewMainService | undefined;
 	/**
 	 * Automation layer over `browserViewMainService` (CDP, a11y snapshots, ref-based input).
-	 * Read by the built-in `orbit-ide-browser` MCP channel setup later in this method.
+	 * Read by the built-in `aster-ide-browser` MCP channel setup later in this method.
 	 */
 	public browserAutomationMainService: BrowserAutomationMainService | undefined;
 	/** Registry of built-in (in-process) MCP servers. */
@@ -1265,7 +1265,7 @@ export class CodeApplication extends Disposable {
 		const browserViewService = disposables.add(new BrowserViewMainService(accessor.get(IWindowsMainService), this.logService, accessor.get(IAuxiliaryWindowsMainService)));
 		this.browserViewMainService = browserViewService;
 		// Browser automation (CDP, a11y snapshots, ref-based input, lock) — wraps
-		// browserViewService and is consumed by the built-in `orbit-ide-browser`
+		// browserViewService and is consumed by the built-in `aster-ide-browser`
 		// MCP server in-process and by the renderer via the `browserView` channel.
 		const browserAutomationService = disposables.add(new BrowserAutomationMainService(browserViewService, this.logService));
 		this.browserAutomationMainService = browserAutomationService;
@@ -1348,7 +1348,7 @@ export class CodeApplication extends Disposable {
 		mainProcessElectronServer.registerChannel('void-channel-scm', voidSCMChannel);
 
 		// Void added this — built-in MCP servers (in-process, no stdio transport).
-		// The orbit-ide-browser server gives agents Cursor-parity browser automation
+		// The aster-ide-browser server gives agents Cursor-parity browser automation
 		// over the integrated native browser. Its enabled state is controlled by the
 		// Browser Automation setting (Phase 3); until then it defaults to enabled.
 		const builtinMcpRegistry = disposables.add(new AsterBuiltinMcpRegistry());
@@ -1369,7 +1369,7 @@ export class CodeApplication extends Disposable {
 		mcpChannelForProvider.setOnBrowserAutomationEnabledChange(enabled => {
 			if (!enabled) {
 				void browserAutomationService.releaseAllAutomation().catch(err => {
-					this.logService.warn('[orbit-ide-browser] releaseAllAutomation failed:', err);
+					this.logService.warn('[aster-ide-browser] releaseAllAutomation failed:', err);
 				});
 			}
 			const server = builtinMcpRegistry.get(orbitIdeBrowserMcpServer.name);

@@ -97,7 +97,7 @@ export const getTitle = (toolMessage: Pick<ChatMessage & { role: 'tool' }, 'name
 
 	// Opening the integrated browser: product-facing title instead of raw tool name.
 	if (
-		t.mcpServerName === 'orbit-ide-browser'
+		t.mcpServerName === 'aster-ide-browser'
 		&& t.type === 'tool_request'
 	) {
 		const params = (('params' in t ? (t as any).params : undefined) ?? t.rawParams ?? {}) as Record<string, unknown>

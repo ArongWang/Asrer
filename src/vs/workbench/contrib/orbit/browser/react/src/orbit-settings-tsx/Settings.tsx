@@ -832,7 +832,7 @@ const MCPServerComponent = ({ name, server, scope, isOn }: { name: string, serve
 	const [busy, setBusy] = useState(false);
 	const settingsState = useSettingsState();
 	const canManage = scope !== undefined;
-	const isBrowserAutomation = name === 'orbit-ide-browser';
+	const isBrowserAutomation = name === 'aster-ide-browser';
 	const removeUniquePrefix = (name: string) => name.split('_').slice(1).join('_');
 	const runAction = async (action: () => Promise<void>) => {
 		setBusy(true);

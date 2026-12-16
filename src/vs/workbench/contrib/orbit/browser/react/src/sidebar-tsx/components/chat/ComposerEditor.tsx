@@ -11,7 +11,6 @@ import { getIconClasses } from '../../../../../../../../../editor/common/service
 import {
 	ComposerResource,
 	composerResourceBasename,
-	composerResourceKey,
 	composerResourcePathLabel,
 	dedupeComposerUris,
 	parseComposerResourceJson,
@@ -182,19 +181,39 @@ const applyRange = (root: HTMLElement, range: Range): void => {
 
 const runEditingCommand = (root: HTMLElement, command: 'insertHTML' | 'insertText', value: string): void => {
 	const doc = getConnectedDocument(root);
+	const selection = doc.getSelection();
+	const initialRange = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+	const isInsideRoot = (range: Range | null): range is Range => !!range
+		&& root.contains(range.startContainer)
+		&& root.contains(range.endContainer);
+	const savedRange = isInsideRoot(initialRange) ? initialRange : null;
+
 	focusInConnectedWindow(root);
 	try {
-		doc.execCommand(command, false, value);
-	} catch {
-		// execCommand is deprecated but is the only way to keep the native undo stack intact.
-		const selection = doc.getSelection();
-		if (!selection || selection.rangeCount === 0) {
+		// execCommand preserves the browser's native undo stack when supported.
+		if (doc.execCommand(command, false, value)) {
 			return;
 		}
-		const range = selection.getRangeAt(0);
-		range.deleteContents();
-		range.insertNode(doc.createTextNode(command === 'insertText' ? value : ''));
+	} catch {
+		// Fall through to the DOM range insertion below.
 	}
+
+	// Chromium/Electron can return false without throwing (notably on clipboard paste).
+	// Since the paste event is already prevented, explicitly insert the plain text or it is lost.
+	const currentSelection = doc.getSelection();
+	const currentRange = currentSelection?.rangeCount ? currentSelection.getRangeAt(0) : null;
+	const range = isInsideRoot(currentRange) ? currentRange : savedRange ?? doc.createRange();
+	if (!isInsideRoot(currentRange) && !savedRange) {
+		range.selectNodeContents(root);
+		range.collapse(false);
+	}
+	range.deleteContents();
+	const insertedNode = doc.createTextNode(command === 'insertText' ? value : '');
+	range.insertNode(insertedNode);
+	range.setStartAfter(insertedNode);
+	range.collapse(true);
+	currentSelection?.removeAllRanges();
+	currentSelection?.addRange(range);
 };
 
 export const ComposerEditor = ({
@@ -241,6 +260,12 @@ export const ComposerEditor = ({
 	const [dropMessage, setDropMessage] = useState<string | null>(null);
 	const menuRef = useRef<HTMLDivElement | null>(null);
 
+	useEffect(() => {
+		const chatArea = rootRef.current?.closest<HTMLElement>('.void-chat-area');
+		chatArea?.toggleAttribute('data-resource-drag-over', isDragOver);
+		return () => chatArea?.removeAttribute('data-resource-drag-over');
+	}, [isDragOver]);
+
 
 	const iconClassesFor = useCallback((resource: ComposerResource): string[] => {
 		try {
@@ -273,17 +298,34 @@ export const ComposerEditor = ({
 		removeButton.tabIndex = -1;
 		removeButton.setAttribute('aria-label', `Remove ${resource.name}`);
 		removeButton.title = `Remove ${resource.name}`;
-		removeButton.textContent = '×';
-		const icon = doc.createElement('span');
-		icon.dataset.composerChipIcon = 'true';
-		icon.className = 'edit-tool-file-icon show-file-icons edit-tool-file-icon--sm';
-		const iconLabel = doc.createElement('span');
-		iconLabel.className = `monaco-icon-label ${iconClassesFor(resource).join(' ')}`;
-		icon.appendChild(iconLabel);
+		const closeIcon = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		closeIcon.setAttribute('viewBox', '0 0 12 12');
+		closeIcon.setAttribute('width', '10');
+		closeIcon.setAttribute('height', '10');
+		closeIcon.setAttribute('aria-hidden', 'true');
+		const closePath = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+		closePath.setAttribute('d', 'M3 3l6 6M9 3L3 9');
+		closePath.setAttribute('fill', 'none');
+		closePath.setAttribute('stroke', 'currentColor');
+		closePath.setAttribute('stroke-width', '1.5');
+		closePath.setAttribute('stroke-linecap', 'round');
+		closeIcon.appendChild(closePath);
+		removeButton.appendChild(closeIcon);
+		const chipChildren: Node[] = [removeButton];
+		if (resource.kind === 'file') {
+			const icon = doc.createElement('span');
+			icon.dataset.composerChipIcon = 'true';
+			icon.className = 'edit-tool-file-icon show-file-icons edit-tool-file-icon--sm';
+			const iconLabel = doc.createElement('span');
+			iconLabel.className = `monaco-icon-label ${iconClassesFor(resource).join(' ')}`;
+			icon.appendChild(iconLabel);
+			chipChildren.push(icon);
+		}
 		const label = doc.createElement('span');
 		label.dataset.composerChipLabel = 'true';
 		label.textContent = resource.name;
-		chip.append(removeButton, icon, label);
+		chipChildren.push(label);
+		chip.append(...chipChildren);
 		return chip;
 	}, [iconClassesFor]);
 
@@ -313,41 +355,37 @@ export const ComposerEditor = ({
 		});
 	}, [onChange]);
 
-	/** Mirror the staging selections into the DOM without touching the typed text. */
-	const syncChips = useCallback((next: readonly ComposerResource[]): boolean => {
-		const root = rootRef.current;
-		if (!root) {
-			return false;
+	const initializeEditorContent = useCallback((root: HTMLElement, text: string, next: readonly ComposerResource[]) => {
+		const doc = getConnectedDocument(root);
+		const nextSearch = new Map<string, number>();
+		const matches = next.map((resource, order) => {
+			const from = nextSearch.get(resource.name) ?? 0;
+			const start = text.indexOf(resource.name, from);
+			if (start >= 0) nextSearch.set(resource.name, start + resource.name.length);
+			return { resource, order, start };
+		}).filter(match => match.start >= 0)
+			.sort((a, b) => a.start - b.start || b.resource.name.length - a.resource.name.length || a.order - b.order);
+		const matched = new Set<ComposerResource>();
+		let cursor = 0;
+		for (const match of matches) {
+			if (match.start < cursor) continue;
+			if (match.start > cursor) root.appendChild(doc.createTextNode(text.slice(cursor, match.start)));
+			const chip = createChipNode(root, match.resource);
+			if (chip) root.appendChild(chip);
+			matched.add(match.resource);
+			cursor = match.start + match.resource.name.length;
 		}
-		const desired = new Set(next.map(composerResourceKey));
-		let changed = false;
-		for (const chip of collectChips(root)) {
-			const resource = resourceFromChip(chip);
-			if (!resource || !desired.has(composerResourceKey(resource))) {
-				chip.remove();
-				changed = true;
-			}
-		}
-		const present = new Set(
-			collectChips(root)
-				.map(resourceFromChip)
-				.filter((resource): resource is ComposerResource => !!resource)
-				.map(composerResourceKey),
-		);
-		for (const resource of next) {
-			const key = composerResourceKey(resource);
-			if (present.has(key)) {
-				continue;
-			}
-			const node = createChipNode(root, resource);
-			if (node) {
-				root.appendChild(node);
-				present.add(key);
-				changed = true;
-			}
+		if (cursor < text.length) root.appendChild(doc.createTextNode(text.slice(cursor)));
+		const unmatched = next.filter(resource => !matched.has(resource));
+		if (unmatched.length > 0) {
+			if (root.lastChild) root.appendChild(doc.createTextNode(' '));
+			unmatched.forEach((resource, index) => {
+				if (index > 0) root.appendChild(doc.createTextNode(' '));
+				const chip = createChipNode(root, resource);
+				if (chip) root.appendChild(chip);
+			});
 		}
 		ensureTrailingTextNode(root);
-		return changed;
 	}, [createChipNode, ensureTrailingTextNode]);
 
 	const resourcePathFor = useCallback((uri: URI): string => {
@@ -446,13 +484,9 @@ export const ComposerEditor = ({
 		if (!root) {
 			return;
 		}
-		const doc = getConnectedDocument(root);
-		if (initText) {
-			root.appendChild(doc.createTextNode(initText));
-		}
-		syncChips(resources);
-		ensureTrailingTextNode(root);
+		initializeEditorContent(root, initText || '', resources);
 		emitChange();
+
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
@@ -853,12 +887,35 @@ export const ComposerEditor = ({
 		if (event.nativeEvent.isComposing) {
 			return;
 		}
-		if (event.key === 'Escape') {
-			onEscape?.();
-			return;
-		}
 		const root = rootRef.current;
 		if (!root) {
+			return;
+		}
+		const isPrimaryModifier = event.metaKey || event.ctrlKey;
+		if (isPrimaryModifier && event.key.toLowerCase() === 'a') {
+			const doc = getConnectedDocument(root);
+			const range = doc.createRange();
+			range.selectNodeContents(root);
+			const selection = doc.getSelection();
+			selection?.removeAllRanges();
+			selection?.addRange(range);
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+		if (isPrimaryModifier && event.key.toLowerCase() === 'z') {
+			try {
+				if (getConnectedDocument(root).execCommand('undo')) {
+					event.preventDefault();
+					event.stopPropagation();
+					return;
+				}
+			} catch {
+				// Let the browser/workbench handle undo when execCommand is unavailable.
+			}
+		}
+		if (event.key === 'Escape') {
+			onEscape?.();
 			return;
 		}
 		if (event.key === 'Enter') {

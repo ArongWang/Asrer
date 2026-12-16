@@ -10,13 +10,13 @@ import { MCPTool } from '../mcpServiceTypes.js';
  * This server is registered in-process (not via `mcp.json`) and is controlled
  * by the Browser Automation settings toggle.
  */
-export const ORBIT_IDE_BROWSER_MCP_SERVER_NAME = 'orbit-ide-browser';
+export const ASTER_IDE_BROWSER_MCP_SERVER_NAME = 'aster-ide-browser';
 
 /**
  * MCP instructions returned to the model. Mirrors Cursor's
  * `cursor-ide-browser` server instructions (core workflow, lock/unlock
  * ordering, waiting strategy, CDP usage, vision, notes) and adds Aster-only
- * golden-path notes at the end for the in-process `orbit-ide-browser` server
+ * golden-path notes at the end for the in-process `aster-ide-browser` server
  * (no separate Chrome to launch, navigate returns refs by default).
  */
 export const ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS = `Aster's integrated browser MCP server provides a Cursor-owned browser tab plus a raw Chrome DevTools Protocol command tool. It runs in-process (no separate Chrome to launch, no npx dependency).

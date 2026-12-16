@@ -146,9 +146,9 @@ Skills are reusable instruction packs loaded on demand via the `skill` tool.
 
 MCP servers extend Agent mode with additional tools. Configuration lives at `~/.aster-editor/mcp.json`. The service is split between `common/mcpService.ts` (browser) and `electron-main/mcpChannel.ts` (main process).
 
-### Built-in Browser MCP (`orbit-ide-browser`)
+### Built-in Browser MCP (`aster-ide-browser`)
 
-Aster ships a built-in MCP server, `orbit-ide-browser`, that gives agents Cursor-parity control over the integrated browser without needing an external stdio server. It is toggled by the `browserAutomationEnabled` setting (Settings → Browser Automation, default on).
+Aster ships a built-in MCP server, `aster-ide-browser`, that gives agents Cursor-parity control over the integrated browser without needing an external stdio server. It is toggled by the `browserAutomationEnabled` setting (Settings → Browser Automation, default on).
 
 - **Tool schemas + instructions**: `common/builtinMcp/orbitIdeBrowserMcpTypes.ts` (17 tools, `readOnly` annotations).
 - **Built-in registry**: `electron-main/builtinMcp/orbitBuiltinMcpRegistry.ts` manages in-process MCP server lifecycle; `mcpChannel.ts` routes `callTool` to built-in servers before external SDK clients.

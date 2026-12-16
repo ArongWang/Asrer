@@ -21,7 +21,7 @@ Aster Editor follows the same documentation layout as [Void Editor](https://gith
 |----------|-------------|
 | [plan-mode.md](./plan-mode.md) | Plan mode workflow, tools, and file format |
 | [aster-subagents.md](./aster-subagents.md) | Subagent system architecture and usage |
-| [browser-automation.md](./browser-automation.md) | Built-in `orbit-ide-browser` MCP server: tools, CDP denylist, architecture |
+| [browser-automation.md](./browser-automation.md) | Built-in `aster-ide-browser` MCP server: tools, CDP denylist, architecture |
 
 ## Release & build
 

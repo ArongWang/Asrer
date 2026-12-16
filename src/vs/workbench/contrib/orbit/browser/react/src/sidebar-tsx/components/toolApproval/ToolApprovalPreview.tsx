@@ -22,7 +22,7 @@ import { GenericApprovalPreview } from './previews/GenericApprovalPreview.js';
  * approval card.
  */
 export function isBrowserOpenToolRequest(toolMessage: ToolMessage<ToolName>): boolean {
-	if (toolMessage.mcpServerName !== 'orbit-ide-browser') {
+	if (toolMessage.mcpServerName !== 'aster-ide-browser') {
 		return false;
 	}
 	const name = removeMCPToolNamePrefix(toolMessage.name);
@@ -48,7 +48,7 @@ export function isBrowserOpenToolRequest(toolMessage: ToolMessage<ToolName>): bo
  * Routes a pending tool request to the right preview component.
  *
  * Routing rules:
- *  - orbit-ide-browser open-tab tools → BrowserOpenApprovalPreview
+ *  - aster-ide-browser open-tab tools → BrowserOpenApprovalPreview
  *  - other MCP tools → McpApprovalPreview
  *  - Shell / AwaitShell → ShellApprovalPreview
  *  - everything else → GenericApprovalPreview
@@ -58,7 +58,7 @@ export const ToolApprovalPreview = ({
 }: {
 	toolMessage: ToolMessage<ToolName>,
 }) => {
-	if (toolMessage.mcpServerName === 'orbit-ide-browser' && isBrowserOpenToolRequest(toolMessage)) {
+	if (toolMessage.mcpServerName === 'aster-ide-browser' && isBrowserOpenToolRequest(toolMessage)) {
 		const params = (('params' in toolMessage ? (toolMessage as any).params : undefined)
 			?? toolMessage.rawParams
 			?? {}) as Record<string, unknown>;

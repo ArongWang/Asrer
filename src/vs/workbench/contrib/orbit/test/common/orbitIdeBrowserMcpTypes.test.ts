@@ -4,13 +4,13 @@
  *---------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
-import { ORBIT_IDE_BROWSER_TOOLS, ORBIT_IDE_BROWSER_TOOL_NAMES, ORBIT_IDE_BROWSER_MCP_SERVER_NAME, ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS } from '../../common/builtinMcp/orbitIdeBrowserMcpTypes.js';
+import { ORBIT_IDE_BROWSER_TOOLS, ORBIT_IDE_BROWSER_TOOL_NAMES, ASTER_IDE_BROWSER_MCP_SERVER_NAME, ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS } from '../../common/builtinMcp/orbitIdeBrowserMcpTypes.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 
 suite('orbitIdeBrowserMcpTypes - tool schema contract', () => {
 	ensureNoDisposablesAreLeakedInTestSuite();
 	test('server name and instructions are non-empty', () => {
-		assert.ok(ORBIT_IDE_BROWSER_MCP_SERVER_NAME.length > 0);
+		assert.strictEqual(ASTER_IDE_BROWSER_MCP_SERVER_NAME, 'aster-ide-browser');
 		assert.ok(ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS.length > 0);
 	});
 

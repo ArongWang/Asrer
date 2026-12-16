@@ -3,15 +3,15 @@
  *  Licensed under the Apache License, Version 2.0. See LICENSE.txt for more information.
  *--------------------------------------------------------------------------------------------*/
 
-import React, { KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pencil, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { ChatMessage, StagingSelectionItem, TodoItem } from '../../../../../../common/chatThreadServiceTypes.js';
-import { composerResourceBasename, isResourceStagingSelection } from '../../../../../../common/composerResources.js';
+import { composerResourceBasename, composerResourceFromSelection, composerResourcePathLabel, isResourceStagingSelection, addComposerResources, removeComposerResources, type ComposerResource } from '../../../../../../common/composerResources.js';
 import { parseSlashTokenNames } from '../../../../../../common/slashCommands/slashTokens.js';
 import { TodoMessageAttachment } from '../toolResults/todo/TodoMessageAttachment.js';
 import { useAccessor, useRemoteTasks } from '../../../util/services.js';
 import { focusInConnectedWindow, downscaleImageDataUrl } from '../../../util/helpers.js';
-import { VoidInputBox2, TextAreaFns } from '../../../util/inputs.js';
+import { ComposerEditor, ComposerEditorFns } from '../chat/ComposerEditor.js';
 import { SlashTokenContent } from '../../../util/slashMenu/SlashTokenContent.js';
 import { VoidChatArea } from '../chat/orbitChatArea.js';
 import { useConnectedDocument } from '../../contexts/ConnectedWindowContext.js';
@@ -28,31 +28,46 @@ const InlineMessageResources = ({ text, selections }: { text: string; selections
 		selection,
 		name: composerResourceBasename(selection.uri),
 	})).filter(resource => resource.name.length > 0);
-	const matches = resources
-		.map((resource, order) => ({ ...resource, order, start: text.indexOf(resource.name) }))
-		.filter(resource => resource.start >= 0)
-		.sort((a, b) => a.start - b.start || b.name.length - a.name.length || a.order - b.order);
+	const nextSearch = new Map<string, number>();
+	const matches = resources.map((resource, order) => {
+		const start = text.indexOf(resource.name, nextSearch.get(resource.name) ?? 0);
+		if (start >= 0) nextSearch.set(resource.name, start + resource.name.length);
+		return { resource, order, start };
+	}).filter(match => match.start >= 0)
+		.sort((a, b) => a.start - b.start || b.resource.name.length - a.resource.name.length || a.order - b.order);
+	const matchedResources = new Set<typeof resources[number]>();
 	const runs: React.ReactNode[] = [];
 	let cursor = 0;
 	let matchIndex = 0;
+	const renderResource = (resource: typeof resources[number], key: string) => (
+		<span
+			key={key}
+			className='@@void-message-resource-chip'
+			title={resource.selection.uri.fsPath}
+			aria-label={`${resource.name}, ${resource.selection.type === 'Folder' ? 'folder' : 'file'}`}
+		>
+			{resource.selection.type === 'File' && (
+				<VsCodeFileIcon filename={resource.name} uri={resource.selection.uri} size={12} className='@@void-message-resource-icon' />
+			)}
+			<span className='truncate'>{resource.name}</span>
+		</span>
+	);
+
 	for (const match of matches) {
 		if (match.start < cursor) continue;
 		if (match.start > cursor) {
 			runs.push(<SlashTokenContent key={`text-${matchIndex}`} text={text.slice(cursor, match.start)} />);
 		}
-		const uri = match.selection.uri;
-		runs.push(
-			<span
-				key={`resource-${matchIndex++}`}
-				className='void-message-resource-chip'
-				title={uri.fsPath}
-				aria-label={`${match.name}, ${match.selection.type === 'Folder' ? 'folder' : 'file'}`}
-			>
-				<VsCodeFileIcon filename={match.name} uri={uri} size={13} isFolder={match.selection.type === 'Folder'} />
-				<span className='truncate'>{match.name}</span>
-			</span>,
-		);
-		cursor = match.start + match.name.length;
+		runs.push(renderResource(match.resource, `resource-${matchIndex++}`));
+		matchedResources.add(match.resource);
+		cursor = match.start + match.resource.name.length;
+	}
+
+	// Keep any resource that has no matching basename in the submitted text inline at
+	// the beginning, rather than rendering it as a separate attachment row above the text.
+	const unmatchedResources = resources.filter(resource => !matchedResources.has(resource));
+	if (unmatchedResources.length > 0) {
+		runs.unshift(...unmatchedResources.map((resource, index) => renderResource(resource, `resource-fallback-${index}`)), ' ');
 	}
 	if (cursor < text.length) runs.push(<SlashTokenContent key='text-tail' text={text.slice(cursor)} />);
 	return <>{runs}</>;
@@ -123,9 +138,9 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 	const mode: ChatBubbleMode = isBeingEditedHere ? 'edit' : 'display'
 	const [isFocused, setIsFocused] = useState(false)
 	const [isHovered, setIsHovered] = useState(false)
-	const [isDisabled, setIsDisabled] = useState(false)
-	const [textAreaRefState, setTextAreaRef] = useState<HTMLTextAreaElement | null>(null)
-	const textAreaFnsRef = useRef<TextAreaFns | null>(null)
+	const [isDisabled, setIsDisabled] = useState(false);
+	const editorRef = useRef<HTMLDivElement | null>(null);
+	const textAreaFnsRef = useRef<ComposerEditorFns | null>(null);
 	const [editImages, setEditImages] = useState<EditImage[]>([])
 	const [editTextQuotes, setEditTextQuotes] = useState(() => chatMessage.textQuotes?.map(quote => ({ ...quote })) ?? [])
 	// Text truncation state
@@ -138,8 +153,8 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 	/** Composer `stagedSlashTokens` snapshot taken when edit opens; restored on cancel. */
 	const stagedSlashTokensBeforeEditRef = useRef<string[] | undefined>(undefined)
 	useEffect(() => {
-		const canInitialize = mode === 'edit' && textAreaRefState
-		const shouldInitialize = _justEnabledEdit.current || _mustInitialize.current
+		const canInitialize = mode === 'edit';
+		const shouldInitialize = _justEnabledEdit.current || _mustInitialize.current;
 		if (canInitialize && shouldInitialize) {
 			setStagingSelections(
 				(chatMessage.selections || []).map(s => { // quick hack so we dont have to do anything more
@@ -159,16 +174,8 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 				stagedSlashTokens: injected.filter(n => present.has(n)),
 			})
 
-			if (textAreaFnsRef.current)
-				textAreaFnsRef.current.setValue(chatMessage.displayContent || '')
-
-			// focusInConnectedWindow (not a bare .focus()) so entering edit mode inside the
-			// Agents pop-out keeps that window frontmost instead of raising the main IDE window.
-			// Both the IDE sidebar and Agents window observe the shared edit flag.
-			// Only the surface where the user clicked Edit may claim focus; the other
-			// mounted copy still initializes so it remains consistent and usable.
 			if (_justEnabledEdit.current) {
-				focusInConnectedWindow(textAreaRefState);
+				connectedDocument.defaultView?.requestAnimationFrame(() => focusInConnectedWindow(editorRef.current));
 			}
 
 			_justEnabledEdit.current = false
@@ -178,7 +185,7 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 		// Ref `.current` values are intentionally excluded: mutating a ref doesn't
 		// re-render, so listing them as deps is misleading and does nothing.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [chatMessage, mode, textAreaRefState])
+	}, [chatMessage, mode])
 
 	// Determine if truncation is needed based on content length and line breaks
 	useEffect(() => {
@@ -258,9 +265,34 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 		setEditImages(prev => prev.filter(im => im.id !== id))
 	}, [])
 
-	const onEditChangeText = useCallback((text: string) => {
-		setIsDisabled(!text)
-	}, [])
+	const onEditChangeText = useCallback((change: { text: string; resources: ComposerResource[] }) => {
+		setIsDisabled(!change.text.trim() && change.resources.length === 0 && editTextQuotes.length === 0)
+		if (messageIdx === undefined) return
+		const present = new Set(change.resources.map(resource => `${resource.kind}:${resource.uri.toString()}`))
+		const current = chatThreadsService.getThreadMessageState(threadId, messageIdx).stagingSelections
+		const next = current.filter(selection => !isResourceStagingSelection(selection)
+			|| present.has(`${selection.type === 'File' ? 'file' : 'folder'}:${selection.uri.toString()}`))
+		if (next.length !== current.length) setStagingSelections(next)
+	}, [chatThreadsService, editTextQuotes.length, messageIdx, setStagingSelections, threadId])
+
+	const messageSelections = chatMessage.selections ?? chatMessage.state.stagingSelections ?? []
+	const originalResourceSelections = messageSelections.filter(isResourceStagingSelection)
+	const workspaceFolders = accessor.get('IWorkspaceContextService').getWorkspace().folders.map(folder => ({ name: folder.name, uri: folder.uri }))
+	const languageService = accessor.get('ILanguageService')
+	const editComposerResources = originalResourceSelections.map(selection => composerResourceFromSelection(
+		selection,
+		composerResourcePathLabel(selection.uri, workspaceFolders),
+	))
+	const addEditResources = (resources: ComposerResource[]) => {
+		if (messageIdx === undefined) return
+		const current = chatThreadsService.getThreadMessageState(threadId, messageIdx).stagingSelections
+		setStagingSelections(addComposerResources(current, resources, uri => languageService.guessLanguageIdByFilepathOrFirstLine(uri) || ''))
+	}
+	const removeEditResources = (resources: ComposerResource[]) => {
+		if (messageIdx === undefined) return
+		const current = chatThreadsService.getThreadMessageState(threadId, messageIdx).stagingSelections
+		setStagingSelections(removeComposerResources(current, resources))
+	}
 
 
 	let chatbubbleContents: React.ReactNode
@@ -270,7 +302,7 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 			<SelectedFiles
 				type='past'
 				messageIdx={messageIdx}
-				selections={(chatMessage.selections || []).filter(selection => !isResourceStagingSelection(selection))}
+				selections={messageSelections.filter(selection => !isResourceStagingSelection(selection))}
 			/>
 
 			{/* Display images if present */}
@@ -300,7 +332,7 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 				>
 					<InlineMessageResources
 						text={chatMessage.displayContent || ''}
-						selections={chatMessage.selections || []}
+						selections={messageSelections}
 					/>
 				</div>
 				{shouldTruncate && (
@@ -337,7 +369,7 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 		const onSubmit = async () => {
 
 			if (isDisabled && editTextQuotes.length === 0) return;
-			if (!textAreaRefState) return;
+			if (!textAreaFnsRef.current) return;
 			if (messageIdx === undefined) return;
 
 			// cancel any streams on this thread
@@ -349,11 +381,10 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 			stagedSlashTokensBeforeEditRef.current = undefined // submit consumes tokens; don't restore composer snapshot
 
 			// stream the edit
-			const userMessage = textAreaRefState.value;
+			const userMessage = textAreaFnsRef.current.getText();
+			const currentSelections = chatThreadsService.getThreadMessageState(threadId, messageIdx).stagingSelections;
 			try {
-				// Images are preserved from the original message when editing
-				// The editUserMessageAndStreamResponse method automatically preserves images
-				await chatThreadsService.editUserMessageAndStreamResponse({ userMessage, messageIdx, threadId, _textQuotes: editTextQuotes })
+				await chatThreadsService.editUserMessageAndStreamResponse({ userMessage, messageIdx, threadId, _textQuotes: editTextQuotes, _chatSelections: currentSelections })
 			} catch (e) {
 				console.error('Error while editing message:', e)
 			}
@@ -373,19 +404,11 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 			await chatThreadsService.abortRunning(threadId)
 		}
 
-		const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-			if (e.key === 'Escape') {
-				onCloseEdit()
-			}
-			if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-				onSubmit()
-			}
-		}
-
 		if (!chatMessage.content && editTextQuotes.length === 0) { // quote-only turns remain editable.
 			return null
 		}
 
+		const nonResourceSelections = stagingSelections.filter(selection => !isResourceStagingSelection(selection))
 		chatbubbleContents = <VoidChatArea
 			featureName='Chat'
 			onSubmit={onSubmit}
@@ -394,30 +417,28 @@ export const UserMessageComponent = React.memo(({ chatMessage, messageIdx, isChe
 			isDisabled={isDisabled && editTextQuotes.length === 0}
 			showSelections={true}
 			showProspectiveSelections={false}
-			selections={stagingSelections}
-			setSelections={setStagingSelections}
+			selections={nonResourceSelections}
+			setSelections={next => setStagingSelections([...next, ...stagingSelections.filter(isResourceStagingSelection)])}
 		>
 			<TextQuoteCards quotes={editTextQuotes} onRemove={id => setEditTextQuotes(current => current.filter(quote => quote.id !== id))} />
-			<VoidInputBox2
+			<ComposerEditor
 				key={`edit-${messageIdx}`}
-				enableAtToMention
-				enableSlashCommands
+				initText={chatMessage.displayContent || ''}
+				resources={editComposerResources}
+				editorRef={editorRef}
+				fnsRef={textAreaFnsRef}
 				threadId={threadId}
-				initValue={chatMessage.displayContent || ''}
-				ref={setTextAreaRef}
-				className='min-h-[81px] max-h-[500px] px-0.5 py-0.5'
-				placeholder="Edit your message..."
-				onChangeText={onEditChangeText}
+				className='min-h-[40px] max-h-[500px] px-0.5 py-0.5'
+				placeholder='Edit your message...'
+				onChange={onEditChangeText}
+				onAddResources={addEditResources}
+				onRemoveResources={removeEditResources}
+				onSubmit={onSubmit}
+				onEscape={onCloseEdit}
 				onFocus={() => {
 					setIsFocused(true)
-					chatThreadsService.setThreadFocusedMessageIdx(threadId, messageIdx);
+					chatThreadsService.setThreadFocusedMessageIdx(threadId, messageIdx)
 				}}
-				onBlur={() => {
-					setIsFocused(false)
-				}}
-				onKeyDown={onKeyDown}
-				fnsRef={textAreaFnsRef}
-				multiline={true}
 			/>
 
 			{/* Image upload and preview for edit mode */}

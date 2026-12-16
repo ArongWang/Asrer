@@ -18,7 +18,7 @@ import { IAsterBuiltinMcpServer } from './orbitBuiltinMcpRegistry.js';
 import { ipcMain } from 'electron';
 import {
 	ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS,
-	ORBIT_IDE_BROWSER_MCP_SERVER_NAME,
+	ASTER_IDE_BROWSER_MCP_SERVER_NAME,
 	ORBIT_IDE_BROWSER_TOOLS,
 } from '../../common/builtinMcp/orbitIdeBrowserMcpTypes.js';
 
@@ -150,7 +150,7 @@ export interface IAsterIdeBrowserMcpEvents {
  * `orbit.browserAutomation.*` commands registered in `browserTabRegistryService`.
  */
 export class AsterIdeBrowserMcpServer extends Disposable implements IAsterBuiltinMcpServer {
-	readonly name = ORBIT_IDE_BROWSER_MCP_SERVER_NAME;
+	readonly name = ASTER_IDE_BROWSER_MCP_SERVER_NAME;
 
 	private readonly _onDidLockChange = this._register(new Emitter<{ viewId: string; locked: boolean }>());
 	readonly onDidLockChange: Event<{ viewId: string; locked: boolean }> = this._onDidLockChange.event;
@@ -238,7 +238,7 @@ export class AsterIdeBrowserMcpServer extends Disposable implements IAsterBuilti
 			return result;
 		} catch (e) {
 			const message = e instanceof Error ? e.message : String(e);
-			this.logService.warn(`[orbit-ide-browser] Tool ${toolName} failed:`, message);
+			this.logService.warn(`[aster-ide-browser] Tool ${toolName} failed:`, message);
 			// Augment the error with a health check so the model gets an
 			// actionable hint (e.g. "tab was closed") instead of a generic failure.
 			let hint = '';

@@ -1758,7 +1758,7 @@ MCP tools are specialized tools provided by external servers. They appear in you
 	// instructions into the system prompt. (getBuiltinInstructions exists on
 	// the MCP channel but is not otherwise wired into the chat path — this is
 	// the authoritative place the model learns the snapshot→type→verify loop.)
-	const browserAutomationHint = mcpServerNames.includes('orbit-ide-browser') ? (`
+	const browserAutomationHint = mcpServerNames.includes('aster-ide-browser') ? (`
 <browser_automation>
 ${ORBIT_IDE_BROWSER_MCP_INSTRUCTIONS}
 </browser_automation>

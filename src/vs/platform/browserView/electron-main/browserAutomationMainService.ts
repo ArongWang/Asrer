@@ -84,7 +84,7 @@ function generateRef(): string {
  * snapshots with stable refs, ref-based click/type/fill, safe input dispatch,
  * CDP proxy with denylist, automation lock, and console/network buffers.
  *
- * Lives in the Electron main process. The built-in `orbit-ide-browser` MCP
+ * Lives in the Electron main process. The built-in `aster-ide-browser` MCP
  * server calls it directly; the renderer reaches it through the `browserView`
  * IPC channel via the thin passthrough methods on `BrowserViewMainService`.
  */

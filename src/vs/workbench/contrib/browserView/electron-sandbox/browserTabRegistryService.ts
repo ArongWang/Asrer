@@ -39,7 +39,7 @@ export interface IBrowserTabRegistryService {
 export const IBrowserTabRegistryService = createDecorator<IBrowserTabRegistryService>('browserTabRegistryService');
 
 /**
- * Renderer-side registry of open browser tabs. The built-in `orbit-ide-browser`
+ * Renderer-side registry of open browser tabs. The built-in `aster-ide-browser`
  * MCP server (in the main process) talks to the native views directly via
  * `BrowserAutomationMainService.listViews()`; this service exists to handle
  * the renderer-side lifecycle: opening tabs into the right editor group,
@@ -86,7 +86,7 @@ class BrowserTabRegistryService extends Disposable implements IBrowserTabRegistr
 		}));
 
 		// Listen for tab-orchestration messages dispatched by the built-in
-		// `orbit-ide-browser` MCP server (main process). The server calls
+		// `aster-ide-browser` MCP server (main process). The server calls
 		// `win.sendWhenReady('orbit:browserAutomation:*', ...)`; we handle them
 		// here and reply on the requested channel so the server can resolve the
 		// open-tab promise with the new BrowserEditorInput id.

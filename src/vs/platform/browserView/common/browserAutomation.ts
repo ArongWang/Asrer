@@ -148,7 +148,7 @@ export interface INetworkRequest {
 /**
  * Service contract for agent-driven browser automation. Lives in the main
  * process and wraps `BrowserViewMainService` + CDP. The renderer talks to it
- * via the `browserView` IPC channel; the built-in `orbit-ide-browser` MCP
+ * via the `browserView` IPC channel; the built-in `aster-ide-browser` MCP
  * server calls it directly in-process.
  *
  * All methods operate on a `BrowserViewId` returned by `BrowserViewMainService.open`.

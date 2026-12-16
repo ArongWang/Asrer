@@ -530,7 +530,7 @@ export interface IChatThreadService {
 	dismissStreamError(threadId: string): void;
 
 	// call to edit a message
-	editUserMessageAndStreamResponse({ userMessage, messageIdx, threadId, _textQuotes }: { userMessage: string, messageIdx: number, threadId: string, _textQuotes?: TextQuoteAttachment[] }): Promise<void>;
+	editUserMessageAndStreamResponse({ userMessage, messageIdx, threadId, _textQuotes, _chatSelections }: { userMessage: string, messageIdx: number, threadId: string, _textQuotes?: TextQuoteAttachment[], _chatSelections?: StagingSelectionItem[] }): Promise<void>;
 
 	// call to add a message
 	addUserMessageAndStreamResponse({ userMessage, llmInstructions, _chatSelections, _images, _textQuotes, threadId }: { userMessage: string, llmInstructions?: string, _chatSelections?: StagingSelectionItem[], _images?: string[], _textQuotes?: TextQuoteAttachment[], threadId: string }): Promise<void>;
@@ -538,6 +538,8 @@ export interface IChatThreadService {
 	// message queueing (Cursor-style: sending while the agent runs queues instead of aborting)
 	/** Messages queued while the agent is running; drained FIFO as each run ends. */
 	getQueuedUserMessages(threadId: string): readonly QueuedUserMessage[];
+	/** Stop the current run and send the selected queued message immediately; other queued messages remain queued. */
+	sendQueuedUserMessageNow(threadId: string, idx: number): Promise<void>;
 	/** Remove a queued message by index (composer × button). */
 	removeQueuedUserMessage(threadId: string, idx: number): void;
 	/** True when the queue is paused (a run errored / a drained send failed) — messages are kept, not sent. */
@@ -2309,10 +2311,10 @@ class ChatThreadService extends Disposable implements IChatThreadService {
 			// Raw CDP remains an MCP operation that requires explicit per-call approval,
 			// even when MCP auto-approval is enabled.
 			const isAsterBrowserCdp = !builtinToolName
-				&& effectiveMcpServerName === 'orbit-ide-browser'
+				&& effectiveMcpServerName === 'aster-ide-browser'
 				&& effectiveToolName === 'browser_cdp'
 			const isApprovalExemptAsterBrowserTool = !builtinToolName
-				&& effectiveMcpServerName === 'orbit-ide-browser'
+				&& effectiveMcpServerName === 'aster-ide-browser'
 				&& !isAsterBrowserCdp
 			if (approvalType && !isApprovalExemptAsterBrowserTool) {
 				const autoApprove = this._settingsService.state.globalSettings.autoApprove[approvalType]
@@ -3462,6 +3464,32 @@ We only need to do it for files that were edited since `from`, ie files between 
 		return this._queuedUserMessagesByThread.get(threadId) ?? []
 	}
 
+	async sendQueuedUserMessageNow(threadId: string, idx: number): Promise<void> {
+		const queue = this._queuedUserMessagesByThread.get(threadId)
+		if (!queue || idx < 0 || idx >= queue.length) return
+		const [next] = queue.splice(idx, 1)
+		const remaining = [...queue]
+
+		// Stop clears the queue by design; snapshot and restore the unselected entries
+		// after the chosen message has started so FIFO draining can continue afterward.
+		await this.abortRunning(threadId)
+		try {
+			await this.addUserMessageAndStreamResponse({ ...next, threadId })
+		} catch (error) {
+			const failedQueue = [next, ...remaining]
+			this._queuedUserMessagesByThread.set(threadId, failedQueue)
+			this._pauseQueue(threadId)
+			this._onDidChangeQueuedMessages.fire({ threadId })
+			throw error
+		}
+
+		if (remaining.length > 0) {
+			this._queuedUserMessagesByThread.set(threadId, remaining)
+			this._queuePausedByThread.delete(threadId)
+		}
+		this._onDidChangeQueuedMessages.fire({ threadId })
+	}
+
 	removeQueuedUserMessage(threadId: string, idx: number): void {
 		const queue = this._queuedUserMessagesByThread.get(threadId)
 		if (!queue || idx < 0 || idx >= queue.length) return
@@ -3597,7 +3625,7 @@ We only need to do it for files that were edited since `from`, ie files between 
 
 	}
 
-	editUserMessageAndStreamResponse: IChatThreadService['editUserMessageAndStreamResponse'] = async ({ userMessage, messageIdx, threadId, _textQuotes }) => {
+	editUserMessageAndStreamResponse: IChatThreadService['editUserMessageAndStreamResponse'] = async ({ userMessage, messageIdx, threadId, _textQuotes, _chatSelections }) => {
 
 		const thread = this.state.allThreads[threadId]
 		if (!thread) return // should never happen
@@ -3611,7 +3639,7 @@ We only need to do it for files that were edited since `from`, ie files between 
 		this._setThreadCompaction(threadId, undefined)
 
 		// get prev and curr selections before clearing the message
-		const currSelns = thread.messages[messageIdx].state.stagingSelections || [] // staging selections for the edited message
+		const currSelns = _chatSelections ?? thread.messages[messageIdx].state.stagingSelections ?? [] // selections for the edited message
 		const currImages = thread.messages[messageIdx].images
 		const currTextQuotes = _textQuotes ?? thread.messages[messageIdx].textQuotes
 		const prevInjected = thread.messages[messageIdx].role === 'user'

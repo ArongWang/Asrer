@@ -42,7 +42,7 @@ IDE 与 **Agents 窗口** 共享会话、改动与工作区。用日常语言描
 | **Customize 中心** | 统一管理 MCP 服务、Skills、子代理与 Rules，支持 **用户级** 与 **工作区级** 两种作用域，并内置一键安装的 **Marketplace**。 |
 | **MCP** | 接入外部 Model Context Protocol 服务，或直接使用内置服务。 |
 | **语义代码库检索** | 每个工作区独享的私有向量索引，以 `CodebaseSearch` 工具形式开放给 Chat、Plan、Agent 与只读子代理。 |
-| **浏览器自动化** | 内置 `orbit-ide-browser` MCP 服务：16 个工具通过 CDP 驱动集成浏览器，无需另外启动 Chrome。 |
+| **浏览器自动化** | 内置 `aster-ide-browser` MCP 服务：16 个工具通过 CDP 驱动集成浏览器，无需另外启动 Chrome。 |
 | **自托管 Runner** | 把 Agent 任务派发到你自己机器或服务器上的 runner 进程，在输入框的 **Local / Self-hosted Runner** 之间切换。 |
 | **图片标注** | 在发送给模型之前，于全尺寸绘图界面中标注附件截图。 |
 | **自带模型** | **4 个服务商**：Anthropic、DeepSeek、OpenAI 兼容端点（云端或本地）、CCSwitch 网关。也可手动填入任意模型名。 |
@@ -169,7 +169,7 @@ product.json                      应用标识、版本、API 地址
 | [docs/aster-subagents.md](./docs/aster-subagents.md) | 子代理架构与用法 |
 | [docs/customize-marketplace.md](./docs/customize-marketplace.md) | Customize 中心、作用域与 Marketplace |
 | [docs/SEMANTIC_CODEBASE_SEARCH.md](./docs/SEMANTIC_CODEBASE_SEARCH.md) | 基于 Ollama 的本地向量索引 |
-| [docs/browser-automation.md](./docs/browser-automation.md) | 内置 `orbit-ide-browser` MCP 服务 |
+| [docs/browser-automation.md](./docs/browser-automation.md) | 内置 `aster-ide-browser` MCP 服务 |
 | [docs/UPGRADE_EDITOR_FEATURES.md](./docs/UPGRADE_EDITOR_FEATURES.md) | 1.150.0 编辑器基线带来的改动：查找序号、链接识别、移动行、反转行 |
 | [docs/self-hosted-runner.md](./docs/self-hosted-runner.md) | 配对流程与在自有 runner 上执行任务 |
 | [docs/BUILD_MACOS.md](./docs/BUILD_MACOS.md) | macOS 打包、签名与自动更新 |

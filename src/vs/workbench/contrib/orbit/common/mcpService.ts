@@ -85,7 +85,7 @@ export const IMCPService = createDecorator<IMCPService>('mcpConfigService');
 
 const MCP_CONFIG_FILE_NAME = 'mcp.json';
 // Default mcp.json written when the user has no config. The built-in
-// `orbit-ide-browser` server (Browser Automation toggle in Settings) covers
+// `aster-ide-browser` server (Browser Automation toggle in Settings) covers
 // the common case of agent-driven browser automation without needing an
 // external stdio server, so we no longer ship `chrome-devtools` by default.
 const MCP_CONFIG_SAMPLE = {
@@ -156,7 +156,7 @@ class MCPService extends Disposable implements IMCPService {
 		this._register((this.channel.listen('onDelete_server') satisfies Event<MCPServerEventResponse>)(onEvent));
 
 		// Sync the Browser Automation setting to the main-process MCP channel so
-		// the built-in `orbit-ide-browser` server enables/disables live.
+		// the built-in `aster-ide-browser` server enables/disables live.
 		this._register(voidSettingsService.onDidChangeState(() => {
 			const enabled = voidSettingsService.state.globalSettings.browserAutomationEnabled;
 			this.channel.call('setBrowserAutomationEnabled', { enabled }).then(

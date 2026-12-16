@@ -18,7 +18,7 @@ import { MCPServer, MCPServerEventResponse, MCPTool, RawMCPToolCall } from '../.
  * where users added a conflicting `@anthropic/mcp-server-puppeteer` entry.
  */
 export interface IAsterBuiltinMcpServer {
-	/** Stable server name (e.g. `orbit-ide-browser`). */
+	/** Stable server name (e.g. `aster-ide-browser`). */
 	readonly name: string;
 	/** Whether the server is currently enabled (controls tool visibility). */
 	isEnabled(): boolean;

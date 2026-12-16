@@ -215,7 +215,7 @@ export class MCPChannel implements IServerChannel {
 			return await this._authenticateMCPServer(params.serverName)
 		}
 		else if (command === 'setBrowserAutomationEnabled') {
-			// Mutates the enabled flag read by the orbit-ide-browser MCP server.
+			// Mutates the enabled flag read by the aster-ide-browser MCP server.
 			// The renderer calls this whenever the Browser Automation setting
 			// changes, so the built-in server's tools appear/disappear without
 			// a restart (avoiding Cursor's toggle-requires-restart bug).
@@ -565,7 +565,7 @@ export class MCPChannel implements IServerChannel {
 	// tool call functions
 
 	private async _callTool(serverName: string, toolName: string, params: any, token?: CancellationToken): Promise<RawMCPToolCall> {
-		// Built-in servers (e.g. orbit-ide-browser) are routed directly to their
+		// Built-in servers (e.g. aster-ide-browser) are routed directly to their
 		// in-process implementation — they don't have an SDK client. Checking
 		// the builtin registry FIRST avoids Cursor's dual-registry "No server
 		// found" bug, where tool calls only checked the config-based map.

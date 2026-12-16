@@ -1,6 +1,6 @@
-# Browser Automation (Built-in `orbit-ide-browser` MCP server)
+# Browser Automation (Built-in `aster-ide-browser` MCP server)
 
-Aster ships a built-in MCP server, `orbit-ide-browser`, that gives agents
+Aster ships a built-in MCP server, `aster-ide-browser`, that gives agents
 Cursor-parity control over the editor's integrated browser. Unlike an external
 stdio MCP server, it runs in-process and talks directly to the Electron
 `WebContentsView` that powers the simple browser, so there is no separate
@@ -37,7 +37,7 @@ Aster extensions on top of the cursor parity baseline:
 
 Open **Settings → Browser Automation** and toggle it on (default: on). When
 enabled, the server is advertised to every chat thread as an MCP server named
-`orbit-ide-browser`, and a small globe badge appears in the chat input footer.
+`aster-ide-browser`, and a small globe badge appears in the chat input footer.
 
 Disabling the toggle removes the server from the agent's tool list and frees
 the CDP debugger sessions. The setting syncs to the main process live — no

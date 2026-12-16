@@ -42,7 +42,7 @@ Settings → **Providers**: paste an API key, fetch the provider's model catalog
 | **Customize hub** | One place to manage MCP servers, Skills, Subagents, and Rules at **User** or **Workspace** scope — plus a **Marketplace** for one-click installs. |
 | **MCP** | Connect external Model Context Protocol servers, or use the built-in ones. |
 | **Semantic codebase search** | A private per-workspace embedding index exposed to Chat, Plan, Agent, and read-only subagents as the `CodebaseSearch` tool. |
-| **Browser automation** | Built-in `orbit-ide-browser` MCP server: 16 tools driving the integrated browser over CDP, no separate Chrome to launch. |
+| **Browser automation** | Built-in `aster-ide-browser` MCP server: 16 tools driving the integrated browser over CDP, no separate Chrome to launch. |
 | **Self-hosted runner** | Route agent tasks to a runner process on your own machine or server; switch between **Local** and **Self-hosted Runner** in the composer. |
 | **Image annotation** | Mark up attached screenshots in a full-size drawing editor before sending them to a model. |
 | **Bring your own model** | **4 providers** — Anthropic, DeepSeek, OpenAI-compatible endpoints (cloud or local), and the CCSwitch gateway. Any model name can also be added by hand. |
@@ -169,7 +169,7 @@ Generated output in `out/` and `.build/` is never edited by hand.
 | [docs/aster-subagents.md](./docs/aster-subagents.md) | Subagent architecture and usage |
 | [docs/customize-marketplace.md](./docs/customize-marketplace.md) | Customize hub, scopes, and the Marketplace |
 | [docs/SEMANTIC_CODEBASE_SEARCH.md](./docs/SEMANTIC_CODEBASE_SEARCH.md) | Local embedding index with Ollama |
-| [docs/browser-automation.md](./docs/browser-automation.md) | The built-in `orbit-ide-browser` MCP server |
+| [docs/browser-automation.md](./docs/browser-automation.md) | The built-in `aster-ide-browser` MCP server |
 | [docs/UPGRADE_EDITOR_FEATURES.md](./docs/UPGRADE_EDITOR_FEATURES.md) | What moved in the 1.150.0 editor base: find numbering, link detection, line moves, line reversal |
 | [docs/self-hosted-runner.md](./docs/self-hosted-runner.md) | Pairing and running agent tasks on your own runner |
 | [docs/BUILD_MACOS.md](./docs/BUILD_MACOS.md) | macOS packaging, signing, and auto-update |
